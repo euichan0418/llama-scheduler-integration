@@ -3,7 +3,7 @@
 set -euo pipefail
 mode=${1:-smoke}
 usage() {
-    printf '%s\n' '사용법: bash run-cpu-experiment.sh [smoke|m4|prefill-linux|prepare|scx|placement] [model.gguf]' \
+    printf '%s\n' '사용법: bash run-cpu-experiment.sh [smoke|m4|prefill-linux|prepare|scx|placement] [model.gguf] [--resources PROFILE] [--blocks 2|3|6] [--load-cpu CPU] [--plan-only] [--local]' \
         'smoke는 기본 Linux CPU 추론을 실행합니다. scx와 placement는 선택된 서버 전용 커널 실험입니다.' \
         '기본 모델은 ~/projects/model.gguf입니다. 프로젝트 상위 폴더는 NEWA_PROJECTS_DIR, 체크아웃은 NEWA_CHECKOUT으로 지정할 수 있습니다.'
 }
@@ -14,7 +14,22 @@ case "$mode" in
     smoke|m4|prefill-linux|prepare|scx|placement) ;;
     *) usage >&2; fail "알 수 없는 실험 모드입니다 ($mode)." ;;
 esac
-(( $# <= 2 )) || fail '인수가 너무 많습니다.'
+(( $# == 0 )) || shift
+model_arg=
+local_checkout=false
+placement_options=()
+while (( $# )); do
+    case "$1" in
+        --resources|--blocks|--load-cpu)
+            (( $# >= 2 )) || fail "$1 값이 필요합니다."
+            placement_options+=("$1" "$2"); shift 2 ;;
+        --plan-only) placement_options+=("$1"); shift ;;
+        --local) local_checkout=true; shift ;;
+        -*) fail "알 수 없는 옵션입니다 ($1)." ;;
+        *) [[ -z $model_arg ]] || fail '모델은 하나만 지정하세요.'; model_arg=$1; shift ;;
+    esac
+done
+[[ ${#placement_options[@]} == 0 || $mode == placement ]] || fail 'resource/blocks/load/plan 옵션은 placement 모드 전용입니다.'
 [[ $EUID != 0 ]] || fail '일반 계정에서 실행하세요.'
 [[ $(uname -sm) == 'Linux x86_64' ]] || fail 'x86-64 Linux가 필요합니다.'
 command -v git >/dev/null || fail 'Git을 먼저 설치하세요.'
@@ -22,7 +37,7 @@ url=https://github.com/codinghuman0/llama-scheduler.git
 branch=integration-v2
 projects=${NEWA_PROJECTS_DIR:-"$HOME/projects"}
 script_repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-model=${2:-"$projects/model.gguf"}
+model=${model_arg:-"$projects/model.gguf"}
 if [[ $mode != prepare ]]; then
     [[ -f $model && -r $model ]] || fail "원본 모델 파일을 읽을 수 없습니다 ($model)."
     model=$(realpath -- "$model")
@@ -42,7 +57,9 @@ fi
 if [[ -e $repo && ! -d $repo/.git && ! -f $repo/.git ]]; then
     [[ -d $repo && -z $(ls -A -- "$repo") ]] || fail "Git 체크아웃이 아닌 기존 경로입니다 ($repo). NEWA_CHECKOUT에 다른 경로를 지정하세요."
 fi
-if [[ ! -e $repo/.git ]]; then
+if [[ $local_checkout == true ]]; then
+    [[ -e $repo/.git && $(git -C "$repo" branch --show-current) == "$branch" ]] || fail '--local에는 기존 integration-v2 체크아웃이 필요합니다.'
+elif [[ ! -e $repo/.git ]]; then
     mkdir -p -- "$(dirname -- "$repo")"
     git clone --depth 1 --no-tags --single-branch --branch "$branch" -- "$url" "$repo" || fail "저장소를 복제할 수 없습니다 ($repo)."
 else
@@ -72,11 +89,13 @@ else
 fi
 repo=$(cd -- "$repo" && pwd -P)
 head=$(git -C "$repo" rev-parse HEAD)
-[[ $(git -C "$repo" rev-parse "refs/remotes/origin/$branch") == "$head" ]] || fail '체크아웃과 원격 브랜치의 커밋이 다릅니다. 다시 실행하세요.'
+if [[ $local_checkout != true ]]; then
+    [[ $(git -C "$repo" rev-parse "refs/remotes/origin/$branch") == "$head" ]] || fail '체크아웃과 원격 브랜치의 커밋이 다릅니다. 다시 실행하세요.'
+fi
 printf '실행할 버전  %s  %s\n' "$branch" "$head"
 scripts="$repo/new-a-workspace/scripts"
 case "$mode" in
     smoke|m4) exec bash "$scripts/intel-integration-v2-smoke.sh" "$model" "" "$mode" ;;
     prefill-linux) exec bash "$scripts/prefill-pcore-smoke.sh" linux "$model" ;;
-    prepare|scx|placement) exec bash "$scripts/prefill-pcore-smoke.sh" "$mode" "$model" ;;
+    prepare|scx|placement) exec bash "$scripts/prefill-pcore-smoke.sh" "$mode" "$model" "${placement_options[@]}" ;;
 esac

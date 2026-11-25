@@ -54,6 +54,64 @@ def recommend(*args, **kwargs):
     return profiles.recommend(detect(*args, **kwargs))
 
 
+class HybridAuto(unittest.TestCase):
+    def test_requested_hybrid_shapes(self):
+        for p, e, batch in [(4, 8, 8), (6, 8, 10), (8, 8, 12), (8, 16, 16)]:
+            with self.subTest(p=p, e=e):
+                detected = detect(p, e)
+                result = profiles.hybrid_auto(detected)
+                self.assertEqual((result['compute_threads'], result['batch_threads']), (p, batch))
+                self.assertEqual(result['p_representatives'], list(range(0, 2*p, 2)))
+                self.assertEqual(result['selected_e_cpus'], list(range(2*p, 2*p+batch-p)))
+                self.assertEqual(len(result['affinity_cpus']), len(set(result['affinity_cpus'])))
+                self.assertEqual(len({(r['package'], r['die'], r['core']) for r in result['cpu_mapping']}), batch)
+
+    def test_partial_smt_and_offline_use_effective_logical_count(self):
+        for kwargs, logical, compute, batch in [
+            ({'allowed': [1, 3, 5, 7, *range(8, 16)]}, 12, 4, 6),
+            ({'offline': [0]}, 15, 4, 7),
+            ({'offline': [0, 1]}, 14, 3, 7),
+            ({'offline': [15]}, 15, 4, 7),
+            ({'smt': False}, 12, 4, 6),
+            ({'allowed': [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}, 10, 3, 5),
+            ({'allowed': list(range(8))}, 8, 4, 4),
+        ]:
+            with self.subTest(kwargs=kwargs):
+                detected = detect(**kwargs)
+                result = profiles.hybrid_auto(detected)
+                self.assertEqual(len(detected['portable_plan']['snapshot']['usable_cpus']), logical)
+                self.assertEqual((result['compute_threads'], result['batch_threads']), (compute, batch))
+                self.assertLessEqual(set(result['affinity_cpus']), set(detected['portable_plan']['snapshot']['usable_cpus']))
+        self.assertEqual(profiles.hybrid_auto(detect(allowed=[1, 3, 5, 7, *range(8, 16)]))['p_representatives'], [1, 3, 5, 7])
+
+    def test_noncontiguous_ids_are_selected_from_topology(self):
+        groups = [[2, 9], [17, 25], [33, 44], [55, 61]] + [[c] for c in [70, 72, 75, 80, 85, 90, 94, 100]]
+        self.assertEqual(profiles.hybrid_auto(detect(groups=groups))['affinity_cpus'], [2, 17, 33, 55, 70, 72, 75, 80])
+
+    def test_invalid_or_incomplete_envelopes_fail_closed(self):
+        cases = [dict(p=0, e=8), dict(p=4, e=0, smt=False), dict(p=8, e=4, smt=False),
+                 dict(allowed=[]), dict(p=8, e=0, hybrid=False),
+                 dict(p=6, e=0, vendor='AuthenticAMD', hybrid=False),
+                 dict(p=4, e=1, groups=[[4*i+j for j in range(4)] for i in range(4)] + [[16]])]
+        for kwargs in cases:
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                profiles.hybrid_auto(detect(**kwargs))
+
+    def test_unknown_types_inconsistent_smt_and_stale_masks_are_rejected(self):
+        value, evidence, extra = fixture()
+        bad = copy.deepcopy(evidence)
+        bad['cpus'][0]['core_type'] = 0
+        with self.assertRaises(ValueError):
+            profiles.hybrid_auto(collect.detection(value, bad, extra))
+        value['cpus']['1']['siblings_all'] = [1]
+        with self.assertRaises(ValueError):
+            profiles.hybrid_auto(collect.detection(value, evidence, extra))
+        detected = detect()
+        detected['portable_plan']['snapshot']['allowed_cpus'].remove(0)
+        with self.assertRaises(ValueError):
+            profiles.hybrid_auto(detected)
+
+
 class Shapes(unittest.TestCase):
     def assert_counts(self, value, compute, batch, p, e):
         self.assertEqual((value['compute_threads'],value['batch_threads'],value['http_threads']),(compute,batch,2))

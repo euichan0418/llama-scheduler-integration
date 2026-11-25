@@ -1,3 +1,196 @@
+## 2026-11-25: independent private publication preparation
+
+Target changed to independent Private repository euichan0418/llama-scheduler-integration,
+branch feature/intel-hybrid-auto. No fork, PR or write to codinghuman0 was requested
+or performed. origin remains https://github.com/codinghuman0/llama-scheduler.git;
+new personal remote is https://github.com/euichan0418/llama-scheduler-integration.git.
+Remote integration-v2 equals local base 2050ff940a38177405f0b00f858349a39209c65a;
+fetch/rev-list reports 0 ahead/0 behind. Local integration-v2 ref is unchanged.
+A feature branch was created while preserving all working changes and Git history.
+
+Completed scheduler campaign results.json is AUDITED: 18 visits/36 cohorts.
+Read-only raw re-audit PASS for all 18 new and 36 old visits, and all 6 B0/I pairs.
+The earlier manual-checkpoint report was superseded by the final 18-visit report;
+its original bytes and the pre-publication working diff remain in local publication
+state/before. No raw campaign file was edited. A 75 KiB portable numeric summary
+records audited metrics, identities, aggregate activation and local raw paths/hashes.
+README preserves original text and credits, while adding Korean setup/results.
+Final report generator reads the portable summary, so it runs without raw logs.
+
+New 4/8 mean paired N/L: -5.30%, -10.00%, -0.23%, -17.43%;
+P/L: -7.07%, -20.52%, -11.92%, -25.16%;
+P/N: -2.53%, -11.58%, -10.91%, -9.54%
+(order ambient-eight, ambient-single, cpu25-eight, cpu25-single).
+Resource validation PASS does not mean scheduler superiority. Old/new power,
+frequency metadata, policy and P/E ratio differ, so no resource-only causality.
+B0/I alternative-profile paired gains remain +8.31% ambient/+9.77% cpu25, n=3;
+A/pressure replication and confirmatory claims remain unavailable.
+
+Pre-commit checks: canonical build/reuse PASS; make -j2 and make check PASS
+(2 expected dependency skips); runtime.py test 101 PASS; attribution audit test
+PASS; bash -n and git diff --check PASS. No inference or kernel load in this task.
+Public original GPL-2.0 and embedded MIT notices/attribution remain unchanged.
+Existing Git history contains generated source but no model/credential filenames
+found by the history filename check. Only an explicit text/source/summary allowlist
+will be staged; ignored state/build/model/cache files remain local.
+
+Authentication blocker: GitHub connector identifies euichan0418, but exposes no
+repository-create operation. Provider search found the already connected GitHub
+plugin only. Local gh, GH_TOKEN/GITHUB_TOKEN, gh config and Git credential lookup
+are unavailable. Target repository lookup returned 404 (absent or inaccessible).
+Repository creation permission, Private visibility, push and collaborator access
+are therefore NOT_VERIFIED. The user was asked to create an empty Private target
+and configure local Git authentication without sending credentials in chat.
+Next milestone: after local commit, create/verify Private repository, push only
+personal feature branch, and verify sharing access. No upstream push or PR.
+
+## 2026-11-25: topology-based Intel Hybrid automatic resources
+
+Implemented `intel-hybrid-auto`: compute = available physical P cores, batch =
+available online/allowed logical CPUs // 2. Select all P physical representatives
+and only the required additional E physical cores through the existing checked
+compact-cache selector. No CPU-model or CPU-ID constant determines the result.
+`auto` selects this profile only for verified Intel Hybrid topology. AMD auto,
+AMD 5/6, ordinary Intel fallback, explicit intel-4-8 and intel-fixed6 remain
+compatible. Explicit profiles are never replaced by auto. HTTP/parallel stay 8/8.
+New default Intel Hybrid policy is existing phase-fixed; legacy fixed6/pressure
+contracts, adaptive tuning requirements and scheduler preparation guards remain.
+Partial SMT/offline/cpuset configurations use actual usable logical counts and
+must fit all available P representatives plus distinct E cores. Invalid topology,
+insufficient envelope, stale mask, incompatible policy or CPU quota fails closed.
+
+Validation: canonical OpenMP `runtime.py build --reuse ... --backend openmp
+--markers state-only --jobs 2` PASS (sealed build 246eb832…; C/C++ sources unchanged);
+`make -j2` PASS; `make check` PASS with 2 existing dependency skips;
+`runtime.py test` PASS: 53 topology + 22 serving + 24 integration + 2 portable
+= 101 tests. Launch test initially missed threading import; fixed before final
+full suite. Fake launch test starts no server and checks 6/10/8/parallel8;
+worker mask/policy mismatch tests and Neutral/Prefill-Pcore encoding checks PASS.
+Synthetic 4P+8E, 6P+8E, 8P+8E, 8P+16E give 4/8, 6/10, 8/12, 8/16 respectively.
+AMD explicit/auto/research-pressure, AMD quota/controller and Intel manual
+regressions PASS. No scheduler or userspace optimization algorithm changed.
+
+Actual i5-1240P doctor: 16 logical, 4 physical P, 8 E -> 4/8, selected CPU
+0,2,4,6,8,9,10,11, HTTP/parallel 8/8, phase-fixed/roles/state/OpenMP. Auto and
+explicit intel-hybrid-auto effective settings match (excluding run ID), and
+thread/mask/policy settings match intel-4-8. intel-fixed6 remains 5/6. Discovery
+restricted to 1,3,5,7,8-15 gives 12 logical -> 4/6, affinity 1,3,5,7,8,9.
+Actual doctor with --policy fixed6 rejects 4/8 as expected, exit 1.
+
+Evidence: `new-a-workspace/state/integration-v2/intel-hybrid-auto-validation-20261125/`.
+Before edits, all 1,456 files of the existing Intel 36-visit, 18-visit and B0/I
+campaigns were hashed; final comparison PASS, no files changed/added/deleted.
+Prior unrelated uncommitted files and the Intel performance report are unchanged.
+No new performance visit, model inference or kernel load. sched_ext disabled.
+Live new-auto worker verification and new-kernel activation NOT_RUN by scope.
+No commit, reset, clean, system setting change, sudo or algorithm modification.
+
+Usage and full rules: `new-a-workspace/docs/INTEL_HYBRID_AUTO.ko.md`.
+Next milestone: on each real Intel topology, separately validate actual auto
+worker teams/output correctness and kernel policy activation before any matched
+performance study. Half-logical is a configuration rule, not a performance claim.
+
+## 2026-11-25: Intel 4/8 Linux attribution and final evidence
+
+Independent alternative-profile campaign completed: 3 blocks x 2 loads x 2 arms
+= 12 visits, 12 measured cohorts (8 requests x 128 tokens), plus 12 full warmups.
+B0 revision 7a2db1a0cf38e5f4eb278a58c3903d295258d0ea; I sealed revision
+2050ff940a38177405f0b00f858349a39209c65a, build 246eb832… . Exact historical A
+remains NOT_AVAILABLE. No runtime binary or scheduling algorithm was changed.
+Profile identity: intel-4-8-b0-i-unified-phase-fixed-v1, unified-conservative /
+phase-fixed / roles / state / mixed off. This is NOT a replication of AMD's
+integrated-runtime-research / pressure; that legacy policy rejects 4/8.
+AMD measured new-1/new-2 fixtures were unavailable, so shared heldout-1/2
+reference requests were frozen before measurement. Governor powersave, power
+profile performance and AC remained unchanged at all recorded visit endpoints.
+Temperature is NOT_VERIFIED: the existing temperatures() function returns {}.
+
+Results (tokens/s arithmetic means; percent is mean of paired block ratios):
+ambient B0 36.299, I 39.051, paired +8.310%, median +2.143%, n=3, W/T/L 2/0/1;
+cpu25 B0 34.350, I 37.710, paired +9.772%, median +5.233%, n=3, W/T/L 3/0/0.
+Variation is large (paired SD 12.963 / 9.823 percentage points); no confirmatory
+or full-pressure-profile superiority claim. Exact token IDs/counts, requests,
+sampling, no-cache, CLI, loaded DSOs, masks/policies, load and cleanup re-audit
+PASS for all 12 visits. External load warmup/measured range 0.250817–0.251948 core,
+always CPU9(E), same target as previous Intel 5/6. Model hash matches the frozen
+original. Existing Intel 828 evidence files are byte-identical, with no additions
+or deletions. Existing 36 Intel raw visits also passed separate readback audit.
+
+Commands: attribution.py prepare <new-dir> --blocks 3; attribution.py execute
+<same-dir>; finalize.py (raw re-audit, preservation, scoped process cleanup,
+BPF inventory attempt and report). Full commands are in the report. No sudo,
+BPF load or scheduler switching was executed. Final owned server/load/scheduler
+process scan is empty and sched_ext is disabled. BPF link enumeration returns
+Operation not permitted without privileges, so FINAL_CLEANUP=PARTIAL, not PASS.
+
+Phase 2 remains BLOCKED at its manual checkpoint, 0/18 scheduler visits run.
+Cross-platform analysis is PARTIAL: old AMD/Intel normalized paired data and new
+alternative-profile runtime data are kept separate; no pooled confidence interval.
+All six root-cause hypotheses remain non-causal classifications. No minimal
+neutral, ablation or new optimization was implemented. No commit was created.
+
+Report: `INTEL_4_8_INTEGRATION_VALIDATION_REPORT.md`.
+Raw runtime: `new-a-workspace/state/integration-v2/intel-4-8-runtime-attribution-20261125/`.
+Audit/cleanup: `new-a-workspace/state/integration-v2/intel-4-8-audit-20261125/`.
+Next milestone: operator manually executes the frozen Phase 2 plan below, then
+runs analyze.py. Resolve pressure compatibility and exact A provenance in a
+separate follow-up before claiming AMD-equivalent Intel runtime attribution.
+
+## 2026-11-25: Intel 4/8 Phase 1 and Phase 2 checkpoint
+
+Explicit `--resources`, `--blocks`, `--load-cpu`, `--plan-only` now propagate through
+placement. `--local` runs the selected integration-v2 worktree without Git sync.
+A frozen effective contract is checked before each scheduler preparation/run;
+CLI, worker masks/policies and startup reports retain their existing guards.
+No scheduling algorithm or runtime C/C++ source changed.
+Commands/results: canonical `runtime.py build --reuse ... --backend openmp
+--markers state-only --jobs 2` PASS; `make -j2` and `make check` PASS (2 expected
+missing-dependency skips); `runtime.py test` PASS, 92 model-free tests. The first
+portable mock failure was corrected by supplying the new complete contract.
+Top-level `bash scripts/run-cpu-experiment.sh placement --local --resources
+intel-4-8 --blocks 3 --load-cpu 9 --plan-only` PASS. Frozen plan:
+`new-a-workspace/state/integration-v2/prefill-smoke-placement.I5X4xedq/campaign/`.
+18 visits/36 cohorts planned; actual scheduler comparison visits: 0.
+One independent Linux validation visit (64 tokens, heldout-1 + single-short)
+PASS: actual generation=4/batch=8, roles/state, workers, token equality,
+state transitions, graceful cleanup. Evidence:
+`new-a-workspace/state/integration-v2/intel-4-8-linux-validation-20261125/`.
+The old Intel 36 raw visits re-audit PASS, saved outside the old campaign.
+
+Phase 2 is BLOCKED at the AGENTS.md manual kernel-load checkpoint. Exact operator
+command (do not run under the agent):
+`python3 -B new-a-workspace/experiments/amd-prefill-placement-ac-v1/measure.py execute new-a-workspace/state/integration-v2/prefill-smoke-placement.I5X4xedq/campaign`.
+Then analyze the same campaign with `analyze.py`. This executes only selected
+children using the existing partial-switch loader and retains verifier/exit logs.
+
+Known limits: fixed6 and pressure reject 4/8 by both Python and C++ contracts.
+4/8 phase-fixed is valid but changes runtime policy as well as resources.
+Current governor powersave differs from old performance (power profile remains
+performance, AC online). No power setting was changed. Exact AMD A identity is
+absent; local reconstructed A cannot be labeled as that A.
+Next milestone: independent B0/I Linux-only 128-token exploratory campaign under
+an explicitly different unified-conservative/phase-fixed experiment identity.
+AMD pressure-profile Intel 4/8 replication remains BLOCKED; no silent fallback.
+
+## 2026-11-25: Intel 4/8 Phase 0 audit
+
+Repository: `integration-v2` at `2050ff940a38177405f0b00f858349a39209c65a`; initially clean.
+Read-only commands: `pwd`, `git branch --show-current`, `git rev-parse HEAD`,
+`git status --short`, `df -h . /tmp`, `uname -a`, `lscpu`, source/header review,
+`runtime.verify_build`, `scx.verify_bundle`, `runtime.detect(None)`.
+The default command sandbox failed before execution (bwrap RTM_NEWADDR); approved
+sandbox escalation was used, without sudo. Existing Intel campaign was hashed
+in full and not edited. 36 visits confirm intel-fixed6, 5/6, CPU 0,2,4,6,8,9,
+CPU9 external load; current host has 4P+8E, online/allowed 0-15.
+OpenMP state-only build 246eb832… passes sealed source/compiler/artifact checks;
+intel-m4-no-temp does not match current sources and is NOT_VERIFIED for reuse.
+Evidence: `new-a-workspace/state/integration-v2/intel-4-8-audit-20261125/`.
+Known issues: fixed6 and pressure require 5/6 and six CPUs; exact historical AMD
+A identity depends on absent external preserved files. ~2 GiB free at audit.
+No kernel load or inference in Phase 0. sched_ext disabled.
+Next milestone: explicit resource propagation, frozen preflight contract and
+non-privileged configuration/build checks. Kernel loading stays manual.
+
 # Status
 
 ## Intel and AMD release entry point

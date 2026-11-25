@@ -76,7 +76,8 @@ def recommend(detected, placement='compact', e_count=None):
     representatives = sorted(plan['selected_cpus'])
     p = len(representatives)
     e = len(plan['unused_e_cpus']) if hybrid else 0
-    require(not hybrid or p > 0 and e > 0, 'Both available P and E cores required for the hybrid formula')
+    require(not hybrid or p > 0 and (e > 0 or e_count == 0),
+            'Available P cores and the required E cores must be verified for the hybrid formula')
     require(hybrid or e_count in [None, 0], 'E-core override is not valid for homogeneous CPUs')
     count = e // 2 if e_count is None else e_count
     selected_e, caches, rule = select_e(detected, count, placement) if hybrid else ([], [], 'HOMOGENEOUS_PHYSICAL_REPRESENTATIVES')
@@ -130,6 +131,31 @@ def recommend(detected, placement='compact', e_count=None):
     value['matches_historical_i5_1240p_configuration'] = bool(hybrid and 'i5-1240P' in plan['cpu_model'] and p == 4 and e == 8 and affinity == [0,2,4,6,8,9,10,11] and count == 4)
     value['configuration_fingerprint'] = portable.fingerprint(value)
     return value
+
+
+def hybrid_auto(detected):
+    """Runtime default: half usable logical CPUs, all usable physical P cores.
+
+    Reuse the checked representative/cache selection, but not P + floor(E/2):
+    that formula differs when SMT siblings are offline or outside the cpuset.
+    """
+    plan = checked_plan(detected)
+    require(plan['vendor'] == 'Intel' and plan['architecture'] == 'INTEL_HYBRID',
+            'intel-hybrid-auto requires verified Intel Hybrid P/E topology')
+    logical = len(plan['snapshot']['usable_cpus'])
+    compute = plan['physical_p_cores']
+    batch = logical // 2
+    require(compute > 0,
+            'intel-hybrid-auto requires verified available physical P cores')
+    require(batch >= compute,
+            'Half the usable logical CPUs cannot accommodate all physical P cores; choose an explicit profile')
+    extra = batch - compute
+    require(extra <= plan['physical_e_cores'],
+            'Insufficient physical E cores for the logical-CPU half rule; SMT siblings cannot replace physical cores')
+    proposal = recommend(detected, e_count=extra)
+    require(proposal['compute_threads'] == compute and proposal['batch_threads'] == batch,
+            'Automatic thread counts disagree with the selected physical CPU envelope')
+    return proposal
 
 
 def validate(config, detected):

@@ -10,7 +10,8 @@ import random
 import re
 import statistics
 
-from measure import P, WS, FIXTURES, contention, read, require, save, scx, schedule, sha
+from measure import P, WS, FIXTURES, contention, read, require, save, scx, schedule, sha, validate_protocol
+import runtime
 from intel_experiment import payload_for, validate_body
 from cli_ko import ArgumentParser, main_entry
 
@@ -109,6 +110,12 @@ def audit_visit(base, spec, identity, fixtures, protocol):
             "모델 또는 런타임이 바뀌었습니다.")
     require(effective["cpus"] == protocol["server_cpus"] and effective["scheduler"] == summary["scheduler"] and
             all(effective[k] == protocol[k] for k in ("profile", "resources", "pool", "policy", "transport")), "실제 런타임 설정이 다릅니다.")
+    if "expected_configuration" in protocol:
+        runtime.validate_configuration(effective, protocol["expected_configuration"])
+        argv = launch["argv"]
+        for flag, expected in (("--threads", effective["threads"]), ("--threads-batch", effective["batch_threads"]),
+                               ("--threads-http", effective["threads_http"]), ("--parallel", 8)):
+            require(argv[argv.index(flag) + 1] == str(expected), "실제 서버 CLI와 effective 설정이 다릅니다.")
     kernel = check_kernel(folder, spec, identity, summary, effective, protocol)
     policy = 7 if kernel else 0
     loaded(run / "runtime.json", effective, identity["runtime"], policy)
@@ -143,13 +150,7 @@ def paired(values, cohorts, protocol):
 
 def analyze(base):
     protocol = read(base / "protocol.json")
-    if protocol.get("portable"):
-        host_keys = {"portable", "device", "server_cpus", "resources", "policy", "power", "scope", "cpu25"}
-        require(all(protocol[k] == v for k, v in P.items() if k not in host_keys)
-                and protocol["cpu25"] == {**P["cpu25"], "cpu": protocol["server_cpus"][-1]},
-                "등록된 측정 설계 또는 cpu25 부하 조건이 바뀌었습니다.")
-    else:
-        require(protocol == P, "기존 AMD 재현 프로토콜이 변경됐습니다.")
+    validate_protocol(protocol)
     require(read(base / "schedule.json") == list(schedule(protocol)), "블록 실행 순서가 다릅니다.")
     identity = read(base / "identity.json")
     for path, digest in identity["source_hashes"].items():
@@ -197,7 +198,18 @@ def analyze(base):
             for arm, baseline in protocol["contrasts"]:
                 gains = [100 * (r[arm]["tps"] / r[baseline]["tps"] - 1) for r in rows]
                 contrasts[f"{arm}/{baseline}"] = paired(gains, cohorts, protocol)
-            cells[f"{condition}-{kind}"] = {"absolute_means": absolute, "contrasts": contrasts}
+            descriptive = {}
+            for arm in ("linux", *scx.PREFILL_PAIR):
+                values = [row[arm]["tps"] for row in rows]
+                descriptive[arm] = {"mean": statistics.mean(values), "median": statistics.median(values),
+                    "stdev": statistics.stdev(values) if len(values) > 1 else None,
+                    "min": min(values), "max": max(values), "n": len(values)}
+            for contrast in contrasts.values():
+                gains = contrast["paired_gains_pct"]
+                contrast.update(median_pct=statistics.median(gains), stdev_pct=statistics.stdev(gains) if len(gains)>1 else None,
+                                min_pct=min(gains), max_pct=max(gains), ties=sum(g == 0 for g in gains), losses=sum(g < 0 for g in gains))
+            cells[f"{condition}-{kind}"] = {"absolute_means": absolute, "contrasts": contrasts,
+                                           "descriptive_tps": descriptive, "individual_blocks": rows}
     save(base / "audited-visits.json", receipts)
     result = {"status": "AUDITED", "visits": len(receipts), "measured_http_cohorts": 2 * len(receipts), "cells": cells}
     save(base / "results.json", result)

@@ -1,5 +1,7 @@
 """Exercise identity and configuration gates without loading a model."""
 import argparse
+import copy
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -96,6 +99,187 @@ class ManifestTests(unittest.TestCase):
                 runtime.collect_results(run, root / "bad.zip")
 
 
+class ResourceContractTests(unittest.TestCase):
+    def effective(self, resource, amd=False, extra=(), topology=None):
+        sys.path.insert(0, str(runtime.TOPOLOGY))
+        from test_hybrid import detect
+        import profiles
+        detected = topology or (detect(p=6, e=0, vendor="AuthenticAMD", hybrid=False) if amd else detect())
+        parser = argparse.ArgumentParser()
+        runtime.add_configuration(parser)
+        parser.set_defaults(action="doctor", relaxed_host_checks=False)
+        args = parser.parse_args(["--resources", resource, "--pool", "roles", "--transport", "state", *extra])
+        original_read = Path.read_text
+        cpuinfo = "\n\n".join(f"processor: {c}\nflags: avx avx2 fma f16c sse4_2"
+                                for c in detected["portable_plan"]["snapshot"]["usable_cpus"])
+        def read_text(path, *args, **kwargs):
+            return cpuinfo if str(path) == "/proc/cpuinfo" else original_read(path, *args, **kwargs)
+        with patch.object(runtime, "detect", return_value=(detected, profiles)), patch.object(Path, "read_text", new=read_text):
+            return runtime.resolve(args, {"backend": "openmp", "markers": "state-only", "r_route": "semantic-prefill-reference"})
+
+    def test_explicit_intel48_and_legacy_auto_contracts(self):
+        actual = self.effective("intel-4-8")
+        self.assertEqual((actual["threads"], actual["batch_threads"], actual["policy"]), (4, 8, "phase-fixed"))
+        contract = runtime.configuration_contract(actual)
+        self.assertEqual(contract["p_representatives"], [0, 2, 4, 6])
+        self.assertEqual(contract["e_cores"], [8, 9, 10, 11])
+        self.assertEqual(len(contract["physical_cores"]), 8)
+        for resource, amd in (("intel-fixed6", False), ("amd-5-6", True), ("auto", True)):
+            with self.subTest(resource=resource, amd=amd):
+                actual = self.effective(resource, amd)
+                self.assertEqual((actual["threads"], actual["batch_threads"], actual["policy"]), (5, 6, "fixed6"))
+                self.assertEqual(actual["resources"], "amd-5-6" if amd else "intel-fixed6")
+
+    def test_hybrid_auto_runtime_shapes_and_http_parallel_independence(self):
+        from test_hybrid import detect
+        for p, e, batch in ((4, 8, 8), (6, 8, 10), (8, 8, 12), (8, 16, 16)):
+            for resource in ("auto", "intel-hybrid-auto"):
+                with self.subTest(p=p, e=e, resource=resource):
+                    effective = self.effective(resource, topology=detect(p, e))
+                    contract = runtime.configuration_contract(effective)
+                    self.assertEqual((effective["resources"], effective["threads"], effective["batch_threads"]), ("intel-hybrid-auto", p, batch))
+                    self.assertEqual((effective["threads_http"], contract["parallel"]), (8, 8))
+                    self.assertEqual(effective["policy"], "phase-fixed")
+                    self.assertEqual(len(effective["cpus"]), batch)
+                    for policy in ("neutral", "prefill-pcore"):
+                        _, metadata = scx.placement_input(effective["topology"]["portable_plan"], effective["cpus"], policy)
+                        self.assertEqual(len(metadata["p_representatives"]), p)
+
+    def test_hybrid_auto_policy_quota_and_nonhybrid_guards(self):
+        from test_hybrid import collect, detect, fixture
+        for policy in ("fixed6", "fixed5", "pressure"):
+            with self.subTest(policy=policy), self.assertRaisesRegex(RuntimeError, "5/6"):
+                self.effective("intel-hybrid-auto", extra=("--policy", policy))
+        with self.assertRaisesRegex(RuntimeError, "임계값"):
+            self.effective("intel-hybrid-auto", extra=("--policy", "adaptive"))
+        value, evidence, extra = fixture()
+        extra['cgroup']['cpu_max'] = '400000 100000'
+        with self.assertRaisesRegex(RuntimeError, "할당량"):
+            self.effective("auto", topology=collect.detection(value, evidence, extra))
+        homogeneous = detect(p=8, e=0, hybrid=False)
+        legacy = self.effective("auto", topology=homogeneous)
+        self.assertEqual((legacy["resources"], legacy["threads"], legacy["batch_threads"]), ("intel-fixed6", 5, 6))
+        with self.assertRaises(ValueError):
+            self.effective("intel-hybrid-auto", topology=homogeneous)
+        p_only = self.effective("auto", topology=detect(allowed=list(range(8))))
+        self.assertEqual((p_only["threads"], p_only["batch_threads"], p_only["cpus"]), (4, 4, [0, 2, 4, 6]))
+
+    def test_hybrid_auto_launch_uses_computed_threads_without_starting_server(self):
+        from test_hybrid import detect
+        effective = self.effective("intel-hybrid-auto", topology=detect(6, 8))
+        sys.path.insert(0, str(runtime.SERVING))
+        import runner
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            model = output / "model.gguf"
+            model.write_bytes(b"test model; never loaded")
+            args = SimpleNamespace(model=model, fixtures=["heldout-1"], tokens=1, sleep_idle=0,
+                                   lifecycle=False, state_log=False, worker_log=False)
+            fake = unittest.mock.Mock()
+            fake.start.side_effect = RuntimeError("intentional stop before process creation")
+            fake.cleanup = {"test_only": True}
+            with patch.object(runner, "Server", return_value=fake), patch.object(runner, "free_port", return_value=12345), \
+                 patch.object(runtime, "sha", return_value=runtime.MODEL_SHA):
+                with self.assertRaisesRegex(RuntimeError, "before process creation"):
+                    runtime.run_cohort(args, output, {"backend": "openmp"}, effective, output, threading.Event())
+            launch = runtime.read(output / "launch.json")
+            argv = launch["argv"]
+            self.assertEqual(argv[2], ",".join(map(str, effective["cpus"])))
+            for flag, value in (("--threads", 6), ("--threads-batch", 10), ("--threads-http", 8), ("--parallel", 8)):
+                self.assertEqual(argv[argv.index(flag)+1], str(value))
+            self.assertEqual(launch["environment"]["OMP_NUM_THREADS"], "10")
+            fake.stop.assert_called_once()
+
+    def test_hybrid_auto_worker_guard_rejects_affinity_or_policy_drift(self):
+        effective = self.effective("intel-hybrid-auto")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory, model = Path(tmp), Path(tmp) / "model.gguf"
+            binary = directory / "bin/llama-server"
+            manifest = {"backend": "openmp", "artifacts": {"llama-server": "server-sha", "libggml-cpu.so": "cpu-sha"}}
+            libraries = [{"path": str(directory / "bin/libggml-cpu.so"), "sha256": "cpu-sha"},
+                         {"path": "/usr/lib/libgomp.so.1"}]
+            original_resolve, original_read, original_iterdir = Path.resolve, Path.read_text, Path.iterdir
+            def resolve(path, *args, **kwargs):
+                return binary if str(path) == "/proc/42/exe" else original_resolve(path, *args, **kwargs)
+            def read_text(path, *args, **kwargs):
+                return f"0-1 r--p 0 00:00 0 {model}\n" if str(path) == "/proc/42/maps" else original_read(path, *args, **kwargs)
+            def iterdir(path):
+                return iter([Path("/proc/42/task/42"), Path("/proc/42/task/43")]) if str(path) == "/proc/42/task" else original_iterdir(path)
+            with patch.object(Path, "resolve", new=resolve), patch.object(Path, "read_text", new=read_text), \
+                 patch.object(Path, "iterdir", new=iterdir), \
+                 patch.object(os, "sched_getaffinity", return_value=set(effective["cpus"])) as affinity, \
+                 patch.object(os, "sched_getscheduler", return_value=os.SCHED_OTHER) as scheduler:
+                runtime.verify_loaded(directory, manifest, effective, model, 42, libraries)
+                affinity.side_effect = lambda tid: {0} if tid == 43 else set(effective["cpus"])
+                with self.assertRaisesRegex(RuntimeError, "CPU 마스크"):
+                    runtime.verify_loaded(directory, manifest, effective, model, 42, libraries)
+                affinity.side_effect = None
+                scheduler.side_effect = lambda tid: 7 if tid == 43 else os.SCHED_OTHER
+                with self.assertRaisesRegex(RuntimeError, "스케줄링 정책"):
+                    runtime.verify_loaded(directory, manifest, effective, model, 42, libraries)
+
+    def test_legacy_pressure_and_fixed6_reject_48(self):
+        for policy in ("fixed6", "fixed5", "pressure"):
+            with self.subTest(policy=policy), self.assertRaisesRegex(RuntimeError, "5/6"):
+                self.effective("intel-4-8", extra=("--policy", policy))
+        amd = self.effective("amd-5-6", True, ("--profile", "integrated-runtime-research"))
+        self.assertEqual(amd["policy"], "pressure")
+
+    def test_contract_rejects_silent_resource_thread_policy_mask_changes(self):
+        actual = self.effective("intel-4-8")
+        expected = runtime.configuration_contract(actual)
+        runtime.validate_configuration(actual, expected)
+        for key, value in (("resources", "intel-fixed6"), ("threads", 5), ("batch_threads", 6),
+                           ("policy", "fixed6"), ("cpus", [0, 2, 4, 6, 8, 9]), ("transport", "off")):
+            altered = copy.deepcopy(actual)
+            altered[key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "사전 등록"):
+                runtime.validate_configuration(altered, expected)
+
+    def test_portable_selection_schedule_and_load_cpu_are_frozen(self):
+        path = runtime.WORKSPACE / "experiments/amd-prefill-placement-ac-v1/measure.py"
+        spec = importlib.util.spec_from_file_location("placement_measure_test", path)
+        measure = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(measure)
+        actual = self.effective("intel-4-8")
+        with patch.object(measure.subprocess, "check_output", return_value=json.dumps({"effective": actual})) as doctor:
+            protocol = measure.portable_protocol(Path("build"), "intel-4-8", 3, 9)
+            argv = doctor.call_args.args[0]
+            self.assertEqual(argv[argv.index("--resources") + 1], "intel-4-8")
+            self.assertEqual(argv[argv.index("--pool") + 1], "roles")
+        measure.validate_protocol(protocol)
+        rows = list(measure.schedule(protocol))
+        self.assertEqual(len(rows), 18)
+        self.assertEqual(protocol["cpu25"]["cpu"], 9)
+        for condition in ("ambient", "cpu25"):
+            selected = [row for row in rows if row["condition"] == condition]
+            for position in range(3):
+                self.assertEqual({selected[i]["arm"] for i in range(position, 9, 3)}, {"linux", "neutral", "prefill-pcore"})
+        changed = copy.deepcopy(protocol)
+        changed["batch_threads"] = 6
+        with self.assertRaises(RuntimeError):
+            measure.validate_protocol(changed)
+        automatic = self.effective("intel-hybrid-auto")
+        for requested in ("auto", "intel-hybrid-auto"):
+            with self.subTest(requested=requested), \
+                 patch.object(measure.subprocess, "check_output", return_value=json.dumps({"effective": automatic})):
+                generated = measure.portable_protocol(Path("build"), requested, 3, 9)
+                measure.validate_protocol(generated)
+                self.assertEqual(generated["resources"], "intel-hybrid-auto")
+                self.assertEqual(generated["expected_configuration"]["resource_selection"]["logical_processors"], 16)
+                changed = copy.deepcopy(generated)
+                changed["expected_configuration"]["resource_selection"]["logical_processors"] = 20
+                with self.assertRaises(RuntimeError):
+                    measure.validate_protocol(changed)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(measure, "ac_online"), \
+             patch.object(runtime, "main", side_effect=RuntimeError("contract mismatch")), \
+             patch.object(measure.subprocess, "Popen") as loader:
+            runtime.save(Path(tmp) / "identity.json", {"governors": {}})
+            with self.assertRaisesRegex(RuntimeError, "contract mismatch"):
+                measure.visit(Path(tmp)/"ambient-01/neutral", rows[1], protocol, Path("build"), Path("bundle"), Path("model"))
+            loader.assert_not_called()
+
+
 class PrefillPlacementTests(unittest.TestCase):
     def setUp(self):
         with patch.object(sys, "path", [str(runtime.TOPOLOGY), *sys.path]):
@@ -147,16 +331,20 @@ class PrefillPlacementTests(unittest.TestCase):
     def test_intel_auto_profile_through_runtime_and_checkpoint_encoding(self):
         with patch.object(sys, "path", [str(runtime.TOPOLOGY), *sys.path]):
             from test_hybrid import detect
+            import profiles
         host = detect()
         parser = argparse.ArgumentParser()
         runtime.add_configuration(parser)
         args = parser.parse_args(["--pool", "roles", "--transport", "state"])
         args.action, args.relaxed_host_checks = "prepare-scx", True
         cpuinfo = "\n\n".join(f"processor : {i}\nflags : avx avx2 fma f16c sse4_2" for i in range(16))
-        with patch.object(runtime, "detect", return_value=(host, None)), patch.object(Path, "read_text", return_value=cpuinfo):
+        original_read = Path.read_text
+        def read_text(path, *args, **kwargs):
+            return cpuinfo if str(path) == "/proc/cpuinfo" else original_read(path, *args, **kwargs)
+        with patch.object(runtime, "detect", return_value=(host, profiles)), patch.object(Path, "read_text", new=read_text):
             profile = runtime.resolve(args, {"backend": "openmp", "markers": "state-only", "r_route": "semantic-prefill-reference"})
-        self.assertEqual((profile["resources"], profile["threads"], profile["batch_threads"]), ("intel-fixed6", 5, 6))
-        self.assertEqual(profile["cpus"], self.selected)
+        self.assertEqual((profile["resources"], profile["threads"], profile["batch_threads"]), ("intel-hybrid-auto", 4, 8))
+        self.assertEqual(profile["cpus"], [0, 2, 4, 6, 8, 9, 10, 11])
         _, metadata = scx.placement_input(profile["topology"]["portable_plan"], profile["cpus"], "prefill-pcore")
         self.assertEqual(metadata["p_representatives"], [0, 2, 4, 6])
         limited = detect(allowed=[1, 3, 5, 7, 8, 9])["portable_plan"]

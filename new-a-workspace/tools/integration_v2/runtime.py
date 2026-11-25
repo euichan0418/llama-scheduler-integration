@@ -146,7 +146,9 @@ def resolve(args, manifest):
         limit, period = map(int, quota.split())
         quota_workers = limit // period
         require(quota_workers >= 1, "cgroup CPU 할당량이 한 코어 미만입니다.")
-    if args.resources == "auto":
+    if args.resources == "auto" and topology["architecture"] == "INTEL_HYBRID":
+        resources = "intel-hybrid-auto"
+    elif args.resources == "auto":
         if quota_workers is not None:
             reps = reps[:quota_workers]
         if getattr(args, "reserve_controller", False) and set(reps[:6]) == set(topology["snapshot"]["usable_cpus"]):
@@ -156,7 +158,21 @@ def resolve(args, manifest):
             "intel-fixed6" if topology["vendor"] == "Intel" and len(reps) >= 6 else "physical")
     else:
         resources = args.resources
-    if resources == "intel-4-8":
+    selection = None
+    if resources == "intel-hybrid-auto":
+        proposal = profiles.hybrid_auto(detected)
+        cpus = proposal["affinity_cpus"]
+        compute, batch = proposal["compute_threads"], proposal["batch_threads"]
+        selection = {"algorithm": "intel-hybrid-usable-logical-half-v1",
+                     "logical_processors": len(topology["snapshot"]["usable_cpus"]),
+                     "physical_p_cores": topology["physical_p_cores"],
+                     "physical_e_cores": topology["physical_e_cores"],
+                     "prefill_rule": "logical_processors // 2", "decode_rule": "physical_p_core_count",
+                     "e_selection": proposal["e_placement_effective"]}
+        if getattr(args, "reserve_controller", False):
+            require(set(topology["snapshot"]["usable_cpus"]) - set(cpus),
+                    "자동 Hybrid 설정의 서버 범위 밖에 제어용 논리 CPU가 필요합니다.")
+    elif resources == "intel-4-8":
         require(topology["architecture"] == "INTEL_HYBRID" and topology["physical_p_cores"] == 4 and topology["physical_e_cores"] >= 4,
                 "intel-4-8에는 사용 가능한 P코어 4개와 E코어 4개 이상이 필요합니다.")
         proposal = profiles.recommend(detected, e_count=4)
@@ -219,7 +235,7 @@ def resolve(args, manifest):
                 "head64에는 native 백엔드와 6/6 phase-fixed 프로파일이 필요합니다.")
         require(args.action == "doctor" or (args.action == "serve-bench" and args.workloads == ["m4"]),
                 "head64 진단에는 m4 부하를 선택하세요.")
-    return {"profile": args.profile, "resources": resources, "policy": policy, "pool": pool, "transport": transport,
+    effective = {"profile": args.profile, "resources": resources, "policy": policy, "pool": pool, "transport": transport,
             "cpus": cpus, "threads": compute, "batch_threads": batch, "threads_http": 8, "topology": detected,
             "backend": manifest["backend"], "r_route": manifest["r_route"], "scheduler": "SCHED_OTHER",
             "adaptive": adaptive, "mixed_prefill": args.mixed_prefill, "relaxed_host_checks": args.relaxed_host_checks,
@@ -227,6 +243,32 @@ def resolve(args, manifest):
             "barrier_phase": args.barrier_phase,
             "role_affinity": role_cpus, "role_polls": polls, "role_priorities": priorities, "role_options": role_options,
             "role_strict": args.strict_placement, "run_id": secrets.randbits(63) or 1}
+    if selection is not None:
+        effective["resource_selection"] = selection
+    return effective
+
+
+def configuration_contract(effective):
+    """Stable experimental settings, independent of run IDs and CPU frequency."""
+    keys = ("resources", "profile", "policy", "cpus", "threads", "batch_threads",
+            "threads_http", "backend", "pool", "transport", "mixed_prefill",
+            "role_affinity", "role_polls", "role_priorities", "role_options", "role_strict",
+            "native_barrier", "barrier_phase", "adaptive")
+    contract = {key: effective[key] for key in keys}
+    if effective["resources"] == "intel-hybrid-auto":
+        contract["resource_selection"] = effective["resource_selection"]
+    plan = effective["topology"]["portable_plan"]
+    selected = [core for core in plan["cores"] if core["representative"] in effective["cpus"]]
+    contract.update(parallel=8,
+                    physical_cores=[[c["package"], c["die"], c["core"]] for c in selected],
+                    p_representatives=[c["representative"] for c in selected if c["core_type"] == "P"],
+                    e_cores=[c["representative"] for c in selected if c["core_type"] == "E"])
+    return contract
+
+
+def validate_configuration(effective, expected):
+    actual = configuration_contract(effective)
+    require(actual == expected, "사전 등록한 resource/runtime 설정과 실제 설정이 다릅니다. 실험을 중단합니다.")
 
 
 def environment(args, effective, directory):
@@ -578,8 +620,10 @@ def verify_scx_completion(path):
 
 
 def add_configuration(parser):
+    parser.add_argument("--expected-configuration", type=Path, help="사전 등록된 effective configuration과 다르면 실행을 중단합니다.")
     parser.add_argument("--profile", choices=("unified-conservative", "integrated-runtime-research"), default="unified-conservative")
-    parser.add_argument("--resources", choices=("auto", "amd-5-6", "intel-fixed6", "intel-4-8", "physical"), default="auto")
+    parser.add_argument("--resources", choices=("auto", "amd-5-6", "intel-fixed6", "intel-4-8", "intel-hybrid-auto", "physical"), default="auto",
+                        help="auto: Intel Hybrid는 topology 기반 intel-hybrid-auto, AMD와 동종 Intel은 기존 설정을 사용합니다.")
     parser.add_argument("--reserve-controller", action="store_true", help="auto에서 커널 실험 제어용 논리 CPU 하나를 서버 범위 밖에 둡니다.")
     parser.add_argument("--cpus", help="Restrict hardware discovery to this CPU list")
     parser.add_argument("--policy", choices=("phase-fixed", "pressure", "fixed5", "fixed6", "adaptive"))
@@ -730,6 +774,8 @@ def main(argv=None, *, cohort_monitor=None):
             return
         manifest = verify_build(directory)
         effective = resolve(args, manifest)
+        if args.expected_configuration:
+            validate_configuration(effective, read(args.expected_configuration))
         if args.action == "prepare-scx":
             import scx
             scx.prepare(args, directory, manifest, effective)

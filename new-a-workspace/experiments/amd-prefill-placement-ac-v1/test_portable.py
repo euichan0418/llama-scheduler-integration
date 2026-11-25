@@ -27,7 +27,14 @@ class PortablePlacementTests(unittest.TestCase):
                                         ("AMD", [4, 6, 10, 12, 18], "physical")):
             policy = "fixed6" if len(cpus) == 6 else "phase-fixed"
             effective = {"cpus": cpus, "resources": resources, "policy": policy,
-                         "topology": {"summary": {"cpu_model": vendor}}}
+                         "profile": measure.P["profile"], "pool": "roles", "transport": "state", "mixed_prefill": "off",
+                         "threads": 5 if len(cpus) == 6 else len(cpus), "batch_threads": len(cpus), "threads_http": 8,
+                         "backend": "openmp", "role_affinity": [cpus, cpus], "role_polls": [None, None],
+                         "role_priorities": ["normal", "normal"], "role_options": False, "role_strict": False,
+                         "native_barrier": "not-applicable", "barrier_phase": "all", "adaptive": None,
+                         "topology": {"summary": {"cpu_model": vendor}, "portable_plan": {"cores": [
+                             {"representative": cpu, "package": 0, "die": 0, "core": i, "core_type": "HOMOGENEOUS"}
+                             for i, cpu in enumerate(cpus)]}}}
             with patch.object(measure.subprocess, "check_output", return_value=json.dumps({"effective": effective})) as doctor:
                 protocol = measure.portable_protocol(Path("/fixture/build"))
             self.assertIn("--reserve-controller", doctor.call_args.args[0])
