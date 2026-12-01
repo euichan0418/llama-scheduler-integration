@@ -682,6 +682,10 @@ def collect_results(result, destination):
 
 
 def main(argv=None, *, cohort_monitor=None):
+    supplied = sys.argv[1:] if argv is None else argv
+    if supplied and supplied[0].startswith("h-"):
+        from hybrid.cli import main as hybrid_main
+        return hybrid_main(supplied)
     parser = ArgumentParser(description="CPU 추론 통합 실험")
     parser.set_defaults(relaxed_host_checks=False)
     commands = parser.add_subparsers(dest="action", required=True)

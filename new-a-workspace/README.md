@@ -4,6 +4,11 @@
 
 ## CPU 빌드와 확인
 
+개선 NEW_A의 H 정책은 [호출 구간 Prefill gate 안내](docs/NEW_A_PREFILL_GATE.ko.md)에 별도 명시 모드로 연결했다.
+`integration_v2.sh h-test/h-build/h-check/h-install/h-prepare/h-run`과 `run.sh --h-prefill-gate`를 사용한다.
+CPU·제어된 순차 단일 요청·parallel 1에 한정하며 실제 통합 verifier/attach/추론은 검증 대기다.
+기존 모드의 기본 동작과 AMD/Intel 자원 profile은 유지한다.
+
 ```bash
 model="$HOME/projects/model.gguf"
 build_dir=state/integration-v2/builds/portable-openmp

@@ -22,6 +22,7 @@ jobs:
       - name: Python syntax
         run: |
           python3 -m py_compile scripts/*.py tests/*.py
+          python3 -m py_compile new-a-workspace/tools/integration_v2/hybrid/*.py
 
       - name: Portable unit tests
         run: |

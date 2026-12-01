@@ -620,3 +620,50 @@ See [the Intel handoff and kernel procedure](../new-a-workspace/experiments/team
 The Intel Linux wrapper skips CPU temperature checks in build, doctor and
 inference. Disk requirements are greater than 128 MiB for the build and 32 MiB
 for validation and inference.
+
+## H call-scoped Prefill integration: nonprivileged validation complete (2026-12-02)
+
+Work is isolated on `feature/new-a-prefill-gate`, based on a7ec61c. The original
+dirty worktree and its experiment results remain untouched. Verified all 108
+sealed preparation source hashes in the final standalone HDQL campaign.
+The imported H BPF source is 137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696.
+D/X are native test references; Q/L and the arithmetic A candidate are excluded.
+H state/generation/call-boundary semantics are retained. Loader integration uses
+the existing dynamic owner/CPU Guard, replacing the experiment PC constants.
+Root assets are isolated in a new product installation with no sudoers changes.
+
+The existing `integration_v2.sh` routes explicit h-test/h-build/h-check/
+h-install/h-prepare/h-preflight/h-run commands; run.sh accepts --h-prefill-gate.
+Existing defaults stay intact. Ordinary CPU/AMD tests do not gain H's libbpf
+development dependency. Current state-only engine is rejected; a separate
+unchanged-source OpenMP/all-markers engine build passed.
+
+The original integration tests passed 101 cases; H passed 68 native/process/IPC
+cases plus 48,000 actual-selector scenarios. Root CI tests passed 7+10 cases.
+Shell/Python syntax passed. H static checks passed 12 programs, PARTIAL flags8,
+400-byte mmap state and byte/relocation identity of eight D callbacks. All 12
+legacy FULL/Lite policy variants and their C checks built without loading.
+Doctor resolved this host to 4/8, HTTP8, detected P4+E4 CPUs; actual H parallel1
+worker/runtime validation remains pending. Archived H validators accepted all
+eight saved H visits, without turning them into new port runtime evidence.
+
+Actual mock process tests reproduced STOP/proc/pidfd exit code71. Keep control
+through target reap, and wait only a clean STOP's same pidfd for the existing
+bounded poll interval. A live identity mismatch is still rejected. Native H
+state and BPF policy semantics remain unchanged. First and cleanup errors,
+SIGINT/SIGTERM cancellation and privileged-peer authentication are tested.
+
+Historical HDQL observed H-D completion mean -7.091871 ms (6/2 wins/losses),
+95% interval [-134.366096,+120.182354] ms. Prefill mean -31.290250 ms. Global
+superiority remains inconclusive; STRICT_ACCEPTANCE=FAILED, safety_verdict=FAIL,
+OVERHEAD_REVIEW_REQUIRED are preserved. Linux was absent from that comparison.
+
+Original dirty files, branch/HEAD and kernel43/44 main/Pilot raw hashes remain
+unchanged. No sudo, installation, load/attach, inference or performance
+experiment was run. The operator instructions and exact manual commands are
+in `new-a-workspace/docs/NEW_A_PREFILL_GATE.ko.md`; portable validation and
+limitations are in NEW_A_PREFILL_GATE_VALIDATION.ko.md and its JSON counterpart.
+All actual privileged/LLM acceptance items are NOT_RUN; historical safety FAIL
+is unchanged. Next milestone: review the draft PR, then obtain separate manual
+kernel/functional approval. Do not infer safety or performance acceptance from
+the nonprivileged checks.
