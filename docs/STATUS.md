@@ -667,3 +667,17 @@ All actual privileged/LLM acceptance items are NOT_RUN; historical safety FAIL
 is unchanged. Next milestone: review the draft PR, then obtain separate manual
 kernel/functional approval. Do not infer safety or performance acceptance from
 the nonprivileged checks.
+
+## CI patch-history correction (2026-12-02)
+
+The initial push and draft PR checks passed syntax/unit steps but failed
+whitespace. Checkout depth1 hid the parent; `git show --check HEAD` treated the
+whole historical tree as additions, reporting pre-existing Frozen/vendor
+whitespace. Those source/results files remain untouched. Fetch full history and
+check the actual PR base or push-before diff with the same strict `--check`.
+Do not silently treat a shallow boundary as a real root commit. Five fixture
+tests reproduce the shallow false positive, reject missing history and new bad
+whitespace, and check real-root/new-branch cases. The 17 existing root CI tests
+remain; no scheduler/runtime/guard acceptance rule changes. The H build/source
+identity still verifies after this CI-only change. Draft PR #1 remains pending
+manual kernel/functional review.

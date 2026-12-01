@@ -58,7 +58,9 @@
     "root_ci": {
       "m10b": 7,
       "m11r": 10,
-      "status": "PASS"
+      "status": "PASS",
+      "patch_whitespace": 5,
+      "total": 22
     },
     "shell_and_python_syntax": "PASS"
   },
@@ -101,5 +103,13 @@
   "bpf_loads": 0,
   "historical_strict_acceptance": "FAILED",
   "historical_safety_verdict": "FAIL",
-  "overhead_review": "REQUIRED"
+  "overhead_review": "REQUIRED",
+  "ci_history_fix": {
+    "initial_remote_checks": "FAILED_PATCH_WHITESPACE_SHALLOW_CHECKOUT",
+    "source_files_reformatted": false,
+    "whitespace_rules_relaxed": false,
+    "fetch_full_history": true,
+    "actual_patch_diff_check": true,
+    "fixture_tests": 5
+  }
 }

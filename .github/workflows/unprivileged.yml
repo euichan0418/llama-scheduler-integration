@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Shell syntax
         run: |
@@ -28,9 +30,12 @@ jobs:
         run: |
           python3 tests/test_m10b.py
           python3 tests/test_m11r.py
+          python3 tests/test_patch_whitespace.py
 
       - name: Patch whitespace
-        run: git show --check --format=oneline HEAD
+        env:
+          PATCH_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/check_patch_whitespace.py
 
       - name: Runtime scope notice
         run: |

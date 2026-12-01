@@ -26,7 +26,7 @@
 | D 공통 콜백 8개 | PASS | 컴파일 명령과 재배치 동일성. 비용/성능 동등성 검증은 아님 |
 | 기존 FULL/Lite × 6 policies 빌드 | PASS, 12 variants | observe, decode-handoff, locality-decode, locality-active, neutral, prefill-pcore 및 기존 C unit |
 | 저장된 H 8방문 로그에 제품 검증기 적용 | PASS | 과거 증거 파서 호환성. 새 통합 kernel 성공을 뜻하지 않음 |
-| 필수 root CI unit | PASS, 7+10개 | tests/test_m10b.py, tests/test_m11r.py |
+| 필수 root CI unit | PASS, 7+10+5개 | M10B, M11R 및 patch-history 회귀 |
 | shell/Python syntax 및 diff check | PASS | root CI 규약과 새 코드 |
 | 미설치 staged 경로·동시성 flag 거부 | PASS | root-owned 설치 이전 실행, parallel8 우회 차단 |
 
@@ -43,6 +43,8 @@ H 모의 테스트는 LLM 대신 실제 HTTP 프로세스 대역을 사용하고
 기존 AMD/일반 CPU test 명령에 H의 libbpf 개발 의존성을 강제로 추가하지 않고 별도 h-test로 분리했다. 기존 run/serve/정책 알고리즘·자원 자동 선택 함수는 변경하지 않았다. H는 별도 명시 경로다.
 
 원 연구의 108개 source seal, 기능 8세션·성능 32방문을 저장 state/개별 재검증/응답 hash/cleanup과 대조했다. 원 분석의 H-D 대응 Student t 구간도 재계산했다. 원시 파일을 쓰거나 실험을 반복하지 않았다. `STRICT_ACCEPTANCE=FAILED`, `safety_verdict=FAIL`, `OVERHEAD_REVIEW_REQUIRED`는 유지한다.
+
+첫 GitHub push/PR CI는 깊이 1 checkout에서 부모 이력이 없어 `git show --check HEAD`가 전체 과거 트리를 검사하면서 실패했다. 실제 로그에는 이번 patch가 아닌 Frozen/vendor의 기존 공백이 나왔다. 해당 파일을 수정하거나 공백 검사 규칙을 완화하지 않았다. checkout 이력을 확보하고 실제 PR base/push before부터 diff를 검사하도록 바로잡았다. 작은 Git fixture 5개로 과거 공백의 잘못된 재검사, 누락 이력 거부, 새 공백 오류 거부와 root/new-branch 처리를 검증했다. 이 변경은 H 실행/빌드 소스나 연구 계약에 영향을 주지 않는다. 최종 원격 CI 상태는 draft PR의 Checks에서 확인한다.
 
 ## 증거 보존과 다음 체크포인트
 
