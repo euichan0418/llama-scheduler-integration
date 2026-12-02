@@ -42,5 +42,12 @@
   "safety_verdict": "FAIL",
   "overhead_review": "REQUIRED",
   "staging_installation_roles": "EXPLICIT_SEPARATE_PATHS_IDENTICAL_MANIFEST_SHA",
-  "actual_product_C_H_OFF_ON_connected_grant_cleanup": "PASS_KERNEL_AND_LLM_DOUBLE"
+  "actual_product_C_H_OFF_ON_connected_grant_cleanup": "PASS_KERNEL_AND_LLM_DOUBLE",
+  "official_preflight": "CGR_OFFICIAL_PREFLIGHT_PASS_NO_LOAD",
+  "official_preflight_exit_codes": {
+    "cli": 0,
+    "tee": 0
+  },
+  "stage_manifest_sha256": "3a7c5d43ceca909fcee18ebbcd9b9500a78cb7f54b09741f5db06b6741fe99a2",
+  "broker_sha256": "d50609b11fbfdee2cf055cd4807bfb52a3d85d8031206cbe87f3342f2acf0fb2"
 }

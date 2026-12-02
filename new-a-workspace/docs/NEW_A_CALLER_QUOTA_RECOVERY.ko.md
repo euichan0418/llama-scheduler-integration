@@ -72,6 +72,8 @@ if (attempts >= 42) return 70;
 
 최종 payload는 114980B(4096B 단위 합126976B), 서버/모델/정책/수집기 추가 복사0이다. 실행 최소 여유620756992B(기존592MiB), 권장1073741824B. 확인 시 실제 여유3997720576B였다. 결과는 기존64MiB 한도에 원본+재개를 함께 계상하며 512MiB 예비를 유지한다. 파일시스템 메타데이터와 run 기록은 기존 여유 예산 안에서 처리한다.
 
+최종 코드 a8e92cc의 실제 사용자 staging/설치 자산/원시17개/호스트에 대한 공식 비특권 --check는 `CGR_OFFICIAL_PREFLIGHT_PASS_NO_LOAD`, `cli=0 tee=0`이다. 새 root 입장·설치·권한/커널 검증은 이 PASS에 포함되지 않는다.
+
 부분 비교로 계측 영향 PASS나 병목 원인을 선언하지 않는다. 승인된 기존 time-only 수치 기준은 그대로지만 block 3 중단·계측 불확실성의 인과 판정은 HOLD다. `STRICT_ACCEPTANCE=FAILED`, `safety_verdict=FAIL`, `OVERHEAD_REVIEW_REQUIRED`, Process CPU/Migration NOT_AVAILABLE 및 한 caller TID 한계도 유지한다.
 
 ## 로컬 증거와 한 터미널 명령

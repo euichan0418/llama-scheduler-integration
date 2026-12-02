@@ -810,3 +810,5 @@ before publishing the single operator command.
 - 공식 --check가 새 재개 코드의 staging/root 경로 혼동을 owner 검사로 차단했다. 사용자 native staging 경로와 설치 manifest 동일 SHA를 amendment에 명시해 수정했고 role 회귀를 추가했다. 첫 ready 봉인/콘솔을 유지하고 별도 ready-v2를 준비했다.
 
 - 정상 Linux Guard STOP도 새 token의 broker로 보내도록 controller adapter를 연결했다. 새 세션에서 C/H OFF/ON 4개 실제 사용자 공간 startup/HTTP/native H·observer IPC/STOP/Cleanup을 추가 검증했다. 최종 ready-v3 봉인은 정책·측정 코드 불변/기존 raw 재검증을 유지하며 root/커널/LLM만 대역이다.
+
+- 최종 a8e92cc 코드·ready-v3에서 공식 비특권 --check가 CGR_OFFICIAL_PREFLIGHT_PASS_NO_LOAD, cli0/tee0으로 통과했다. 원본17개/자산/사용자 staging·설치 역할/현재 호스트를 검증했으며 root admission/실제 재개는 NOT_RUN이다.
