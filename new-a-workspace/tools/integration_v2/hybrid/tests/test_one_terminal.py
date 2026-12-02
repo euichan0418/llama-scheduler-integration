@@ -33,6 +33,11 @@ class ProcessTests(unittest.TestCase):
     def test_check_only_has_no_auth_loader_or_requests(self):
         r=self.run_case('check-only');self.assertEqual(r['status'],'ONE_TERMINAL_PREPARATION_PASS_NO_LOAD')
         self.assertNotIn('authentication',r['exit_codes']);self.assertNotIn('loader',r['owned_pids'])
+    def test_check_only_pending_receipt_never_authenticates_or_claims_functional_pass(self):
+        backend=MockProduct('check-only');backend.pending_update=True
+        result=Supervisor(backend,self.out).run(check_only=True)
+        self.assertEqual(result['status'],'ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD')
+        self.assertIsNone(result['primary_error']);self.assertEqual(result['owned_pids'],{})
     def test_preparation_failure_no_child(self):
         r=self.run_case('preparation-failure');self.assertEqual(r['primary_error']['stage'],'PREPARATION');self.assertEqual(r['owned_pids'],{})
     def test_prepare_command_exit_is_preserved(self):

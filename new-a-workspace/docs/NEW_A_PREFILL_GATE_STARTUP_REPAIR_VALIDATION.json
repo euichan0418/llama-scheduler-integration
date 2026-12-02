@@ -1,0 +1,105 @@
+{
+  "scope": "NONPRIVILEGED_REGISTERED_STARTUP_CONNECTION_REPAIR",
+  "failed_base_revision": "43fa7e4f2c9ddb40b50e86537b3f896ae5f380e1",
+  "initial_fix_commit": "f54ae1afe7ad495102181fb4a92f14a686e79973",
+  "source_sha256": {
+    "build.py": "35a1cc4dcd8c8b15211afc3dba0b303a8fe94693e3494330f49448b5ce63fcd6",
+    "cli.py": "bbd9e716ae23d56b5a32e7b161e896d5a5d8abd8aace8539d9069c05991cc214",
+    "session.py": "0adeac35386672c88b2bfe86ab83fe679981a3c2185a1f56870a2f56e54d73a3",
+    "one_terminal.py": "2210151aef10e4edbfdb9365c765131e7dfef6e0c0b0dfbe86049b4b8c20229c"
+  },
+  "exact_first_product_failure": "GET /health HTTP503 while the reviewed server was loading",
+  "terminal_error": {
+    "error": 16,
+    "name": "H_STOP",
+    "event": 7,
+    "event_name": "H_STOP_EVENT",
+    "branch": "native/neutral_lifecycle.c out: target_tgid && !stopped"
+  },
+  "before": {
+    "abi": 1,
+    "first_error": 16,
+    "fault_event": 7,
+    "gate": 9223372036854775808,
+    "arms": 0,
+    "disarms": 0,
+    "stops": 0,
+    "prefill_enters": 0,
+    "decode_enters": 0
+  },
+  "after_mock_connection": {
+    "abi": 1,
+    "first_error": 0,
+    "fault_event": 0,
+    "arms": 3,
+    "disarms": 3,
+    "stops": 1,
+    "prefill_enters": 6,
+    "decode_enters": 3
+  },
+  "lifecycle_userspace_fd_before": 4,
+  "lifecycle_userspace_fd_after": 4,
+  "test_scope": "Production C lifecycle + child fork/exec/register + official h-run + production start/http/Client/control/request/cleanup; kernel authority/map/probe and LLM are explicit doubles",
+  "tests": {
+    "status": "PASS",
+    "tests": 115,
+    "selector_scenarios": 48000,
+    "process_names": [
+      "cc",
+      "git",
+      "lifecycle-double",
+      "loader-mock",
+      "mock-target",
+      "python3",
+      "taskset",
+      "tee"
+    ],
+    "actual_native_state_and_socket_protocol": true,
+    "kernel_verifier": "NOT_RUN",
+    "actual_attach": "NOT_RUN",
+    "inference": "NOT_RUN",
+    "sudo": "NOT_RUN"
+  },
+  "base_regression_tests": 101,
+  "root_ci_tests": 22,
+  "native_static": {
+    "status": "STATIC_PASS_NOT_VERIFIER",
+    "policy": "H",
+    "programs": 12,
+    "ops_flags": 8,
+    "unchanged_D_callbacks_code_and_relocations": [
+      "llama_enqueue",
+      "llama_dispatch",
+      "llama_running",
+      "llama_stopping",
+      "llama_enable",
+      "llama_init",
+      "llama_exit",
+      "new_a_set_cpumask"
+    ],
+    "open_only": "OPEN_ONLY_NO_LOAD: programs=12 h_state_bytes=400 mmapable=1",
+    "object_sha256": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+    "verifier": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "native_policy_source": "UNCHANGED",
+  "native_bpf_loader_server": "UNCHANGED_REUSED",
+  "receipt_update": {
+    "native_asset_changes": false,
+    "old_manifest_backup": true,
+    "current_install_update": "NOT_RUN",
+    "privilege_double_backup_replace_test": "PASS",
+    "replace_failure_preserves_old": "PASS"
+  },
+  "actual_sudo": "NOT_RUN",
+  "actual_verifier": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "actual_privileged_cancellation": "NOT_RUN",
+  "global_bpf_links": "NOT_VERIFIED",
+  "global_fd_inventory": "NOT_VERIFIED",
+  "original_failure_files": "PRESERVED_21_FILES_BY_SHA256",
+  "performance_claim": "NOT_EVALUATED",
+  "historical_safety_verdict": "FAIL"
+}

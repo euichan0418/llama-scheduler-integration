@@ -712,3 +712,13 @@ Commands: integration_v2.sh test; h-test --output new-report.json; Python/root C
 checks; staged-receipt static check of unchanged native assets. Next milestone:
 commit/push validated product changes, prepare one manual operator command on a
 new path, then audit its actual result separately. Preserve all old failures.
+
+
+Final local checks:115 H/connection/owner tests and48000 selector scenarios PASS;
+existing101 integration cases and22 root CI cases PASS. Reused native static
+check PASS_NOT_VERIFIER. Manifest migration itself is tested only with a
+privilege boundary double; real root update remains NOT_RUN. Check-only pending
+migration is REQUIRED_NO_LOAD/exit2, never functional failure/PASS. Source hashes
+and before/after state are recorded in STARTUP_REPAIR_VALIDATION.json. Actual
+operator command is prepared separately with the final branch HEAD and a new
+attempt path; do not reuse either prior failure. No kernel or inference run.

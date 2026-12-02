@@ -99,3 +99,12 @@ configuration은 검증할 worktree/head/branch, 기존 bundle/engine/installati
 실제 신규 sudo/receipt 설치, verifier/load/attach, 정확한 DSO probe delivery, H gate의 실제 CPU 선택, 워밍업2/측정1과 출력·920/128·cache 검증은 **NOT_RUN**이다. 과거43fa에서 load/register가 됐다는 사실을 새 controller 기능 PASS로 전용하지 않는다. Global BPF link/FD inventory는 접근 제한에 따라 NOT_VERIFIED다. disabled 하나만으로 전역 cleanup PASS를 선언하지 않는다. 요청별 Process CPU Time과 내부 server/launcher의 숫자 wait status는 변경하지 않은 기존 소유자에서 NOT_AVAILABLE다.
 
 실패 attempt의 cleanup FAIL과 모든 원시 파일은 그대로 둔다. 새 시도는 새 owner/socket/경로에서 딱 한 번만 실행한다. 실제 완료 뒤 `H_ONE_TERMINAL_FUNCTIONAL_PASS`는 출력·control·제품 cleanup·Loader exit·disabled 감사를 통과한 경우만 표시된다. 한 번의 기능 검증으로 성능 개선·Linux 우위·Decode 동등성을 주장하지 않는다. Draft PR은 실제 커널 검증 대기 상태를 유지한다.
+
+
+## 검증 기록 위치
+
+기계 판독 요약은 [startup 수정 검증 JSON](NEW_A_PREFILL_GATE_STARTUP_REPAIR_VALIDATION.json)에 있다. 최종 h-test는115개/selector48,000 시나리오, 기존 통합 회귀101개, root CI22개를 통과했다. native 정적 검사는 STATIC_PASS_NOT_VERIFIER(12 programs, PARTIAL8, mmap state400 bytes, D 공통8 callbacks 동일)다. 각 수치는 모의/정적 검사의 범위이며 새 커널 실행 성공 수치가 아니다.
+
+로컬 전체 raw는 원 저장소 `new-a-workspace/state/integration-v2/h-startup-repair-20261202/`의 `tests-check-status.json/log`, `tests-check-status-connection/`, `tests-check-status-supervisor/`, `receipt-tests.log`, `base-tests.log`, `static-reused.json`, `independent-startup-seal.json`, `failure-seal.json`에 보존했다. 독립 full_session/campaign/bench step10의 관련 입력3개와 복사본을 최종 계약의 hash로 대조했다. 실패한 최초 test fixture/archival 로그도 덮어쓰지 않았다.
+
+`h-once --check`는 기존 controller receipt 갱신이 필요하면 `ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD`(exit2)를 표시한다. 준비를 위한 staging·native/model/host 검증 상태이며 실제 기능 실패나 kernel PASS가 아니다. 일반 실행에서는 같은 터미널에서 좁은 관리자 receipt 갱신 후 공식 h-prepare/h-preflight를 수행한다. 사용자에게 별도 수정·설치 명령을 여러 차례 요구하지 않는다.

@@ -39,6 +39,10 @@ class Cancelled(RuntimeError):
     pass
 
 
+class ControllerReceiptPending(RuntimeError):
+    pass
+
+
 class Product:
     """Adapter around the pinned official entrypoints, not a research launcher."""
     mock = False
@@ -439,7 +443,7 @@ class Supervisor:
             self.check_cancel()
             if self.b.needs_update():
                 if check_only:
-                    raise RuntimeError('CONTROLLER_RECEIPT_UPDATE_PENDING; staged and verified without sudo; official preflight runs after update')
+                    raise ControllerReceiptPending('CONTROLLER_RECEIPT_UPDATE_PENDING; staged and verified without sudo; official preflight runs after update')
                 print('CONTROLLER_RECEIPT_UPDATE: reuse native assets, preserve previous receipt; foreground sudo authentication.', flush=True)
                 self.wait_tool('authentication', self.b.authentication_command(self.out), timeout=None, log=False)
                 self.wait_tool('controller-receipt-update', self.b.update_command(self.out))
@@ -499,6 +503,9 @@ class Supervisor:
                 self.stage = 'RAW_AUDIT'
                 result = self.b.result_audit(self.out)
                 status = 'H_ONE_TERMINAL_FUNCTIONAL_PASS'
+        except ControllerReceiptPending as notice:
+            status = 'ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD'
+            self.record('CONTROLLER_RECEIPT_UPDATE_PENDING', message=str(notice))
         except BaseException as error:
             self.fail(self.stage, error)
         finally:
@@ -547,4 +554,6 @@ def main(argv=None):
         parser.error('Attempt exists; preserve evidence and do not retry: '+str(args.output))
     backend = Product(args.configuration.resolve(strict=True), require_terminal=not args.check)
     result = Supervisor(backend, args.output.resolve()).run(check_only=args.check)
+    if result['status'] == 'ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD':
+        return 2
     return 0 if result['status'] in ['ONE_TERMINAL_PREPARATION_PASS_NO_LOAD', 'H_ONE_TERMINAL_FUNCTIONAL_PASS'] else 1
