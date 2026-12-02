@@ -52,8 +52,8 @@ jobs:
           import sys, unittest
           sys.path.insert(0, 'new-a-workspace/tools/integration_v2')
           import runtime
-          from chn.tests import StudyTests
-          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(StudyTests)).wasSuccessful())
+          from chn.tests import StudyTests, OperatorTests
+          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [StudyTests, OperatorTests])).wasSuccessful())
           PY
 
       - name: Patch whitespace

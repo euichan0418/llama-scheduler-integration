@@ -129,3 +129,6 @@ bash new-a-workspace/scripts/integration_v2.sh chn-audit \
 ## 현재 실제 실행 차단 기록
 
 코드/빌드/비특권 검증은 완료했지만 준비 중 실제 디스크 여유가 실행 필수620756992바이트 아래로 떨어졌다. 모의 연속 검사도 실제512MiB reserve 검사에서 중단한 기록을 보존했다. 검사/예산을 줄이지 않고 순수 모의 작업공간만 tmpfs로 옮겨 마지막 연결 검증을 통과했다. 실제 캠페인은 원 디스크를 계속 검사한다. 이 상태를 준비 완료나 실제 preflight PASS로 표기하지 않으며, 마지막 clean commit의 공식 check 결과와 정확한 여유/부족량은 local readiness와 공개 validation JSON에 기록한다. 기존 연구·모델·사용자 파일은 삭제하지 않았다. 같은 단일 명령은 여유가 충분해지기 전 설치/요청 전에 중단한다.
+
+
+디스크 때문에 공식 protocol 생성 자체가 H host의512MiB 검사에서 중단됐다. 따라서 현재는 **봉인된 실행 설계(plan)**이며 실제 실행 가능한 preflight PASS protocol이라고 주장하지 않는다. 같은 단일 명령의 `chn-plan-run`은 plan의 HEAD·source/manifest·일정/한도/통계를 검증한 뒤 공식 chn-prepare→공식 --check→실제 campaign을 순서대로 호출한다. 자원이 충분해지기 전 관리자/요청 단계에 진입하지 않으며 plan이나 실패 기록을 수정하지 않는다. 실제 생성된 protocol은 plan과 다시 대조한다. check-only·준비 실패 차단·정상 전달·다른 worktree의 실제 CLI 충돌/앱 비차단을 검사했다. 전체 CHN24방문 논리 fixture의 분석 저장/schema도 확인했고 native/HTTP 실제 연결9방문과 구분한다. 이 추가 launcher는 namespace 충돌을 피한 launch.py이며 실제 shell CLI 부팅에서 검증했다.

@@ -781,3 +781,5 @@ before publishing the single operator command.
 - 문서: new-a-workspace/docs/NEW_A_STOPPING_CPU_READ_ELISION.ko.md. ignored evidence/native/ready는 원 checkout state/integration-v2/h-stopping-cpu-elision-20261202/. clean commit에 공식 no-load check/단일 operator wrapper를 준비한다. 실제 verifier/attach·기능6/성능18·전역link/FD/JIT 미검증. 과거 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지.
 
 - 실행 준비 중 디스크가 필수592MiB 아래로 감소했다. 실제512MiB reserve에 모의 연결도 차단된 기록을 보존하고 검사 완화 없이 모의 TEMP만 tmpfs로 옮겨 CHN최종6+2만/4.8만 PASS. Cookie 최초오류는 실제 enum IDENTITY7/MARKER3/세대1로 확인했다. 실제 캠페인 디스크는 원래 경로에서 계속 검사하며 clean commit의 공식 --check를 수행해 PASS와 BLOCKED를 구분한다. 기존 연구/사용자 데이터 삭제로 해결하지 않는다.
+
+- clean25f4d5e의 실제 공식 prepare는 H host512MiB reserve에서 protocol 생성 전에 중단했다(권한/요청0). 우회하지 않고 봉인 launch-plan을 먼저 기록한 뒤 자원이 충분할 때 공식 prepare→공식 --check→campaign을 같은 단일 명령에서 실행하는 launch.py 경로를 추가했다. plan/protocol의 HEAD·설계·환경을 다시 비교하며 실패 자동재시도 없다. 실제 shell CLI에서 stdlib 이름 충돌을 찾아 launch.py로 수정했고 CHN최종10 tests+차등2만/4.8만 PASS, 전체24방문 logical 분석/단일 plan의 check-only·정상전달·차단 및 cross-worktree 충돌/앱비차단을 검증했다. 실제 준비 상태는 BLOCKED_DISK이며 PASS로 선언하지 않는다.

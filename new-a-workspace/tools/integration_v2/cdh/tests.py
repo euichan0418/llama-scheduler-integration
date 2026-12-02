@@ -199,6 +199,8 @@ def run(output=None):
 
 class CampaignFlowTests(unittest.TestCase):
     def test_controller_all_segments_resume_skips_revalidated_visits_and_analysis(self):
+        self.controller_flow()
+    def controller_flow(self,policies="CDH"):
         # Controller/ledger/segment/analysis are real. Only the completed kernel/LLM worker is a fixture.
         with tempfile.TemporaryDirectory(prefix='cdh-controller-mock-')as t:
             out=Path(t);path=out/'protocol.json';c=dict(path=str(path),worktree=str(runtime.WORKSPACE.parent),head='MOCK_SOURCE',branch='MOCK',stage='/MOCK_STAGE',engine='/MOCK_ENGINE',model='/MOCK_MODEL',host=dict(settings={}),effective=dict(cpus=sorted(os.sched_getaffinity(0))),schedule=campaign.schedule(),limits=campaign.LIMITS)
@@ -213,14 +215,14 @@ class CampaignFlowTests(unittest.TestCase):
                     self.actual.mkdir();cfg=self.p.cfg;calls.append(cfg['visit_id']);h.save(self.actual/'worker-scope.json',dict(mock=True,kernel='NOT_RUN',llm='NOT_RUN'))
                     report=dict(status='H_ONE_TERMINAL_FUNCTIONAL_PASS',primary_error=None,cleanup_errors=[],mock=True,result=dict(status='CDH_RAW_REVALIDATED',policy=cfg['comparison_policy']));h.save(self.actual/'supervisor-result.json',report);return report
             def audit(actual,cfg):
-                p=cfg['comparison_policy'];base={'C':100.,'D':101.,'H':99.}[p]
+                p=cfg['comparison_policy'];base={'C':100.,'D':101.,'H':99.,'N':98.}[p]
                 return dict(rows=[dict(role=r,content_sha256='MOCK_SAME',**{metric:base for metric in analysis.METRICS})for r in ['warmup-1','warmup-2','measured']])
             def revalidate(actual,contract,v):
                 seal=h.read(actual/'complete-seal.json');files=campaign.tree(actual);files.pop('complete-seal.json');self.assertEqual(files,seal['files']);self.assertEqual(seal['visit_id'],v['id']);return audit(actual,h.read(actual/'configuration.json'))
             def readiness(p,*a):Path(p).write_text('{"ready":true}\n')
             with patch.object(campaign,'observe_background_and_reject_conflicts'),patch.object(campaign,'check',return_value=(c,m)),patch.object(campaign,'install_if_needed'),patch.object(campaign,'permissions_in_both_contexts'),patch.object(campaign.h,'safe_boundary'),patch.object(campaign.h,'host',return_value=c['host']),patch.object(campaign.h,'check_host'),patch.object(campaign.session,'readiness',side_effect=readiness),patch.object(backend,'ComparisonProduct',Product),patch.object(backend,'ComparisonSupervisor',Worker),patch.object(backend,'audit_visit',side_effect=audit),patch.object(campaign,'revalidate',side_effect=revalidate):
                 first=campaign.run(path,segment='functional-audit');self.assertEqual(first['status'],'CDH_SEGMENT_COMPLETE');self.assertEqual(len(calls),3)
-                final=campaign.run(path,resume=True);self.assertEqual(final['status'],'CDH_ANALYSIS_COMPLETE');self.assertEqual(len(calls),24);self.assertEqual(len(set(calls)),24)
+                final=campaign.run(path,resume=True);self.assertEqual(final['status'],policies+'_ANALYSIS_COMPLETE');self.assertEqual(len(calls),24);self.assertEqual(len(set(calls)),24)
                 ledger=h.read(out/'ledger.json');self.assertEqual(ledger['segment_invocations'],8);self.assertEqual(len(ledger['successes']),24)
                 self.assertEqual(final['historical_samples_included'],0)
     def test_preload_recovery_requires_explicit_approval_and_verified_cleanup(self):

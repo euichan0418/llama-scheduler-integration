@@ -194,13 +194,14 @@ def process_observation(proc=Path('/proc')):
         if int(p.name)==os.getpid():continue
         try:
             name=(p/'comm').read_text().strip().lower()
+            if name in ['loader-d','loader-n']:targets.append(dict(pid=int(p.name),comm=name))
             if p.stat().st_uid!=os.getuid():continue
             argv=(p/'cmdline').read_bytes().decode(errors='replace').rstrip('\0').split('\0')
             names={Path(a).name.lower()for a in argv}
             row=dict(pid=int(p.name),comm=name)
             if name in ['firefox','discord','chrome','chromium','codex']or names&{'codex','codex.js'}:apps.append(row)
-            if names&{'campaign.py','controller.py','autotune-bootstrap.sh'}and any(a in argv for a in ['--execute','--auto']):runners.append(row)
-            if name in ['loader-d','llama-server','llama_scx','llama_scx_child']:targets.append(row)
+            if (names&{'campaign.py','controller.py','autotune-bootstrap.sh'}and any(a in argv for a in ['--execute','--auto']))or(names&{'cli.py','integration_v2.sh'}and set(argv)&{'cdh-campaign','chn-campaign','chn-plan-run'}):runners.append(row)
+            if name in ['llama-server','llama_scx','llama_scx_child']:targets.append(row)
         except (OSError,ProcessLookupError):pass
     sockets=[]
     try:

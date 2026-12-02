@@ -37,7 +37,7 @@
   "tests": {
     "status": "PASS",
     "mock": true,
-    "tests": 6,
+    "tests": 10,
     "callback_differential": {
       "status": "PASS",
       "cases": 20000,
@@ -101,11 +101,14 @@
   "attach": "NOT_RUN",
   "JIT_and_callback_cycles": "NOT_VERIFIED",
   "global_links_and_FDs": "NOT_VERIFIED",
-  "runtime_preflight": "PENDING_CLEAN_RELEASE_CHECK",
+  "runtime_preflight": "BLOCKED_DISK_AT_H_HOST_512MiB_BEFORE_PROTOCOL_CREATION",
   "required_run_free_bytes": 620756992,
-  "observed_free_bytes": 517279744,
+  "observed_free_bytes": 511127552,
   "recommended_free_bytes": 1073741824,
   "strict_acceptance": "FAILED",
   "safety_verdict": "FAIL",
-  "overhead_review": "REQUIRED"
+  "overhead_review": "REQUIRED",
+  "additional_free_bytes_required": 109629440,
+  "launch_design": "SEALED_PLAN_PREPARES_OFFICIAL_PROTOCOL_ONLY_AFTER_REAL_RESOURCE_GUARDS_PASS",
+  "native_broker_parser": "PASS_ARG_VALIDATION_ONLY"
 }

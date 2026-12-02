@@ -22,6 +22,9 @@ def compile_n(out):
     (out/'monitor.h').unlink() # only this generated authority-double header, not evidence or user data
 
 class StudyTests(unittest.TestCase):
+    def test_chn_full_logical_segments_analyze_cli_schema(self):
+        with experiment.bindings():old.CampaignFlowTests().controller_flow(policies='CHN')
+
     def test_source_is_one_delta_and_default_cdh_restored(self):
         self.assertEqual(set(validate_source()),{'H','N'});before=campaign.schedule()
         with experiment.bindings():
@@ -50,6 +53,41 @@ class StudyTests(unittest.TestCase):
                     if ok:self.assertTrue(p.ready(out))
                     else:
                         with self.assertRaises(RuntimeError):p.ready(out)
+
+class OperatorTests(unittest.TestCase):
+    def test_official_cross_worktree_campaign_conflict_not_app_block(self):
+        with tempfile.TemporaryDirectory()as t:
+            root=Path(t);p=root/'999999';p.mkdir();(p/'comm').write_text('python3');(p/'cmdline').write_bytes(b'python3\0/other/worktree/cli.py\0chn-plan-run\0--plan\0SECRET_ARGUMENT\0')
+            result=campaign.process_observation(root);self.assertTrue(result['conflicting_campaigns']);self.assertNotIn('SECRET_ARGUMENT',json.dumps(result))
+            (p/'comm').write_text('Firefox');(p/'cmdline').write_bytes(b'firefox\0SECRET_ARGUMENT\0');result=campaign.process_observation(root);self.assertTrue(result['apps']);self.assertFalse(result['conflicting_campaigns'])
+
+    def test_plan_uses_official_prepare_check_then_campaign_or_check_only(self):
+        from chn import launch as operator
+        with tempfile.TemporaryDirectory()as t,experiment.bindings():
+            root=Path(t);plan=root/'launch.json';stage=root/'native';stage.mkdir();(stage/'manifest.json').write_text('{}');ready=root/'ready'
+            value=dict(worktree=str(runtime.WORKSPACE.parent),head='HEAD',branch='BRANCH',boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),schedule=campaign.schedule(),limits=campaign.LIMITS,metrics=analysis.METRICS,campaign=str(ready),primary='N-H request_with_policy_control_ms',criteria={},host={'settings':{}},effective={})
+            save(plan,value);save(plan.with_suffix('.sha256.json'),dict(sha256=sha(plan)));calls=[]
+            def official(args):
+                calls.append(args)
+                if args[0]=='cdh-prepare':
+                    ready.mkdir();c={k:value[k]for k in ['head','schedule','criteria','host','effective','primary']};c['historical_samples']=0;save(ready/'protocol.json',c);save(ready/'protocol.sha256.json',dict(sha256=sha(ready/'protocol.json')))
+                return 0
+            for check in [True,False]:
+                with patch.object(operator.subprocess,'check_output',side_effect=['HEAD\n','BRANCH\n','']),patch.object(operator.assets,'verify',return_value={}),patch.object(operator,'official',side_effect=official):self.assertEqual(operator.execute(plan,check=check),0)
+            self.assertEqual([x[0]for x in calls],['cdh-prepare','cdh-campaign','cdh-campaign','cdh-campaign']);self.assertIn('--check',calls[1]);self.assertIn('--check',calls[2]);self.assertEqual(calls[3][-2:],['--segment','all']);self.assertNotIn('--resume',calls[3])
+    def test_preflight_failure_stops_before_campaign_and_preserves_plan(self):
+        from chn import launch as operator
+        with tempfile.TemporaryDirectory()as t:
+            root=Path(t);plan=root/'launch.json';stage=root/'native';stage.mkdir();(stage/'manifest.json').write_text('{}')
+            with experiment.bindings():
+                value=dict(worktree=str(runtime.WORKSPACE.parent),head='HEAD',branch='BRANCH',boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),schedule=campaign.schedule(),limits=campaign.LIMITS,metrics=analysis.METRICS,campaign=str(root/'ready'),primary='N-H request_with_policy_control_ms',criteria={},host={'settings':{}},effective={})
+                save(plan,value);save(plan.with_suffix('.sha256.json'),dict(sha256=sha(plan)))
+                calls=[]
+                def official(args):calls.append(args);raise RuntimeError('H requires 512 MiB disk reserve')
+                with patch.object(operator.subprocess,'check_output',side_effect=['HEAD\n','BRANCH\n','']),patch.object(operator.assets,'verify',return_value={}),patch.object(operator,'official',side_effect=official):
+                    with self.assertRaisesRegex(RuntimeError,'512 MiB'):operator.execute(plan)
+                self.assertEqual(len(calls),1);self.assertEqual(calls[0][0],'cdh-prepare');self.assertEqual(sha(plan),read(plan.with_suffix('.sha256.json'))['sha256']);self.assertFalse((root/'ready').exists())
+                saved=read(next(root.glob('operator-result-*.json')));self.assertEqual(saved['status'],'CHN_OPERATOR_BLOCKED_BEFORE_CAMPAIGN');self.assertFalse(saved['automatic_retry'])
 
 class NativeConnections(unittest.TestCase):
     def test_full_chn_campaign_six_functional_one_block_resume(self):
@@ -82,7 +120,7 @@ def main(argv=None):
         try:
             old.compile_fixtures(root);compile_n(root)
             (root/'differential').mkdir();(root/'selection').mkdir();d=differential.check(root/'differential');s=selection.check(root/'selection')
-            suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c)for c in [StudyTests,NativeConnections])
+            suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c)for c in [StudyTests,OperatorTests,NativeConnections])
             result=unittest.TextTestRunner(verbosity=2).run(suite)
         except subprocess.CalledProcessError as exc:print(exc.stderr,file=sys.stderr);raise
         save(args.output,dict(status='PASS'if result.wasSuccessful()else'FAIL',mock=True,tests=result.testsRun,callback_differential=d,selection_differential=s,actual_N_outer_loader_C_initialization=True,actual_H_state_and_ACK_client=True,actual_shared_campaign_supervisor_and_HTTP=True,kernel='DOUBLE_NOT_VERIFIED',sudo='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN',performance='NOT_RUN'))

@@ -14,6 +14,9 @@ def main(argv=None):
     require(args and args[0].startswith(('chn-','cdh-')),'Use chn-* study entrypoint')
     if '--source-checkout'in args:
         i=args.index('--source-checkout');require(i+1<len(args),'Missing source checkout');runtime.SOURCE=Path(args[i+1]).resolve(strict=True);del args[i:i+2]
+    if args[0]=='chn-plan-run':
+        from chn.launch import main as operator_main
+        return operator_main(args[1:])
     if args[0]=='chn-audit':
         from chn.audit import main as audit_main
         return audit_main(args[1:])
