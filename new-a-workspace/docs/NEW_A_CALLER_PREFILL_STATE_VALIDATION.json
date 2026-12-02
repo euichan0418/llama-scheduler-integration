@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "status": "IMPLEMENTED_BUILT_NONPRIVILEGED_VALIDATED_LIVE_BLOCKED_DISK",
+  "base": "bac01641a17b9675aba58dd8cfb6eae3609dc475",
+  "reference_H": "2a67a7faceaa04d160530d412e01c3d9d070b292",
+  "preserved_N": "b7b8cdeb9a7a3254cb06cb715b6d1f6880142112",
+  "scope": "One registered leader computation caller, valid Prefill calls only; not all workers",
+  "programs": [
+    "cps_marker",
+    "cps_enter",
+    "cps_command_probe",
+    "cps_return",
+    "cps_switch",
+    "cps_wakeup"
+  ],
+  "abi": {
+    "abi": 1,
+    "state_size": 1216,
+    "calls_offset": 352,
+    "call_size": 144,
+    "fault_offset": 256,
+    "programs": [
+      "cps_marker",
+      "cps_enter",
+      "cps_command_probe",
+      "cps_return",
+      "cps_switch",
+      "cps_wakeup"
+    ],
+    "maps": {
+      "states": {
+        "value_size": 1216,
+        "max_entries": 1,
+        "type": 2
+      },
+      "cps_config_map": {
+        "value_size": 40,
+        "max_entries": 1,
+        "type": 2
+      },
+      "map_errors": {
+        "value_size": 8,
+        "max_entries": 1,
+        "type": 6
+      }
+    },
+    "btf_offsets": {
+      "abi": 0,
+      "lock": 8,
+      "first_error": 16,
+      "last_error": 24,
+      "errors": 32,
+      "target": 40,
+      "process_cookie": 48,
+      "caller": 56,
+      "caller_cookie": 64,
+      "context": 72,
+      "generation": 80,
+      "active": 88,
+      "stopped": 96,
+      "phase": 104,
+      "fresh": 112,
+      "decode_seen": 120,
+      "depth": 128,
+      "call_phase": 136,
+      "call_generation": 144,
+      "since": 152,
+      "kind": 160,
+      "call_count": 168,
+      "prefill_enters": 176,
+      "prefill_returns": 184,
+      "decode_enters": 192,
+      "decode_returns": 200,
+      "request_prefill": 208,
+      "request_decode": 216,
+      "measured": 224,
+      "request_begin": 232,
+      "request_end": 240,
+      "last_event_ns": 248,
+      "fault": 256,
+      "calls": 352
+    }
+  },
+  "native_sha256": {
+    "collector.bpf.o": "91d9de29fe72be7d5cb51f3eaf4c3793dcedc3da9c0c5f3bff527f3e00f433d9",
+    "collector": "bd3b322dcc75b685ac6f29c201d5e1053fe931ff3f224b2a62924be0d2051a7c",
+    "broker": "72bfee56ff014a56d9fd1fae3e09275264aee33a05c8c6c4744fc8d31388e32d"
+  },
+  "build": "CLANG_BPF_CC_NATIVE_LIBBPF_OPEN_ONLY_PASS_NOT_VERIFIER",
+  "diagnostic_tests": {
+    "status": "PASS",
+    "tests": 17,
+    "kernel": "DELIVERY_DOUBLE_NOT_VERIFIED",
+    "actual_C_core": true,
+    "actual_native_IPC": true,
+    "actual_product_session": true,
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "cdh_regression": {
+    "status": "PASS",
+    "mock": true,
+    "tests": 25,
+    "real_production_c_lifecycle": true,
+    "actual_common_http_client": true,
+    "actual_h_ack_protocol": true,
+    "kernel": "DOUBLE_NOT_VERIFIED",
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "llm": "NOT_RUN"
+  },
+  "root_portable_tests": 22,
+  "offline_controller_analysis_tests": 12,
+  "legal_C_trace_scenarios": 2000,
+  "original_saved_sessions_revalidated": 24,
+  "historical_samples_included": 0,
+  "disk": {
+    "required_run_free_bytes": 620756992,
+    "required_build_free_bytes": 654311424,
+    "recommended_free_bytes": 1073741824,
+    "installed_files_bytes": 1291764,
+    "installed_files_4096_rounded_bytes": 1306624,
+    "server_model_copies": 0,
+    "official_readiness": "BLOCKED_DISK_SEE_LOCAL_READINESS_JSON"
+  },
+  "actual_verifier": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "actual_installation": "NOT_RUN",
+  "actual_uncached_sudo": "NOT_RUN",
+  "global_link_fd_absence": "NOT_VERIFIED",
+  "matched_invisible_event_loss": "NOT_GLOBALLY_DETECTABLE",
+  "rcu_quiescence": "NOT_VERIFIED",
+  "overhead_criteria": "TIME_ONLY_PROPOSED_NOT_APPROVED",
+  "process_cpu_time": "NOT_AVAILABLE",
+  "migration": "NOT_AVAILABLE",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}

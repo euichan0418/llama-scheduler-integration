@@ -26,6 +26,7 @@ jobs:
           python3 -m py_compile scripts/*.py tests/*.py
           python3 -m py_compile new-a-workspace/tools/integration_v2/hybrid/*.py
           python3 -m py_compile new-a-workspace/tools/integration_v2/cdh/*.py
+          python3 -m py_compile new-a-workspace/tools/integration_v2/caller_state/*.py
 
       - name: Portable unit tests
         run: |
@@ -42,6 +43,17 @@ jobs:
           from cdh.tests import ContractTests, CampaignFlowTests, RepairContractTests
           print('OFFLINE_FIXTURES_ONLY_NO_SUDO_NO_KERNEL_NO_LLM')
           suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [ContractTests, CampaignFlowTests, RepairContractTests])
+          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+          PY
+
+      - name: Caller diagnostic offline analysis and resume boundaries
+        run: |
+          python3 - <<'PY'
+          import sys, unittest
+          sys.path.insert(0, 'new-a-workspace/tools/integration_v2')
+          from caller_state.tests import AnalysisTests, RunnerBoundaries
+          print('OFFLINE_ONLY_NATIVE_KERNEL_HTTP_AND_INSTALL_NOT_RUN')
+          suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [AnalysisTests, RunnerBoundaries])
           raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
           PY
 
