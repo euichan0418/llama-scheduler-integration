@@ -25,12 +25,25 @@ jobs:
         run: |
           python3 -m py_compile scripts/*.py tests/*.py
           python3 -m py_compile new-a-workspace/tools/integration_v2/hybrid/*.py
+          python3 -m py_compile new-a-workspace/tools/integration_v2/cdh/*.py
 
       - name: Portable unit tests
         run: |
           python3 tests/test_m10b.py
           python3 tests/test_m11r.py
           python3 tests/test_patch_whitespace.py
+
+      - name: CDH offline controller and analysis fixtures
+        run: |
+          python3 - <<'PY'
+          import sys, unittest
+          sys.path.insert(0, 'new-a-workspace/tools/integration_v2')
+          import runtime
+          from cdh.tests import ContractTests, CampaignFlowTests
+          print('OFFLINE_FIXTURES_ONLY_NO_SUDO_NO_KERNEL_NO_LLM')
+          suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [ContractTests, CampaignFlowTests])
+          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+          PY
 
       - name: Patch whitespace
         env:

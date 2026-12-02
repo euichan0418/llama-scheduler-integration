@@ -742,3 +742,16 @@ before publishing the single operator command.
 - 문서 게시 검사: 필수 root CI Python tests 7+10+5=22 PASS, shell/Python syntax·문서의 bash/embedded Python 구문·Markdown 링크·JSON 수치/개인 경로 배제·diff 공백 PASS. 코드 변경이 없어 기존 빌드를 해시와 공식 read-only 계약으로 재검증했으며 재컴파일하지 않았다.
 - 공개 증거·한계: `new-a-workspace/docs/NEW_A_PREFILL_GATE_FUNCTIONAL_VALIDATION.{ko.md,json}`. 기본 사용 문서에 실제 검증 결과 및 팀원 configuration/단일 터미널 명령을 추가했다. 이전 비특권/실패 단계 문서와 과거 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED는 보존했다.
 - 다음 단계: Draft PR에서 범위 검토. 다른 커널/호스트, 실제 오류 정리·만료 인증 및 대조 성능 검증은 별도 승인 후 진행한다. 이번 요청에 새 실험은 포함하지 않는다.
+
+## 2026-12-02 — 통합 Linux/D/H 새 대응 캠페인 준비
+
+- 출발점은 clean feature/new-a-prefill-gate 014f426, 기존 H 실제 정상 기능 커밋5e1c4e8이다. 원 사용자 root worktree·미커밋13파일·H 정상/실패 증거와 연구 raw를 보존한다. 이 작업의 실제 sudo/install/load/추론/성능 횟수는0이다.
+- 공식 integration_v2.sh에 cdh-*를 추가했다. 기존 성공 Product/Supervisor를 상속하고 원본 H 정책/Loader/client/health 분류/cleanup을 재사용한다. 공통 통합 server/client/시계·출력·캐시·warmup2/measured1·기존 냉각을 연결했다. exact D source ef1a0d4를 최종 계약8408ad5 입력·독립 파일과 대조해 제품 경로에 포함했다. Q/L/observe 대체는 없다.
+- 기존 research broker의 서버4f9a99d와 통합 서버b3273d5가 달라 재사용하지 않는다. 새 root namespace의 고정 native broker·D Loader·객체만 준비하고 H engine/DSO/model은 빌린다. root actual 설치는 NOT_RUN이다. one-off 설치는 sudo가 직접 인증하며 이후는 cache-independent sudo -k -n 고정 경로, 부모/실제 controller 문맥을 load 전에 점검한다. 넓은 NOPASSWD/sudoers timeout/keepalive는 없다.
+- 정적/native 빌드: D10 programs/PARTIAL8/H map·call probes 없음, D/H 공통8 callbacks의 명령·relocation 동일, libbpf open-only, Loader/broker Werror, visudo syntax PASS. 실제 verifier/attach는 NOT_RUN이다. kernel/BTF/boot/UID/allowed/selected/자산 hash에 root 동작을 봉인했다. broker 자기참조 hash를 만들지 않고 broker/policy 뒤 receipt·manifest를 생성한다.
+- 기능6세션과 성능6블록18방문을 봉인하며 정상8구간을 단일 terminal이 관리한다. 기존42attempts/12invocations/5400s segment/32400s cumulative/600+390s reserve를 유지한다. 3방문=2970s, 2블록5940s는 초과하므로 한 블록씩 진행한다. 완료 raw 재검증 후 skip, 실패 자동재실행 금지, pre-load 명시 승인·Cleanup·identity 조건 외에는 RESUME_BLOCKED다.
+- 실제 공통 Python startup/HTTP·C D/H lifecycle/등록·H ACK/STOP을 일반 사용자 모의 프로세스로 검증했다. kernel/LLM/권한만 대역이다. 새 comparison signal override의 group 인자 누락을 Ctrl+C 시험으로 발견해 수정했고 소유 mock 잔존1개를 pidfd로 정리한 기록도 남겼다. 준비/실패/timeout/실제 SIGINT·FD/exit 경쟁, logical24방문/8구간/clean-boundary resume/skip·분석 schema/check-default를 검증했다. 기존 H116+48,000 selector, 통합101, root CI22 PASS다. 최종 CDH 검사는 ignored tests-release.json/log에 보존한다.
+- 현재 실제 H root 자산·GGUF·P4+E4·4/8/HTTP8/parallel1·AC/전원/70°C를 공식 prepare/preflight로 비특권 점검해 SHARED_PRODUCT_PREFLIGHT_PASS_NO_LOAD였다(48°C). 전원은 AC/Turbo off/powersave/EPP performance/P1.7GHz/E1.2GHz로 유지했다. clean release commit에서 cdh-campaign --check를 다시 실행한다. 실제 worker·신규권한·D kernel 검증은 아직 남는다.
+- 디스크는 모델/engine 추가복사0, 새 root 파일 약1.4MB다. 필수624MiB(빌드)/592MiB(실행), 권장1GiB를 구분하고512MiB reserve·64MiB raw budget을 유지한다. 기존 데이터 삭제/강제반복/시간 한도 확대를 하지 않는다.
+- 분석은 새 measured18개만 사용한다. H−D 완료시간1차, H−C/D−C 및 phase/HTTP 보조. Student t df5, 평균/중앙값<0·최소5승·95% 상한<0·모든LOO<0을 사전등록한다. Process CPU/Migration/token IDs/P-E 체류시간은 NOT_AVAILABLE, Decode 비열등 한도 미설정, 기존 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지다.
+- 상세 사용·권한·경계·예산·제한은 new-a-workspace/docs/NEW_A_CDH_CAMPAIGN.ko.md. 현재 PC의 별도 준비 자료는 원 checkout state/integration-v2/cdh-preparation-20261202/에 보존한다. 다음 단계는 clean commit/공식 check/사용자 단일 터미널 명령 제공이며 자동 실행·자동 merge는 하지 않는다.

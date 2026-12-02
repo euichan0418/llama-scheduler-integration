@@ -218,3 +218,7 @@ bash new-a-workspace/scripts/integration_v2.sh h-once \
 이 명령은 전경 sudo 인증, 필요한 좁은 controller receipt 갱신, 공식 prepare/두 preflight, Loader의 실제 ready, 공식 h-run의 warmup2/measured1, STOP/정리를 관리한다. native/서버/BTF 변경은 receipt-only 갱신으로 우회하지 않는다. 전원 설정을 변경하지 않으며 password·sudoers·백그라운드 인증 갱신을 저장·추가하지 않는다.
 
 정상 완료 표시는 `H_ONE_TERMINAL_FUNCTIONAL_PASS`다. 새 output의 `supervisor-result.json`, `controller.log`, `checkpoint/{summary.json,h-control-complete.json,cleanup.json,loader.log,loader-exit.txt}`를 확인한다. 실패 시 자동 재시도하지 않고 동일 output을 보존한다. 최초 오류·제품 오류·후속 Cleanup 오류를 함께 확인하고 다음 실행은 별도 검토/승인한다. 기존 성공한 ready/run.sh와 attempt는 이미 소비됐으며 새 checkout의 검증으로 재사용하지 않는다.
+
+## 새 Linux/D/H 대응 비교 준비
+
+동일 통합 서버의 새 대응 비교는 [CDH 캠페인 안내](NEW_A_CDH_CAMPAIGN.ko.md)를 따른다. 정확한 D_PID_DIRECT를 별도 제품 소스로 연결했고 H 원본 정책·Loader는 유지했다. 기능6세션 통과 뒤 새6블록·18방문만 분석한다. 기존17.555059초와 독립 연구 표본은 합산하지 않는다. 현재 변경은 준비·비특권 검증이며 실제 sudo/새 broker 설치/새 C/D/H load·추론·성능은 NOT_RUN이다. 기존 H 단독 경로와 이 준비 캠페인의 검증 상태를 구분한다.

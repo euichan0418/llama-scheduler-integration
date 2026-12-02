@@ -1,0 +1,56 @@
+{
+  "status": "NONPRIVILEGED_TESTS_AND_SHARED_PREFLIGHT_PASS",
+  "scope": "Preparation only; no new sudo/load/inference/performance",
+  "new_privileged_actions": 0,
+  "new_real_llm_requests": 0,
+  "source_D": "ef1a0d4b233aa29b7bcf9cfdb809e83c522c3082680a5ce8c6f9d224917323f5",
+  "source_H": "137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696",
+  "static": {
+    "status": "STATIC_PASS_NOT_VERIFIER",
+    "D_programs": 10,
+    "D_flags": 8,
+    "H_programs": 12,
+    "no_H_maps_or_call_probes_in_D": true
+  },
+  "cdh_tests": {
+    "status": "PASS",
+    "mock": true,
+    "tests": 19,
+    "real_production_c_lifecycle": true,
+    "actual_common_http_client": true,
+    "actual_h_ack_protocol": true,
+    "kernel": "DOUBLE_NOT_VERIFIED",
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "llm": "NOT_RUN"
+  },
+  "h_regression_tests": 116,
+  "native_selector_scenarios": 48000,
+  "integration_regression_tests": 101,
+  "root_ci_tests": 22,
+  "shared_preflight": {
+    "status": "SHARED_PRODUCT_PREFLIGHT_PASS_NO_LOAD",
+    "compute": 4,
+    "batch": 8,
+    "http": 8,
+    "parallel": 1,
+    "cpus": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      9,
+      10,
+      11
+    ],
+    "max_temperature_c": 48.0
+  },
+  "new_functional_sessions": "NOT_RUN",
+  "new_performance_visits": "NOT_RUN",
+  "fixed_sudo_authorization": "NOT_RUN",
+  "kernel_verifier_D": "NOT_RUN",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}
