@@ -722,3 +722,11 @@ migration is REQUIRED_NO_LOAD/exit2, never functional failure/PASS. Source hashe
 and before/after state are recorded in STARTUP_REPAIR_VALIDATION.json. Actual
 operator command is prepared separately with the final branch HEAD and a new
 attempt path; do not reuse either prior failure. No kernel or inference run.
+
+
+Pre-publish real read-only preparation caught a missing relaxed_host_checks
+Namespace default in the new owner resource factory. Match official h-prepare's
+strict False/action defaults, add a real resolver/topology regression, and keep
+the failed check evidence. Final complete H suite116 plus48000 selector cases
+PASS; no real privilege/kernel/inference action. Recheck the final clean commit
+before publishing the single operator command.

@@ -38,6 +38,24 @@ class ProcessTests(unittest.TestCase):
         result=Supervisor(backend,self.out).run(check_only=True)
         self.assertEqual(result['status'],'ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD')
         self.assertIsNone(result['primary_error']);self.assertEqual(result['owned_pids'],{})
+    def test_product_resource_factory_uses_actual_resolver_and_strict_host_defaults(self):
+        from hybrid.one_terminal import Product
+        from unittest.mock import patch
+        import runtime
+        sys.path.insert(0,str(runtime.TOPOLOGY))
+        from test_hybrid import detect
+        import profiles
+        topology=detect()
+        original=Path.read_text
+        cpuinfo='\n\n'.join(f'processor: {cpu}\nflags: avx avx2 fma f16c sse4_2'for cpu in topology['portable_plan']['snapshot']['usable_cpus'])
+        def text(path,*a,**kw):return cpuinfo if str(path)=='/proc/cpuinfo' else original(path,*a,**kw)
+        product=Product.__new__(Product);product.runtime=runtime
+        product.manifest=dict(engine=dict(backend='openmp',markers='all',r_route='semantic-prefill-reference'))
+        with patch.object(runtime,'detect',return_value=(topology,profiles)),patch.object(Path,'read_text',text):
+            effective=product.resource_configuration()
+        self.assertEqual((effective['threads'],effective['batch_threads'],effective['threads_http']),(4,8,8))
+        self.assertFalse(effective['relaxed_host_checks'])
+        self.assertEqual(effective['transport'],'scalar');self.assertEqual(effective['policy'],'phase-fixed')
     def test_preparation_failure_no_child(self):
         r=self.run_case('preparation-failure');self.assertEqual(r['primary_error']['stage'],'PREPARATION');self.assertEqual(r['owned_pids'],{})
     def test_prepare_command_exit_is_preserved(self):

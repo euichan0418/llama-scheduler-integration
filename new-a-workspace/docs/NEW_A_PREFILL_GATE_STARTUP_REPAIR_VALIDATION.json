@@ -6,7 +6,7 @@
     "build.py": "35a1cc4dcd8c8b15211afc3dba0b303a8fe94693e3494330f49448b5ce63fcd6",
     "cli.py": "bbd9e716ae23d56b5a32e7b161e896d5a5d8abd8aace8539d9069c05991cc214",
     "session.py": "0adeac35386672c88b2bfe86ab83fe679981a3c2185a1f56870a2f56e54d73a3",
-    "one_terminal.py": "2210151aef10e4edbfdb9365c765131e7dfef6e0c0b0dfbe86049b4b8c20229c"
+    "one_terminal.py": "7fe7ea32a75a74e2f5686f611cbd197d2614d98ec9fb7e0053b2b62cacd0b322"
   },
   "exact_first_product_failure": "GET /health HTTP503 while the reviewed server was loading",
   "terminal_error": {
@@ -42,7 +42,7 @@
   "test_scope": "Production C lifecycle + child fork/exec/register + official h-run + production start/http/Client/control/request/cleanup; kernel authority/map/probe and LLM are explicit doubles",
   "tests": {
     "status": "PASS",
-    "tests": 115,
+    "tests": 116,
     "selector_scenarios": 48000,
     "process_names": [
       "cc",
@@ -101,5 +101,6 @@
   "global_fd_inventory": "NOT_VERIFIED",
   "original_failure_files": "PRESERVED_21_FILES_BY_SHA256",
   "performance_claim": "NOT_EVALUATED",
-  "historical_safety_verdict": "FAIL"
+  "historical_safety_verdict": "FAIL",
+  "resource_factory_regression": "PASS_WITH_REAL_RESOLVER_AND_STRICT_FALSE_DEFAULT"
 }

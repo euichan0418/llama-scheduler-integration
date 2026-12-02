@@ -93,11 +93,7 @@ class Product:
                     'Untrusted root asset: '+str(path))
         from intel_experiment import sha as large_sha, MODEL_SHA
         require(large_sha(Path(self.c['model'])) == MODEL_SHA, 'Frozen model differs')
-        options = argparse.ArgumentParser()
-        self.runtime.add_configuration(options)
-        selected = options.parse_args(['--resources', 'intel-hybrid-auto', '--profile', 'unified-conservative',
-                                      '--policy', 'phase-fixed', '--pool', 'roles', '--transport', 'scalar'])
-        effective = self.runtime.resolve(selected, self.manifest['engine'])
+        effective = self.resource_configuration()
         self.session.validate_mode(dict(effective, parallel=1))
         tiers = [[c for c in tier if c in effective['cpus']] for tier in effective['topology']['portable_plan']['policy']['tiers']]
         require((effective['threads'], effective['batch_threads'], effective['threads_http']) == (4, 8, 8)
@@ -110,6 +106,14 @@ class Product:
              engine=self.manifest['engine'], files=self.manifest['files'],
              model_sha256=MODEL_SHA, runner_sha256=sha(__file__), kernel=os.uname().release,
              previous=self.c['previous'], mock=False))
+
+    def resource_configuration(self):
+        options = argparse.ArgumentParser()
+        self.runtime.add_configuration(options)
+        options.set_defaults(relaxed_host_checks=False, action='h-prepare')
+        selected = options.parse_args(['--resources', 'intel-hybrid-auto', '--profile', 'unified-conservative',
+                                      '--policy', 'phase-fixed', '--pool', 'roles', '--transport', 'scalar'])
+        return self.runtime.resolve(selected, self.manifest['engine'])
 
     def needs_update(self):
         return self.pending_update

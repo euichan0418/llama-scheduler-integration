@@ -103,8 +103,11 @@ configuration은 검증할 worktree/head/branch, 기존 bundle/engine/installati
 
 ## 검증 기록 위치
 
-기계 판독 요약은 [startup 수정 검증 JSON](NEW_A_PREFILL_GATE_STARTUP_REPAIR_VALIDATION.json)에 있다. 최종 h-test는115개/selector48,000 시나리오, 기존 통합 회귀101개, root CI22개를 통과했다. native 정적 검사는 STATIC_PASS_NOT_VERIFIER(12 programs, PARTIAL8, mmap state400 bytes, D 공통8 callbacks 동일)다. 각 수치는 모의/정적 검사의 범위이며 새 커널 실행 성공 수치가 아니다.
+기계 판독 요약은 [startup 수정 검증 JSON](NEW_A_PREFILL_GATE_STARTUP_REPAIR_VALIDATION.json)에 있다. 최종 h-test는116개/selector48,000 시나리오, 기존 통합 회귀101개, root CI22개를 통과했다. native 정적 검사는 STATIC_PASS_NOT_VERIFIER(12 programs, PARTIAL8, mmap state400 bytes, D 공통8 callbacks 동일)다. 각 수치는 모의/정적 검사의 범위이며 새 커널 실행 성공 수치가 아니다.
 
-로컬 전체 raw는 원 저장소 `new-a-workspace/state/integration-v2/h-startup-repair-20261202/`의 `tests-check-status.json/log`, `tests-check-status-connection/`, `tests-check-status-supervisor/`, `receipt-tests.log`, `base-tests.log`, `static-reused.json`, `independent-startup-seal.json`, `failure-seal.json`에 보존했다. 독립 full_session/campaign/bench step10의 관련 입력3개와 복사본을 최종 계약의 hash로 대조했다. 실패한 최초 test fixture/archival 로그도 덮어쓰지 않았다.
+로컬 전체 raw는 원 저장소 `new-a-workspace/state/integration-v2/h-startup-repair-20261202/`의 `tests-ready-final.json/log`, `tests-ready-final-connection/`, `tests-ready-final-supervisor/`, `receipt-tests.log`, `base-tests.log`, `static-reused.json`, `independent-startup-seal.json`, `failure-seal.json`에 보존했다. 독립 full_session/campaign/bench step10의 관련 입력3개와 복사본을 최종 계약의 hash로 대조했다. 실패한 최초 test fixture/archival 로그도 덮어쓰지 않았다.
 
 `h-once --check`는 기존 controller receipt 갱신이 필요하면 `ONE_TERMINAL_CONTROLLER_UPDATE_REQUIRED_NO_LOAD`(exit2)를 표시한다. 준비를 위한 staging·native/model/host 검증 상태이며 실제 기능 실패나 kernel PASS가 아니다. 일반 실행에서는 같은 터미널에서 좁은 관리자 receipt 갱신 후 공식 h-prepare/h-preflight를 수행한다. 사용자에게 별도 수정·설치 명령을 여러 차례 요구하지 않는다.
+
+
+게시 전 실제 읽기 전용 준비에서 새 resource factory의 `relaxed_host_checks` 기본값 누락을 발견했다. 공식 h-prepare와 동일한 False/action 기본값을 설정하고 실제 resolver + Intel topology fixture 회귀를 추가했다. 이 준비 실패는 로컬 `ready/preparation-audit/`에 보존했으며 실제 sudo/load/추론은 없었다. 모의 owner 테스트만으로 환경 준비를 통과했다고 간주하지 않고 최종 checkout에서 별도의 읽기 전용 점검을 수행한다.
