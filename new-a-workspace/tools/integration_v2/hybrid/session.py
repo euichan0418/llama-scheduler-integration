@@ -23,6 +23,16 @@ from .build import HERE, verify_bundle
 from .client import Client, run_request, save_preserving
 
 
+class HTTPStatusError(RuntimeError):
+    def __init__(self, status, method, endpoint, body):
+        self.status, self.method, self.endpoint, self.body = status, method, endpoint, body
+        super().__init__(f'H HTTP {status} {method} {endpoint}; request not retried; body={body!r}')
+
+    def loading_health(self):
+        return (self.status == 503 and self.method == 'GET' and self.endpoint == '/health' and
+                self.body == {'error': {'message': 'Loading model', 'type': 'unavailable_error', 'code': 503}})
+
+
 def optional(path):
     try:
         return Path(path).read_text().strip()
@@ -240,18 +250,7 @@ class SequentialSession:
         env['LLAMA_API_KEY'] = token
         save(self.out / 'server-command.json', dict(argv=command, env_keys=sorted(env), secret='EPHEMERAL_NOT_RECORDED'))
         self.process = subprocess.Popen(command, env=env, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
-        while True:
-            require(self.process.poll() is None, 'H server/registration failed; see server.log and loader.log')
-            match = re.search(r'phase_uprobe_registered_tgid=(\d+)', (self.out / 'server.log').read_text())
-            if match:
-                self.pid = int(match[1])
-                try:
-                    if self.http('GET', '/health')['status'] == 'ok':
-                        break
-                except (OSError, ValueError, http.client.HTTPException):
-                    pass
-            self.remaining()
-            time.sleep(0.05)
+        self.wait_ready()
         server = dict(pid=self.pid, starttime=scx.proc_start(self.pid), exe=str(self.root / 'engine/bin/llama-server'))
         save(self.out / 'processes.json', dict(server=server, controller_pid=os.getpid()))
         require(Path(f'/proc/{self.pid}/exe').resolve() == Path(server['exe']), 'H server executable differs')
@@ -261,6 +260,35 @@ class SequentialSession:
         self.client = Client(self.cp['socket'], server, self.out, self.deadline)
         self.thread = threading.Thread(target=self.monitor, daemon=True)
         self.thread.start()
+
+    def wait_ready(self):
+        """Observe the reviewed server's startup state; never retry an inference request."""
+        with (self.out / 'startup-health.jsonl').open('x') as evidence:
+            while True:
+                require(self.process.poll() is None, 'H server/registration failed; see server.log and loader.log')
+                match = re.search(r'phase_uprobe_registered_tgid=(\d+)', (self.out / 'server.log').read_text())
+                if match:
+                    pid = int(match[1])
+                    require(self.pid in (None, pid), 'H startup registration identity changed')
+                    self.pid = pid
+                    row = dict(monotonic_ns=time.monotonic_ns(), registered_tgid=pid)
+                    try:
+                        health = self.http('GET', '/health')
+                        require(health == {'status': 'ok'}, 'H unexpected successful health response: ' + repr(health))
+                        row.update(status=200, state='READY')
+                    except HTTPStatusError as error:
+                        row.update(status=error.status, body=error.body, state='LOADING' if error.loading_health() else 'FAILED')
+                        evidence.write(json.dumps(row) + '\n'); evidence.flush()
+                        if not error.loading_health():
+                            raise
+                    except ConnectionRefusedError:
+                        row.update(state='LISTENER_NOT_READY')
+                        evidence.write(json.dumps(row) + '\n'); evidence.flush()
+                    else:
+                        evidence.write(json.dumps(row) + '\n'); evidence.flush()
+                        return
+                self.remaining()  # The original session deadline is never extended.
+                time.sleep(0.05)
 
     def verify_libraries(self):
         libraries = []
@@ -320,7 +348,12 @@ class SequentialSession:
             connection.request(method, endpoint, body=None if payload is None else json.dumps(payload), headers=self.headers)
             response = connection.getresponse()
             data = response.read(16 * 2**20)
-            require(response.status == 200, f'H HTTP {response.status}; request not retried')
+            if response.status != 200:
+                try:
+                    body = json.loads(data)
+                except (ValueError, UnicodeError):
+                    body = data[:2048].decode(errors='replace')
+                raise HTTPStatusError(response.status, method, endpoint, body)
             return json.loads(data)
         finally:
             connection.close()

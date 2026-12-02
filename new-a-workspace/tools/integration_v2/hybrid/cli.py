@@ -36,6 +36,12 @@ def main(argv):
     compile_parser.add_argument('--output', type=Path, required=True)
     installer = commands.add_parser('h-install', help='Manual administrator installation; never loads BPF')
     installer.add_argument('--bundle', type=Path, required=True)
+    stage = commands.add_parser('h-stage-controller-update', help='Seal controller-only receipt update without copying/building/installing native assets')
+    stage.add_argument('--installation', type=Path, required=True)
+    stage.add_argument('--receipt', type=Path, required=True)
+    update = commands.add_parser('h-install-controller-update', help='Manual root receipt-only installation; preserves old manifest, never loads BPF')
+    update.add_argument('--installation', type=Path, required=True)
+    update.add_argument('--receipt', type=Path, required=True)
     checker = commands.add_parser('h-check', help='BPF ELF, D callback and open-only checks; never loads BPF')
     checker.add_argument('--bundle', type=Path, required=True)
     checker.add_argument('--output', type=Path, required=True)
@@ -47,13 +53,25 @@ def main(argv):
     runtime.add_configuration(prepare_parser)
     prepare_parser.set_defaults(profile='unified-conservative', policy='phase-fixed', pool='roles', transport='scalar',
                                 mixed_prefill='off', action='h-prepare', relaxed_host_checks=False)
+    once = commands.add_parser('h-once', help='One normal-user terminal: preflight, scoped receipt update, foreground auth, Loader, requests, cleanup')
+    once.add_argument('--configuration', type=Path, required=True)
+    once.add_argument('--output', type=Path, required=True)
+    once.add_argument('--check', action='store_true')
     run = commands.add_parser('h-run', help='Controlled sequential requests after a separately approved manual load')
     run.add_argument('--checkpoint', type=Path, required=True)
     preflight = commands.add_parser('h-preflight', help='Read-only disabled boundary check; never calls sudo')
     preflight.add_argument('--checkpoint', type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.action == 'h-once':
+        from .one_terminal import main as once_main
+        argv = ['--configuration', str(args.configuration), '--output', str(args.output)]
+        if args.check: argv.append('--check')
+        raise SystemExit(once_main(argv))
     if args.action == 'h-install':
         print(build.install(args.bundle.resolve(strict=True)))
+        return
+    if args.action == 'h-install-controller-update':
+        print(build.install_controller_update(args.installation.resolve(strict=True), args.receipt.resolve(strict=True)))
         return
     if args.action != 'h-run':
         guard()
@@ -80,6 +98,8 @@ def main(argv):
             result = check(args.bundle.resolve(strict=True))
             save(args.output, result)
             print(result['status'])
+        elif args.action == 'h-stage-controller-update':
+            print(build.stage_controller_update(args.installation.resolve(strict=True), args.receipt.resolve()))
         elif args.action == 'h-prepare':
             session.prepare(args)
         elif args.action == 'h-preflight':

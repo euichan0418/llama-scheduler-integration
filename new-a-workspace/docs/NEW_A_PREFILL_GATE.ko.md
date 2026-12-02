@@ -96,6 +96,12 @@ bash new-a-workspace/scripts/integration_v2.sh h-check --bundle "$bundle" \
 
 기존 AMD/일반 CPU용 `test`에는 H의 libbpf 개발 의존성을 추가하지 않았다. H를 사용할 때는 별도 공식 `h-test`도 실행한다. `h-test --output 새파일.json`으로 기계 판독 결과를 보존할 수 있다.
 
+## 단일 터미널과 startup 수정
+
+43fa7e4 실제 등록 뒤 health503을 치명적 오류로 처리해 정상 STOP 전에 종료된 문제와 수정 전후의 실제 사용자 공간 연결 재현은 [startup 수정 보고서](NEW_A_PREFILL_GATE_STARTUP_REPAIR.ko.md)에 기록했다. 기존 BPF/Loader 알고리즘은 유지한다. 새 공식 `h-once --configuration ... --output 새경로`는 필요한 controller receipt 갱신부터 owner 생존·foreground auth·실제 Loader ready·h-run·STOP/cleanup까지 관리한다. 등록 TGID가 준비됐다는 사실과 HTTP200으로 서버가 실제 사용 가능하다는 사실을 구분한다. 실제 신규 커널/추론 검증은 여전히 NOT_RUN이다.
+
+아래 A/B는 수동 진단 경로로 보존한다. 다른 터미널의 변수와 owner PID를 공유한다고 가정하지 않는다. 단일 터미널 경로와 동시에 실행하지 않는다.
+
 ## 관리자 설치와 최소 실제 기능 검증: 이번 작업에서는 모두 NOT_RUN
 
 다음 명령은 검토 후 관리자가 **직접** 실행할 명령이다. 이번 통합 작업에서 실행하지 않았다. 설치는 `/usr/local/libexec/llama-scheduler/h-<bundle-id>`에 읽기 전용 자산을 만들며, 기존 설치를 덮어쓰지 않는다. 기본 시스템 라이브러리는 배포판의 root 관리 파일을 사용한다. 설치 실패 시 불완전 디렉터리는 증거로 남고 완성 manifest 없이는 실행하지 않는다. sudoers·비밀번호 저장·백그라운드 인증 갱신·자동 서비스는 없다.

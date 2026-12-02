@@ -49,7 +49,19 @@ def main():
                  '-DRUNTIME_OBJECT_SHA256="MOCK_NO_BPF"', '-DRUNTIME_POLICY="MOCK"', '-DH_DECODE_ELF="/nonexistent"',
                  *['-I'+str(p) for p in [HERE/'native', include, CODE, output, deps, deps.parent]],
                  str(HERE/'native/loader.c'), str(deps/'sha256.c'), '-o', str(output/'loader-mock'), '-lbpf', '-lelf', '-lz'])
+        compile(['-shared', '-fPIC', '-Wno-unused-function', '-I'+str(HERE/'native'),
+                 str(HERE/'tests/callback_kernel_double.c'), '-o', str(output/'callback-double.so')])
+        compile(['-Wno-unused-function', '-Wno-misleading-indentation', '-std=gnu11',
+                 *['-I'+str(p) for p in [HERE/'native', include, CODE]],
+                 '-DH_DECODE_ELF='+json.dumps(str(output/'callback-double.so')),
+                 str(HERE/'tests/lifecycle_kernel_double.c'), '-o', str(output/'lifecycle-double'), '-lbpf'])
+        compile(['-I'+str(include), '-I'+str(CODE), str(HERE/'tests/child_authority_double.c'), '-o', str(output/'child-authority-double')])
+        compile([str(HERE/'tests/startup_server.c'), '-L'+str(output), '-l:callback-double.so',
+                 '-Wl,-rpath,'+str(output), '-o', str(output/'startup-server')])
         scenarios = compile_and_check(HERE, output, include)
+        if len(sys.argv)>1:
+            os.environ['H_ONE_TEST_EVIDENCE'] = str(Path(sys.argv[1]).with_suffix(''))+'-supervisor'
+            os.environ['NEWA_H_CONNECTION_EVIDENCE'] = str(Path(sys.argv[1]).with_suffix(''))+'-connection'
         suite = unittest.defaultTestLoader.discover(str(HERE/'tests'), pattern='test_*.py')
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         report = dict(status='PASS' if result.wasSuccessful() else 'FAIL', tests=result.testsRun,

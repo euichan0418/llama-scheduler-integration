@@ -681,3 +681,34 @@ whitespace, and check real-root/new-branch cases. The 17 existing root CI tests
 remain; no scheduler/runtime/guard acceptance rule changes. The H build/source
 identity still verifies after this CI-only change. Draft PR #1 remains pending
 manual kernel/functional review.
+
+
+## H registered-startup503 repair and official single-terminal owner (2026-12-02)
+
+Audited the real 43fa7e4 attempt without changing its files. Product primary was
+HTTP503 during model loading; cleanup killed the selected target before any ARM.
+The actual C out branch then recorded H_STOP16/H_STOP_EVENT7. ABI1 and registered
+identity were initialized; process/task cookies bind at the first armed marker.
+The old local supervisor interrupted in-progress product cleanup after Loader1.
+
+Keep BPF/Loader/state/channel/identity and all scheduling algorithms unchanged.
+Accept only the reviewed GET /health Loading model503 as a startup state, within
+the original deadline; record health observations. All other HTTP errors remain
+fatal and POSTs are never retried. Official h-once owns the full lifecycle and
+drains product cleanup after a Loader exit instead of injecting premature SIGINT.
+Explicit controller-only receipt migration preserves the old root manifest and
+native bytes; no native rebuild/copy, sudoers, power, or service changes.
+
+The production C lifecycle and selected-child fork/exec/registration/wait are
+included directly in a new connection test; kernel authority/maps/probes and LLM
+are explicit doubles. Original43fa reproduces503 -> STOP16/event7/ARM0; corrected
+connection reaches 503 ->200 ->3 ARM/DISARM ->STOP with no H error. Userspace FD
+counts return4->4. ABI/protocol/cookie faults, early exit, deadlines, SIGINT/TERM,
+ACK/EOF/PID races and first/secondary failure evidence are checked. Details and
+limitations: NEW_A_PREFILL_GATE_STARTUP_REPAIR.ko.md. Real new root install,
+verifier/attach/inference remain NOT_RUN. Keep Draft PR pending actual validation.
+
+Commands: integration_v2.sh test; h-test --output new-report.json; Python/root CI
+checks; staged-receipt static check of unchanged native assets. Next milestone:
+commit/push validated product changes, prepare one manual operator command on a
+new path, then audit its actual result separately. Preserve all old failures.

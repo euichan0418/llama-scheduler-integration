@@ -48,8 +48,7 @@ def valid_install_root(path):
     return path.parent == INSTALL_BASE and re.fullmatch(r'h-[0-9a-f]{32}', path.name) is not None
 
 
-def verify_bundle(directory):
-    manifest = read(directory / 'h-manifest.json')
+def verify_artifacts(directory, manifest):
     require(manifest['schema'] == 1 and manifest['status'] == 'COMPILED_NOT_LOADED', 'H bundle schema/status differs')
     require(valid_install_root(manifest['install_root']), 'H install destination is outside the product namespace')
     require('h-manifest.json' not in manifest['files'], 'H manifest cannot self reference')
@@ -67,6 +66,12 @@ def verify_bundle(directory):
         resolved = (directory / name).resolve(strict=True)
         require(resolved.parent == (directory / 'engine/bin').resolve() and
                 resolved.relative_to(directory.resolve()).as_posix() in manifest['files'], 'H alias leaves sealed engine')
+    return manifest
+
+
+def verify_bundle(directory):
+    manifest = read(directory / 'h-manifest.json')
+    verify_artifacts(directory, manifest)
     for name, digest in manifest.get('sources', {}).items():
         require(sha(runtime.WORKSPACE / name) == digest, 'H integration source changed; rebuild: ' + name)
     return manifest
@@ -166,3 +171,73 @@ def install(directory):
         output.write('\n')
     (root / 'h-manifest.json').chmod(0o644)
     return root
+
+
+CONTROLLER_UPDATE_FILES = {
+    'tools/integration_v2/hybrid/session.py',
+    'tools/integration_v2/hybrid/build.py',
+    'tools/integration_v2/hybrid/cli.py',
+    'tools/integration_v2/hybrid/one_terminal.py',
+}
+
+
+def controller_revision():
+    # The manual env-i root installer has no SUDO_UID. Trust only this exact
+    # approved checkout for a read-only rev-parse; never change global Git config.
+    return runtime.run_capture(['git', '-c', 'safe.directory='+str(runtime.WORKSPACE.parent),
+                                '-C', str(runtime.WORKSPACE), 'rev-parse', 'HEAD'])
+
+
+def controller_transition(directory, old, new):
+    """Explicit receipt migration; never relax verify_bundle or change native assets."""
+    require(directory == Path(old['install_root']), 'Controller update requires the exact installed namespace')
+    verify_artifacts(directory, old)
+    require(set(old['sources']) <= set(new['sources']), 'Source inventory removed entries; full build required')
+    changed = {name for name in new['sources'] if old['sources'].get(name) != new['sources'][name]}
+    require(changed and changed <= CONTROLLER_UPDATE_FILES, 'Native/noncontroller sources changed; full build required')
+    require(new['sources'] == source_identity(), 'Staged controller receipt does not match current sources')
+    keep = ['schema', 'status', 'install_root', 'kernel', 'btf_sha256', 'files', 'symlinks', 'engine', 'source_contract', 'policy']
+    require(all(old.get(k) == new.get(k) for k in keep), 'Controller update cannot replace native/build/kernel assets')
+    require(new['controller_revision'] == controller_revision(),
+            'Controller receipt revision differs from checkout')
+    update = new['controller_update']
+    require(update['from_manifest_sha256'] == sha(directory/'h-manifest.json') and
+            update['changed_sources'] == sorted(changed), 'Controller update base or change inventory differs')
+    for name, digest in new['sources'].items():
+        require(sha(runtime.WORKSPACE/name) == digest, 'Controller update source changed: '+name)
+    return changed
+
+
+def stage_controller_update(directory, receipt):
+    old = read(directory/'h-manifest.json')
+    new = dict(old, sources=source_identity(),
+               controller_revision=controller_revision())
+    changed = sorted(name for name in new['sources'] if old['sources'].get(name) != new['sources'][name])
+    new['controller_update'] = dict(from_manifest_sha256=sha(directory/'h-manifest.json'), changed_sources=changed,
+                                  native_assets='UNCHANGED_REUSED', actual_kernel_validation='NOT_RUN')
+    controller_transition(directory, old, new)
+    with receipt.open('x') as stream:
+        json.dump(new, stream, indent=2); stream.write('\n')
+    return sha(receipt)
+
+
+def install_controller_update(directory, receipt):
+    require(os.getuid() == os.geteuid() == 0, 'Controller receipt installation is a manual administrator-only step')
+    old, new = read(directory/'h-manifest.json'), read(receipt)
+    require(valid_install_root(directory), 'Controller update outside product namespace')
+    for p in [directory, *directory.parents, directory/'h-manifest.json', *[directory/n for n in old['files']]]:
+        st = p.lstat()
+        require(not p.is_symlink() and st.st_uid == 0 and not st.st_mode & 0o022, 'Untrusted installed asset: '+str(p))
+    controller_transition(directory, old, new)
+    previous = directory/('h-manifest.before-'+sha(directory/'h-manifest.json')+'.json')
+    with previous.open('x') as output:
+        output.write((directory/'h-manifest.json').read_text()); output.flush(); os.fsync(output.fileno())
+    previous.chmod(0o644)
+    pending = directory/('h-manifest.pending-'+uuid.uuid4().hex+'.json')
+    with pending.open('x') as output:
+        json.dump(new, output, indent=2); output.write('\n'); output.flush(); os.fsync(output.fileno())
+    pending.chmod(0o644)
+    require(sha(directory/'h-manifest.json') == new['controller_update']['from_manifest_sha256'], 'Installed receipt changed during update')
+    os.replace(pending, directory/'h-manifest.json')
+    verify_bundle(directory)
+    return directory
