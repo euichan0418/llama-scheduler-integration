@@ -18,15 +18,20 @@ def sources():
     files=[*HERE.rglob('*.py'),*HERE.rglob('*.c'),runtime.WORKSPACE/'scripts/integration_v2.sh']
     return {str(p.relative_to(runtime.WORKSPACE)):sha(p) for p in files}
 
-def verify(stage, installed=False):
+def verify(stage, installed=False, *, study="CDH", source_snapshot=None):
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
-    require(m['schema']==1 and m['policy_sources']['D']=='ef1a0d4b233aa29b7bcf9cfdb809e83c522c3082680a5ce8c6f9d224917323f5','Unreviewed D source')
+    require(study in ['CDH','CHN']and m['schema']==1,'Unreviewed study/schema')
+    if study=='CDH':require(m['policy_sources']['D']=='ef1a0d4b233aa29b7bcf9cfdb809e83c522c3082680a5ce8c6f9d224917323f5','Unreviewed D source')
+    else:
+        from chn.policy import validate_source
+        require(m['policies']=='CHN'and m['policy_sources']==validate_source(),'Unreviewed candidate/parent source')
     root=pathlib.Path(m['install_root'])
-    require(root.parent==build.INSTALL_BASE and re.fullmatch(r'cdh-[0-9a-f]{32}',root.name),'Unsafe extension root')
-    require(pathlib.Path(m['rule'])==SUDOERS/('llama-cdh-'+root.name[4:]),'Unsafe sudo rule destination')
-    require(set(m['files'])=={'d.bpf.o','loader-D','broker','topology.bin','sudoers','FINAL_INPUTS.sha256'},'Unexpected installed file set')
+    require(root.parent==build.INSTALL_BASE and re.fullmatch(study.lower()+'-[0-9a-f]{32}',root.name),'Unsafe extension root')
+    require(pathlib.Path(m['rule'])==SUDOERS/('llama-'+study.lower()+'-'+root.name[4:]),'Unsafe sudo rule destination')
+    extra={'d.bpf.o','loader-D'}if study=='CDH'else{'n.bpf.o','loader-N'}
+    require(set(m['files'])==extra|{'broker','topology.bin','sudoers','FINAL_INPUTS.sha256'},'Unexpected installed file set')
     require(m['kernel']==os.uname().release and m['btf_sha256']==sha(scx.BTF),'Comparison kernel/BTF changed; rebuild')
-    require(m['sources']==sources(),'Comparison source changed; prepare a new contract')
+    require(m['sources']==(source_snapshot or sources)(),'Comparison source changed; prepare a new contract')
     if os.geteuid()!=0:require(m['uid']==os.getuid()and m['allowed_cpus']==sorted(os.sched_getaffinity(0)),'Campaign UID/allowed CPU mask changed')
     borrowed=build.verify_bundle(pathlib.Path(m['h_installation']))
     require(sha(pathlib.Path(m['h_installation'])/'h-manifest.json')==m['h_manifest_sha256'],'Borrowed H receipt changed')
@@ -41,13 +46,14 @@ def verify(stage, installed=False):
         # The protected /etc rule is validated by the fixed root broker probe, not bypassed or made readable.
     return m
 
-def rule_text(root,rule,uid):
+def rule_text(root,rule,uid,policies="CDH"):
+    require(policies in ["CDH","CHN"],"Unreviewed fixed policy set")
     name=pwd.getpwuid(uid).pw_name
     require(name.replace('_','').replace('-','').isalnum(),'Unsupported sudo user name')
     broker=str(root/'broker')
     # sudo 1.9.10+ regex arguments, native parser independently enforces types/limits.
     return (f'{name} ALL=(root) NOPASSWD: {broker} ^probe$, {broker} ^programs$, {broker} ^links$, '
-            f'{broker} ^[CDH] [0-9a-f]{{32}} [0-9]+ [0-9]+$, {broker} ^stop [0-9a-f]{{32}}$\n')
+            f'{broker} ^[{policies}] [0-9a-f]{{32}} [0-9]+ [0-9]+$, {broker} ^stop [0-9a-f]{{32}}$\n')
 
 def compile_extension(output,installation,engine,model):
     session.safe_boundary();inputs=sources();h=build.verify_bundle(installation);build.server_contract(engine)
@@ -98,9 +104,9 @@ def compile_extension(output,installation,engine,model):
     verify(output)
     return root
 
-def install(stage):
+def install(stage, verifier=verify, rule_factory=rule_text):
     require(os.getuid()==os.geteuid()==0,'Manual administrator installation only')
-    m=verify(stage);root=pathlib.Path(m['install_root']);rule=pathlib.Path(m['rule'])
+    m=verifier(stage);root=pathlib.Path(m['install_root']);rule=pathlib.Path(m['rule'])
     require(not root.exists() and not rule.exists(),'Never overwrite installed assets or sudo rule')
     for p in [root.parent,*root.parent.parents]:
         st=p.lstat();require(not p.is_symlink() and st.st_uid==0 and not st.st_mode&0o022,'Unsafe root chain')
@@ -108,16 +114,16 @@ def install(stage):
     for name,digest in m['files'].items():
         data=(stage/name).read_bytes();require(__import__('hashlib').sha256(data).hexdigest()==digest,'Staging changed during install')
         with (root/name).open('xb')as f:f.write(data);f.flush();os.fsync(f.fileno())
-        (root/name).chmod(0o555 if name in ['broker','loader-D']else 0o444)
+        (root/name).chmod(0o555 if name in ['broker','loader-D','loader-N']else 0o444)
     save(root/'manifest.json',m);(root/'manifest.json').chmod(0o444)
     subprocess.run(['/usr/sbin/visudo','-cf',str(root/'sudoers')],check=True)
     # Final rule is installed last; an incomplete root is evidence, not an executable campaign.
-    require((root/'sudoers').read_text()==rule_text(root,rule,m['uid']),'Unreviewed sudo rule content')
+    require((root/'sudoers').read_text()==rule_factory(root,rule,m['uid']),'Unreviewed sudo rule content')
     with rule.open('xb')as f:f.write((root/'sudoers').read_bytes());f.flush();os.fsync(f.fileno())
-    rule.chmod(0o440);verify(root,installed=True)
+    rule.chmod(0o440);verifier(root,installed=True)
     return root
 
-def reseal_controller(stage):
+def reseal_controller(stage,verifier=verify,snapshot=sources):
     """Explicit uninstalled controller/test-only seal refresh; native producer immutable."""
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
     require(not pathlib.Path(m['install_root']).exists(),'Never reseal installed assets')
@@ -126,8 +132,8 @@ def reseal_controller(stage):
     for name,h in m['files'].items():require(sha(stage/name)==h,'Native/staged file changed')
     build.verify_bundle(pathlib.Path(m['h_installation']))
     before=sha(stage/'manifest.json');backup=stage/('manifest.before-'+before+'.json');save(backup,m)
-    m['sources']=sources();m['controller_seal_update']=dict(from_sha256=before,native_assets='UNCHANGED')
-    tmp=stage/('manifest-'+uuid.uuid4().hex+'.tmp');save(tmp,m);os.replace(tmp,stage/'manifest.json');verify(stage)
+    m['sources']=snapshot();m['controller_seal_update']=dict(from_sha256=before,native_assets='UNCHANGED')
+    tmp=stage/('manifest-'+uuid.uuid4().hex+'.tmp');save(tmp,m);os.replace(tmp,stage/'manifest.json');verifier(stage)
     return sha(stage/'manifest.json')
 
 def disk_budget(stage,results):

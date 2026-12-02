@@ -26,6 +26,7 @@ jobs:
           python3 -m py_compile scripts/*.py tests/*.py
           python3 -m py_compile new-a-workspace/tools/integration_v2/hybrid/*.py
           python3 -m py_compile new-a-workspace/tools/integration_v2/cdh/*.py
+          python3 -m py_compile new-a-workspace/tools/integration_v2/chn/*.py
 
       - name: Portable unit tests
         run: |
@@ -43,6 +44,16 @@ jobs:
           print('OFFLINE_FIXTURES_ONLY_NO_SUDO_NO_KERNEL_NO_LLM')
           suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [ContractTests, CampaignFlowTests, RepairContractTests])
           raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
+          PY
+
+      - name: CHN offline candidate contracts
+        run: |
+          python3 - <<'PY'
+          import sys, unittest
+          sys.path.insert(0, 'new-a-workspace/tools/integration_v2')
+          import runtime
+          from chn.tests import StudyTests, OperatorTests
+          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [StudyTests, OperatorTests])).wasSuccessful())
           PY
 
       - name: Patch whitespace

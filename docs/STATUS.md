@@ -768,3 +768,18 @@ before publishing the single operator command.
 - 기존 ledger/attempt/콘솔/설치 hash를 보존한다. loaded D 실패+Cleanup 미검증+source/Loader/receipt 변경으로 기존 캠페인 RESUME_BLOCKED/NEW_CAMPAIGN_REQUIRED다. --supersedes는 기존 tree/원시 재검증/환경·설계 동일성을 봉인하고 이전2시도/1구간/189.046916초를 원래 한도에서 차감하며 표본은 이식하지 않는다. 새 정상24세션/8구간 이후 전체26시도/9구간; 자동 재시도는 없다.
 - 공식 native 빌드 Werror·libbpf open-only·D10/PARTIAL8·visudo syntax PASS_NOT_VERIFIER. 빌드 scratch는 tmpfs, 영구 설치 준비물 약1.4MB만 저장하고 model/server/H 자산 복사0. 실제 설치/sudo/load/추론0. 새 고정 root 자산 갱신은 사용자 단일 실행기 안에서 전경 인증으로만 수행한다. 기존 root 설치는 남긴다.
 - 비공개 증거는 원 checkout state/integration-v2/cdh-visit-repair-20261202/의 이전 tree seal·성공 감사·before/fixed 연결·tests-release·native·D-policy-before-after에 있다. 공개 문서는 NEW_A_CDH_CAMPAIGN.ko.md의 실패 수정 절과 NEW_A_CDH_PREPARATION_VALIDATION.json repair를 따른다. 최종 clean commit에 새 계약과 공식 --check를 준비하며, 실제 기능6/성능18·권한·verifier·전역 link/FD는 별도 실제 검증으로 남긴다. 과거 safety FAIL/STRICT FAILED/OVERHEAD REVIEW 판정은 유지한다.
+
+## 2026-12-02 — H 독립 N 후보와 CHN 비교 준비
+
+- clean 공유 H/완료 CDH protocol의2a67a7f에서 sparse 독립 feature/new-a-stopping-cpu-elision worktree를 만들었다. 원 사용자/H worktree·기존 raw 보존. CDH24방문 raw/공식 분석 전체 일치. H−D Prefill−29.190833ms는2승4패·중앙값+10.087ms로 일관된 개선이 아니다.
+- N=H_STOPPING_CPU_READ_ELISION. observe_runtime stopping의 첫 CPU ID 반환이 미사용인데 생성 코드에 남았다. H stopping935353–942569/visit은 Loader lifetime이고 Prefill 전용 시간/cycles는 미확인. 고정 H와 조건부 CPU 읽기 한 줄만 다르며 CPU 선택/DSQ/vtime/Guard/state·오류 event 읽기 유지. Q/L/산술 혼합 없음.
+- 현재 BTF의 stopping650→649slots/helper8site2→1, 삭제 slot3+offset보정 외 동일, 다른 실행 section/relocation 동일·12program/PARTIAL8. JIT/실제 비용 미확인·성능 주장 없음. 실제 callback상태/오류/helper순서2만 및 select/idle/online/fallback4.8만 차등 PASS.
+- 실제 N ELF와 원본 H full Loader C 초기화·Python ACK/client/startup503→200/요청/STOP을 기존 캠페인·supervisor·공식 CLI에 연결해 기능6+한 블록9방문·완료 seal/skip/resume·POST/cookie 오류를 비특권 검증. root/커널/LLM/긴 호스트 대기만 대역. CDH25, H116+48000selector, integration24/rootCI22 회귀. 실제 sudo/설치/load/추론/성능0회.
+- chn-*는 기존 engine을 scoped binding으로 재사용하며 D10/H12/N12 identity·정책별 raw 결과·study 혼용을 검사한다. CHN/HNC/NCH/NHC/HCN/CNH6블록. 기능6 gate 후 성능18,1차N−H/기존6쌍Studentt95%·5승·LOO기준, HTTP/Prefill 평균 악화시 전체선정금지/Decode NI미설정/과거 미합산.
+- 기존42/12/5400/32400초·600+390/990·session420/root480+20 유지. 새로운 CHN 고정 broker만 준비하며 전경1회설치 외 sudo -k -n·좁은 C/H/N rule, 범용NOPASSWD/keepalive 없음. 모델/server/H는 재사용. Sparse는 기존 full Frozen checkout을 전체 hash/compiler 계약으로 검증해 재사용하고 누락 header/config는 원 git에서 읽어왔다. 검사 완화 없음.
+- 빌드/실패 로그 보존, native Werror/open-only/ops/delta/visudo PASS_NOT_VERIFIER. 필수624MiB빌드/592MiB실행·권장1GiB/실제bytes 구분. 기존 연구/사용자/모델 삭제 없음. 이번 작업의 중복 생성 compiler header만 동일 바이트를 보존해 scratch정리. 직전 기록66.15분에서 새60–80분+인증대기 예상, 한도 연장 없음.
+- 문서: new-a-workspace/docs/NEW_A_STOPPING_CPU_READ_ELISION.ko.md. ignored evidence/native/ready는 원 checkout state/integration-v2/h-stopping-cpu-elision-20261202/. clean commit에 공식 no-load check/단일 operator wrapper를 준비한다. 실제 verifier/attach·기능6/성능18·전역link/FD/JIT 미검증. 과거 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지.
+
+- 실행 준비 중 디스크가 필수592MiB 아래로 감소했다. 실제512MiB reserve에 모의 연결도 차단된 기록을 보존하고 검사 완화 없이 모의 TEMP만 tmpfs로 옮겨 CHN최종6+2만/4.8만 PASS. Cookie 최초오류는 실제 enum IDENTITY7/MARKER3/세대1로 확인했다. 실제 캠페인 디스크는 원래 경로에서 계속 검사하며 clean commit의 공식 --check를 수행해 PASS와 BLOCKED를 구분한다. 기존 연구/사용자 데이터 삭제로 해결하지 않는다.
+
+- clean25f4d5e의 실제 공식 prepare는 H host512MiB reserve에서 protocol 생성 전에 중단했다(권한/요청0). 우회하지 않고 봉인 launch-plan을 먼저 기록한 뒤 자원이 충분할 때 공식 prepare→공식 --check→campaign을 같은 단일 명령에서 실행하는 launch.py 경로를 추가했다. plan/protocol의 HEAD·설계·환경을 다시 비교하며 실패 자동재시도 없다. 실제 shell CLI에서 stdlib 이름 충돌을 찾아 launch.py로 수정했고 CHN최종10 tests+차등2만/4.8만 PASS, 전체24방문 logical 분석/단일 plan의 check-only·정상전달·차단 및 cross-worktree 충돌/앱비차단을 검증했다. 실제 준비 상태는 BLOCKED_DISK이며 PASS로 선언하지 않는다.

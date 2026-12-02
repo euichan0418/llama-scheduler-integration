@@ -1,0 +1,114 @@
+{
+  "status": "IMPLEMENTED_BUILT_UNPRIVILEGED_VALIDATED",
+  "candidate": "H_STOPPING_CPU_READ_ELISION",
+  "baseline_commit": "2a67a7faceaa04d160530d412e01c3d9d070b292",
+  "policy_sources": {
+    "H": "137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696",
+    "N": "537887178b92d16e78a2bb70953b14c545955f43cd7073728b1e8c496a0471ca"
+  },
+  "static": {
+    "status": "STATIC_PASS_NOT_VERIFIER",
+    "N_programs": 12,
+    "N_flags": 8,
+    "unchanged_sections": [
+      "struct_ops/new_a_set_cpumask",
+      "struct_ops/llama_select_cpu",
+      "struct_ops/llama_enqueue",
+      "struct_ops/llama_dispatch",
+      "struct_ops/llama_running",
+      "struct_ops/llama_enable",
+      "struct_ops.s/llama_init",
+      "struct_ops/llama_exit",
+      "uprobe",
+      "uretprobe"
+    ],
+    "delta": {
+      "status": "EXACT_UNUSED_CPU_READ_REMOVAL_PRE_VERIFIER",
+      "parent_slots": 650,
+      "candidate_slots": 649,
+      "removed_slot": 3,
+      "CPU_helper_sites_before": 2,
+      "CPU_helper_sites_after": 1,
+      "changed_branches": "OFFSET_RELOCATION_ONLY_NO_NEW_BRANCH",
+      "other_helpers": "IDENTICAL_ORDER_AND_SITES",
+      "jit_runtime_cost": "NOT_VERIFIED"
+    }
+  },
+  "tests": {
+    "status": "PASS",
+    "mock": true,
+    "tests": 10,
+    "callback_differential": {
+      "status": "PASS",
+      "cases": 20000,
+      "stopping_cases_with_exactly_one_removed_pure_read": 5000,
+      "compared": "Real stats/events/tracking/mask/DSQ/vtime/slice and all retained helper arguments/order; dynamic mask/task mutations at retained helper boundaries",
+      "kernel_concurrency": "NOT_PROVEN",
+      "latency_or_cycles": "NOT_MEASURED"
+    },
+    "selection_differential": {
+      "status": "PASS",
+      "cases": 48000,
+      "compared": "CPU/tier/claims/local DSQ/fallback/online-mask get-put plus full ordered mask+idle helper transcript; empty tiers/restricted masks/online mutation/idle failure/active/inactive/fault gates"
+    },
+    "actual_N_outer_loader_C_initialization": true,
+    "actual_H_state_and_ACK_client": true,
+    "actual_shared_campaign_supervisor_and_HTTP": true,
+    "kernel": "DOUBLE_NOT_VERIFIED",
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN",
+    "performance": "NOT_RUN"
+  },
+  "H_regression": {
+    "status": "PASS",
+    "tests": 116,
+    "selector_scenarios": 48000,
+    "process_names": [
+      "cc",
+      "git",
+      "lifecycle-double",
+      "loader-mock",
+      "mock-target",
+      "python3",
+      "taskset",
+      "tee"
+    ],
+    "actual_native_state_and_socket_protocol": true,
+    "kernel_verifier": "NOT_RUN",
+    "actual_attach": "NOT_RUN",
+    "inference": "NOT_RUN",
+    "sudo": "NOT_RUN"
+  },
+  "CDH_regression": {
+    "status": "PASS",
+    "mock": true,
+    "tests": 25,
+    "real_production_c_lifecycle": true,
+    "actual_common_http_client": true,
+    "actual_h_ack_protocol": true,
+    "kernel": "DOUBLE_NOT_VERIFIED",
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "llm": "NOT_RUN"
+  },
+  "kernel": "7.0.0-44-generic",
+  "actual_privileged_actions": 0,
+  "actual_new_LLM_requests": 0,
+  "actual_new_performance_visits": 0,
+  "root_install": "NOT_RUN",
+  "kernel_verifier": "NOT_RUN",
+  "attach": "NOT_RUN",
+  "JIT_and_callback_cycles": "NOT_VERIFIED",
+  "global_links_and_FDs": "NOT_VERIFIED",
+  "runtime_preflight": "BLOCKED_DISK_AT_H_HOST_512MiB_BEFORE_PROTOCOL_CREATION",
+  "required_run_free_bytes": 620756992,
+  "observed_free_bytes": 511127552,
+  "recommended_free_bytes": 1073741824,
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED",
+  "additional_free_bytes_required": 109629440,
+  "launch_design": "SEALED_PLAN_PREPARES_OFFICIAL_PROTOCOL_ONLY_AFTER_REAL_RESOURCE_GUARDS_PASS",
+  "native_broker_parser": "PASS_ARG_VALIDATION_ONLY"
+}

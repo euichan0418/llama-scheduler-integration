@@ -8,13 +8,18 @@ from hybrid.one_terminal import Product,Supervisor
 from . import assets,session
 
 class ComparisonProduct(Product):
+    @property
+    def controlled(self):return self.policy=='H'
+    def object_spec(self):
+        m=read(self.extension/'manifest.json')
+        return ('H',self.manifest['files']['h.bpf.o'],12)if self.policy=='H'else('D_PID_DIRECT',m['files']['d.bpf.o'],10)
     def __init__(self,configuration,require_terminal=True):
         super().__init__(configuration,require_terminal);self.policy=self.c['comparison_policy'];self.extension=Path(self.c['extension']);self.token=uuid.uuid4().hex
     def validate(self,out):
         super().validate(out);m=assets.verify(self.extension,installed=True)
         require(m['h_installation']==self.c['installation'],'Comparison borrowed server differs')
         require(not self.pending_update,'Comparison never silently updates H sources/native assets')
-        require(self.policy in ['C','D','H'],'Unknown comparison policy')
+        require(self.policy in m.get('policies','CDH'),'Unknown comparison policy')
         save(out/'comparison-identity.json',dict(policy=self.policy,extension_sha256=sha(self.extension/'manifest.json'),contract_sha256=self.c['contract_sha256'],visit_id=self.c['visit_id'],token=self.token))
     def needs_update(self):return False
     def authentication_command(self,out):
@@ -34,8 +39,8 @@ class ComparisonProduct(Product):
             if 'waiting for selected child'not in log or 'FULL_GUARD_MONITOR_READY'not in log:return False
             require(h.scx.SCHED_EXT.read_text().strip()=='enabled','Scheduler readiness signal without enabled state')
             ids=re.findall(r'^TOPOLOGY_DIRECT_OBJECT_IDENTITY: (.+)$',log,re.M);require(len(ids)==1,'Loaded identity missing or duplicate')
-            identity=json.loads(ids[0]);m=read(self.extension/'manifest.json');digest=self.manifest['files']['h.bpf.o']if self.policy=='H'else m['files']['d.bpf.o']
-            require(identity['policy']==('H'if self.policy=='H'else'D_PID_DIRECT')and identity['object_sha256']==digest and len(identity['programs'])==(12 if self.policy=='H'else 10),'Wrong policy/object ready')
+            identity=json.loads(ids[0]);name,digest,count=self.object_spec()
+            require(identity['policy']==name and identity['object_sha256']==digest and len(identity['programs'])==count,'Wrong policy/object ready')
             stats_off(self.extension,out/'programs-before-requests.json',identity)
         save(out/'loader-ready.json',dict(status='READY',policy=self.policy,owner_pid=os.getpid(),mock=self.mock));return True
     def observe_owned(self,out,controller_pid):
@@ -65,7 +70,7 @@ class ComparisonProduct(Product):
         if controller_started:require(read(out/'checkpoint/cleanup.json')['status']=='PASS','Comparison cleanup missing/failed')
         if loader_started:
             require((out/'checkpoint/loader-exit.txt').read_text().split()==['0','0'],'Root broker/tee cleanup failed')
-            m=read(self.extension/'manifest.json');terminal=read(out/'checkpoint/h-control-complete.json')['terminal']if self.policy=='H'and (out/'checkpoint/h-control-complete.json').exists()else None
+            m=read(self.extension/'manifest.json');terminal=read(out/'checkpoint/h-control-complete.json')['terminal']if self.controlled and (out/'checkpoint/h-control-complete.json').exists()else None
             session.verify_loader(out/'checkpoint',self.policy,m,terminal)
             # Read-only global inventories via the same fixed broker, at disabled boundary.
             p=subprocess.run(['/usr/bin/sudo','-k','-n',str(self.extension/'broker'),'links'],capture_output=True,text=True,timeout=10)
@@ -109,8 +114,8 @@ def stats_off(extension,out,identity):
     rows={r['id']:r for r in json.loads(p.stdout)}
     require(all(r['id']in rows and rows[r['id']].get('run_cnt',0)==0 and rows[r['id']].get('run_time_ns',0)==0 for r in identity['programs']),'BPF Runtime Statistics active; do not measure')
 
-def audit_visit(out,configuration):
-    out=Path(out);cp=out/'checkpoint';s=read(cp/'summary.json');policy=configuration['comparison_policy']
+def audit_visit(out,configuration,control_policy=None,control_verifier=None):
+    out=Path(out);cp=out/'checkpoint';s=read(cp/'summary.json');policy=configuration['comparison_policy'];controlled=policy=='H'or control_policy==policy
     require(s['status']=='CDH_SESSION_PASS'and s['policy']==policy,'Session did not pass')
     require(read(cp/'cleanup.json')==dict(status='PASS',errors=[]),'Cleanup did not pass')
     require((cp/'loader-exit.txt').read_text().split()==['0','0'],'Loader/tee exit not clean')
@@ -137,12 +142,12 @@ def audit_visit(out,configuration):
         ww=read(cp/(role+'-workers.json'));require(ww and all(v['affinity']==e['cpus']and v['policy']==(0 if policy=='C'else 7)for v in ww),'Saved worker proof differs')
         rows.append(dict(role=role,content_sha256=__import__('hashlib').sha256(r['content'].encode()).hexdigest(),http_ms=row['http_ms'],request_with_policy_control_ms=row['request_with_policy_control_ms'],prefill_ms=r['timings']['prompt_ms'],prefill_tps=r['timings']['prompt_per_second'],decode_ms=r['timings']['predicted_ms'],decode_tps=r['timings']['predicted_per_second']))
     require(len({r['content_sha256']for r in rows})==1,'Output text differs')
-    m=read(Path(binding['extension'])/'manifest.json');terminal=read(cp/'h-control-complete.json')['terminal']if policy=='H'else None
+    m=read(Path(binding['extension'])/'manifest.json');terminal=read(cp/'h-control-complete.json')['terminal']if controlled else None
     session.verify_loader(cp,policy,m,terminal)
     process=read(cp/'processes.json')['server']
     if policy!='C':require(re.findall(r'^llama_scx: registered tgid=(\d+) uid=\d+$',(cp/'loader.log').read_text(),re.M)==[str(process['pid'])],'Actual registered server differs')
-    if policy=='H':
-        original=h.SequentialSession(cp);original.manifest=h.read(Path(configuration['installation'])/'h-manifest.json');original.pid=process['pid'];original.verify_loader(terminal)
+    if controlled:
+        original=h.SequentialSession(cp);original.manifest=h.read(Path(configuration['installation'])/'h-manifest.json');original.pid=process['pid'];(control_verifier(original,terminal)if control_verifier else original.verify_loader(terminal))
         require(read(cp/'h-control-complete.json')['roles']==['warmup-1','warmup-2','measured'],'H roles differ')
         for n,a,g in [(1,'arm',1),(2,'disarm',1),(3,'arm',2),(4,'disarm',2),(5,'arm',3),(6,'disarm',3),(7,'stop',3)]:
             ack=read(cp/f'h-control-{n:03d}-{a}.json')['ack'];require(ack['status']==0 and ack['generation']==g and ack['action']==a.upper(),'H ACK sequence differs')

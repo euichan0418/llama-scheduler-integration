@@ -24,12 +24,18 @@
 #include "engine_guard.h"
 #define FG_PARSER_ONLY
 #include "monitor.h"
+#ifndef CDH_POLICY_IDS
+#define CDH_POLICY_IDS "CDH"
+#endif
+#ifndef CDH_SECOND_LOADER
+#define CDH_SECOND_LOADER CDH_D_LOADER
+#endif
 static volatile sig_atomic_t halted;
 static void interrupted(int n){(void)n;halted=1;}
 static double clock_s(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t))_exit(70);return t.tv_sec+t.tv_nsec/1e9;}
 static int token_ok(const char *s){if(strlen(s)!=32)return 0;for(int i=0;i<32;i++)if(!((s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')))return 0;return 1;}
 static int decimal(const char *s,unsigned long long *n){if(!*s)return 0;for(const char*p=s;*p;p++)if(*p<'0'||*p>'9')return 0;errno=0;char *e;*n=strtoull(s,&e,10);return !errno&&!*e;}
-static int arguments(int n,char **a){unsigned long long p,t;if(n==1&&(!strcmp(a[0],"probe")||!strcmp(a[0],"programs")||!strcmp(a[0],"links")))return 1;if(n==2&&!strcmp(a[0],"stop"))return token_ok(a[1]);return n==4&&strlen(a[0])==1&&strchr("CDH",a[0][0])&&token_ok(a[1])&&decimal(a[2],&p)&&decimal(a[3],&t)&&p<=INT_MAX&&((p>1&&t)||(!p&&!t&&!strcmp(a[1],"00000000000000000000000000000000")));}
+static int arguments(int n,char **a){unsigned long long p,t;if(n==1&&(!strcmp(a[0],"probe")||!strcmp(a[0],"programs")||!strcmp(a[0],"links")))return 1;if(n==2&&!strcmp(a[0],"stop"))return token_ok(a[1]);return n==4&&strlen(a[0])==1&&strchr(CDH_POLICY_IDS,a[0][0])&&token_ok(a[1])&&decimal(a[2],&p)&&decimal(a[3],&t)&&p<=INT_MAX&&((p>1&&t)||(!p&&!t&&!strcmp(a[1],"00000000000000000000000000000000")));}
 static int disabled(void){char s[64]={0};FILE*f=fopen("/sys/kernel/sched_ext/state","re");if(!f)return 0;int ok=fgets(s,sizeof s,f)&&!strcmp(s,"disabled\n");fclose(f);return ok;}
 static int statistics_off(void){char s[32]={0};FILE*f=fopen("/proc/sys/kernel/bpf_stats_enabled","re");if(!f)return 0;int ok=fgets(s,sizeof s,f)&&!strcmp(s,"0\n");fclose(f);return ok;}
 static int final_seal(void){char a[66],b[66];FILE*f=fopen(CDH_ROOT "/FINAL_INPUTS.sha256","re");if(!f)return -1;int ok=fgets(a,sizeof a,f)&&fgets(b,sizeof b,f)&&fgetc(f)==EOF;fclose(f);if(!ok||strlen(a)!=65||strlen(b)!=65)return -1;a[64]=b[64]=0;return h_root_chain(CDH_ROOT "/FINAL_INPUTS.sha256")||h_root_chain(CDH_RULE)||h_digest_matches(CDH_ROOT "/broker",a)||h_digest_matches(CDH_RULE,b);}
@@ -79,7 +85,7 @@ static int execute(char policy,const char*token,pid_t owner,unsigned long long t
  struct sigaction sa={.sa_handler=interrupted};sigemptyset(&sa.sa_mask);sigaction(SIGINT,&sa,NULL);sigaction(SIGTERM,&sa,NULL);sigaction(SIGHUP,&sa,NULL);signal(SIGPIPE,SIG_IGN);
  if(policy=='C'){int rc=linux_watch();close(lock);return rc;}
  snprintf(sock,sizeof sock,"@cdh-%s",token);snprintf(uid,sizeof uid,"%u",CDH_UID);
- char *cmd[]={"/usr/bin/timeout","--signal=TERM","--kill-after=20s","480s",policy=='H'?CDH_H_LOADER:CDH_D_LOADER,"--topology",CDH_ROOT "/topology.bin","--diagnostics-output",diag,"--phase-uid",uid,"--phase-register-socket",sock,"--server-exe",H_SERVER_ELF,"--marker-elf",H_MARKER_ELF,"--guard-domain",guard,"-v",NULL};
+ char *cmd[]={"/usr/bin/timeout","--signal=TERM","--kill-after=20s","480s",policy=='H'?CDH_H_LOADER:CDH_SECOND_LOADER,"--topology",CDH_ROOT "/topology.bin","--diagnostics-output",diag,"--phase-uid",uid,"--phase-register-socket",sock,"--server-exe",H_SERVER_ELF,"--marker-elf",H_MARKER_ELF,"--guard-domain",guard,"-v",NULL};
  pid_t child=fork();if(child<0)return 70;
  if(!child){if(setpgid(0,0)||prctl(PR_SET_PDEATHSIG,SIGTERM)||getppid()==1)_exit(70);if(clearenv()||setenv("PATH","/usr/bin:/bin",1)||setenv("LC_ALL","C",1)||chdir("/"))_exit(70);execv(cmd[0],cmd);_exit(71);}
  int status=0,done=0,sent=0;double end=clock_s()+505,kill_at=0;
