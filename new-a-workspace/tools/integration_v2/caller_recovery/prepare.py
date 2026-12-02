@@ -54,11 +54,13 @@ def verify(stage):
     return m,a
 
 
-def prepare(parent,out):
+def prepare(parent,out,caller_stage):
     require(os.getuid()!=0 and not out.exists(),'Normal user, new output directory only')
     p,l,good,remaining,tree=parent_audit(parent)
     cps=Path(read(Path(l['successes'][good[0]['visit']])/'configuration.json')['caller_state']['installation'])
-    a=assets.verify(cps,True);oldroot=Path(a['comparison_installation']);c=cdh_assets.verify(oldroot,True)
+    a=assets.verify(cps,True);assets.verify(caller_stage)
+    require(sha(caller_stage/'manifest.json')==sha(cps/'manifest.json'),'User staging and installed collector manifest differ')
+    oldroot=Path(a['comparison_installation']);c=cdh_assets.verify(oldroot,True)
     require(p['manifest']==sha(cps/'manifest.json') and p['source_identity']==assets.sources(),'Measurement source/collector seal changed')
     require(shutil.disk_usage(out.parent).free>=620756992,'592MiB unchanged reserve required')
     out.mkdir(mode=0o700);stage=out/'stage';stage.mkdir(mode=0o700);inc=stage/'include';inc.mkdir()
@@ -89,7 +91,7 @@ def prepare(parent,out):
     m['files']={n:sha(stage/n) for n in ['broker','sudoers']};(stage/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(stage/'FINAL_INPUTS.sha256');m['generated_c_sha256']=sha(inc/'broker.c');save(stage/'manifest.json',m)
     for name in [*m['files'],'manifest.json']:(stage/name).chmod(0o755 if name=='broker' else 0o644)
     save(out/'parent-tree.json',tree);save(out/'revalidated-parent.json',good)
-    amendment=dict(schema=1,parent=str(parent),parent_protocol=p['sha256'],parent_head=p['head'],source_identity=p['source_identity'],manifest=p['manifest'],stage=str(stage),stage_sha256=sha(stage/'manifest.json'),remaining=remaining,retained=len(good),failed_visit='block-3-H_ON',prior_attempts=len(l['attempts']),prior_segments=l['segments'],prior_used_seconds=l['used_seconds'],time_gate_approved=p['time_gate_approved'],limits=p['limits'],diagnostic_wall_limit_s=p['diagnostic_wall_limit_s'],measurement_change=False,native_change='Finite pre-load admission / failure reporting only; existing H/CPS Loader and objects reused',chronology='Block 3 position 1 precedes an interruption; resumed positions preserve order but not temporal adjacency',strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    amendment=dict(schema=1,caller_stage=str(caller_stage.resolve(strict=True)),parent=str(parent),parent_protocol=p['sha256'],parent_head=p['head'],source_identity=p['source_identity'],manifest=p['manifest'],stage=str(stage),stage_sha256=sha(stage/'manifest.json'),remaining=remaining,retained=len(good),failed_visit='block-3-H_ON',prior_attempts=len(l['attempts']),prior_segments=l['segments'],prior_used_seconds=l['used_seconds'],time_gate_approved=p['time_gate_approved'],limits=p['limits'],diagnostic_wall_limit_s=p['diagnostic_wall_limit_s'],measurement_change=False,native_change='Finite pre-load admission / failure reporting only; existing H/CPS Loader and objects reused',chronology='Block 3 position 1 precedes an interruption; resumed positions preserve order but not temporal adjacency',strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
     save(out/'amendment.json',amendment);save(out/'amendment.sha256.json',dict(sha256=sha(out/'amendment.json')))
     verify(stage);require(runner.tree(parent)==tree,'Parent evidence changed during preparation')
     print('CGR_PREPARED_ROOT_ADMISSION_NOT_RUN '+str(out),flush=True)

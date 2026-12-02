@@ -63,8 +63,9 @@ if (attempts >= 42) return 70;
 - 새 실제 C 분기를 같은 파일/lock 경로로 실행하면 `QUOTA_EXHAUSTED_BEFORE_GUARD_OR_FORK`와 70을 기록한다. 파일 소유권만 root 대역이며 파일·quota parser·flock·순서·C 분기·pipe·tee·supervisor는 실제 코드다. 빈/비정상 quota와 잘못된 정책도 거부하고 카운터를 바꾸지 않는다.
 - supervisor 연결에서 controller 미시작, loader70/tee0, primary WAIT_READY, 최초 native reason, PARTIAL cleanup, 모든 직접 자식 reap을 확인했다. 실제 취소 신호 상태에서 고정 새 STOP 경로와 실제 sleep/tee 자식 종료도 확인했다.
 - 재개 루프에서 17개 skip, 정확히 7개 신규 호출, 정상 완료 재진입 시 재측정0, 실패 후 다음 방문 및 자동 재개0, 실제 분석 저장/CLI schema를 확인했다. LLM/새 방문 결과는 명시적 대역이며 성능 표본이 아니다.
-- 새 회귀 12개 PASS. 기존 공식 회귀 22개 PASS: 실제 Loader C·observer state/IPC·공식 제품·서버 대역·HTTP 503→200·H ACK·EOF/누락 ACK/취소/마감·Cleanup을 포함한다. 이미 실제 설치된 native fixture 때문에 초기 설치 실패 테스트의 전제만 테스트 프로세스에서 “아직 미설치”로 분리했다. 제품 검증이나 설치 성공을 모의 PASS로 바꾸지 않았다. 기존 테스트 파일과 receipt도 그대로다.
+- 새 회귀 13개 PASS. 기존 공식 회귀 22개 PASS: 실제 Loader C·observer state/IPC·공식 제품·서버 대역·HTTP 503→200·H ACK·EOF/누락 ACK/취소/마감·Cleanup을 포함한다. 이미 실제 설치된 native fixture 때문에 초기 설치 실패 테스트의 전제만 테스트 프로세스에서 “아직 미설치”로 분리했다. 제품 검증이나 설치 성공을 모의 PASS로 바꾸지 않았다. 기존 테스트 파일과 receipt도 그대로다.
 - native C `-Wall -Wextra -Werror` 빌드, 실제 `--validate-argv` C/H 허용·D/임의 경로 거부, visudo 문법 PASS. 새 BPF나 collector 빌드는 필요하지 않다.
+- 공식 --check에서 root 설치를 사용자 staging으로 잘못 전달한 새 경로 오류도 소유권 검사가 차단했다. 기존 사용자 native staging을 새 amendment에 명시하고 설치 manifest와 SHA가 같은지 확인한 뒤 공식 검사를 호출하도록 수정했다. 검사나 owner 조건은 완화하지 않았다. 첫 준비 봉인과 실패 콘솔은 보존하고 `-v2` 경로에 다시 준비했다.
 - 현재 비특권 snapshot: 실패 시도의 직접 관리6 PID와 owner 부재, 보이는 대상 프로세스0, 실패 token 소켓0, sched_ext disabled. 일부 root `/proc` 접근과 전역 BPF link 조회는 권한 거부다. **전역 link/FD 부재는 NOT_VERIFIED**, 과거 `cleanup=null`을 PASS로 바꾸지 않았다.
 - 새 root 설치/제한 sudo 권한/실제 verifier·probe·재개 요청은 **NOT_RUN**. 기존 root H/CPS 성공이 새 root grant 실행 성공을 보장하지 않는다.
 
@@ -77,15 +78,15 @@ if (attempts >= 42) return 70;
 기준 경로는 원 checkout의 `new-a-workspace/state/integration-v2/caller-prefill-state-20261203/`다.
 
 - 실패: `admin-install-repair-20261202T172930Z/ready/comparison-preparation-20261202T182653Z/{console/console.RovBJSfW.log,campaign/attempts/block-3-H_ON/execution}`.
-- 새 봉인: `quota-repair-ready-20261203/{amendment.json,parent-tree.json,revalidated-parent.json,prior-25-revalidated.json,stage/manifest.json}`.
-- 재현: `quota-repair-tests-final/{original-42-reproduction.json,finite-quota-reproduction.json,supervisor-native-70/,cancel-pipeline/,tests.json}`.
+- 새 봉인: `quota-repair-ready-20261203-v2/{amendment.json,parent-tree.json,revalidated-parent.json,prior-25-revalidated.json,stage/manifest.json}`.
+- 재현: `quota-repair-tests-final-v2/{original-42-reproduction.json,finite-quota-reproduction.json,supervisor-native-70/,cancel-pipeline/,tests.json}`.
 - 기존 회귀: `quota-repair-regressions-02.json` 및 동일 접두 폴더. 개발 중 실패한 테스트/준비물도 보존한다.
 - 현재 Cleanup snapshot: `quota-repair-cleanup-snapshot-20261203.json`.
 
 사용자 일반 터미널에서 다음 명령 하나만 실행한다. 전체 실행기를 sudo로 실행하지 않는다. 실행 전 Codex/브라우저 종료는 사용자가 선택하며 앱을 검사해 차단하거나 자동 종료하지 않는다.
 
 ```bash
-bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/caller-prefill-state-20261203/quota-repair-ready-20261203/run.sh
+bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/caller-prefill-state-20261203/quota-repair-ready-20261203-v2/run.sh
 ```
 
 같은 명령에 `--check`를 붙이면 비특권 공식 사전검사만 수행한다. 전경 관리자 관문이 quota42/failed-token 부재를 확인한 경우에만 설치→기존 기능 증거 재검증→남은7방문→분석→Cleanup 순서로 진행한다. 무조건적인 실제 실행 성공을 보장하는 명령이 아니다.

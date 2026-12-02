@@ -117,7 +117,8 @@ def load(preparation):
 
 def check(preparation,out):
     a,p,l,m,cps=load(preparation)
-    runner.check(Path(m['borrowed']['cps']['root']),out,a['manifest'])
+    require(sha(Path(a['caller_stage'])/'manifest.json')==a['manifest'],'Caller user staging seal differs')
+    runner.check(Path(a['caller_stage']),out,a['manifest'])
     require(l['used_seconds']+990*7<=10800 and l['segments']+2<=12 and len(l['attempts'])+7<=42,'Original campaign budget unavailable')
     tracked=set(subprocess.check_output(['git','ls-files'],text=True).splitlines())
     require(all((runtime.WORKSPACE/n).is_file() and 'new-a-workspace/'+n in tracked for n in m['sources']),'Recovery source must be committed/tracked')
@@ -208,11 +209,11 @@ def execute(preparation,out,approval,continue_existing=False,check_only=False):
 
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='action',required=True)
-    q=sub.add_parser('prepare');q.add_argument('--parent',type=Path,required=True);q.add_argument('--output',type=Path,required=True)
+    q=sub.add_parser('prepare');q.add_argument('--parent',type=Path,required=True);q.add_argument('--output',type=Path,required=True);q.add_argument('--caller-stage',type=Path,required=True)
     q=sub.add_parser('auth');q.add_argument('--configuration',type=Path,required=True);q.add_argument('--output',type=Path,required=True)
     q=sub.add_parser('run');q.add_argument('--preparation',type=Path,required=True);q.add_argument('--output',type=Path,required=True);q.add_argument('--approve-preload-resume');q.add_argument('--resume',action='store_true');q.add_argument('--check',action='store_true')
     args=p.parse_args()
-    if args.action=='prepare':prepare.prepare(args.parent.resolve(),args.output.resolve());return 0
+    if args.action=='prepare':prepare.prepare(args.parent.resolve(),args.output.resolve(),args.caller_stage.resolve(strict=True));return 0
     if args.action=='auth':auth(args.configuration,args.output);return 0
     state=runtime.WORKSPACE/'state';state.mkdir(exist_ok=True)
     with (state/'.measurement.lock').open('a') as measurement,(state/'.caller-state.lock').open('a') as caller:

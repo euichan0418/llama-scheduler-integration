@@ -200,6 +200,16 @@ class Continuation(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'no automatic retry'):run.execute(STAGE.parent,out,'block-3-H_ON',True)
                 self.assertEqual(invoke.call_count,1)
                 self.assertTrue(list(out.glob('failure-*.json')))
+    def test_official_check_receives_user_stage_not_root_installation(self):
+        a,parent,prior,grant,m=run.load(STAGE.parent)
+        with tempfile.TemporaryDirectory() as td,patch.object(run.runner,'check') as official:
+            run.check(STAGE.parent,Path(td)/'check')
+            stage=official.call_args.args[0]
+            self.assertEqual(stage,Path(a['caller_stage']))
+            self.assertEqual(stage.stat().st_uid,os.getuid())
+            self.assertNotEqual(str(stage),grant['borrowed']['cps']['root'])
+            self.assertEqual(sha(stage/'manifest.json'),a['manifest'])
+
     def test_no_policy_or_measurement_source_changes(self):
         a=read(STAGE.parent/'amendment.json');self.assertEqual(a['source_identity'],assets.sources());self.assertFalse(a['measurement_change']);self.assertEqual(a['strict_acceptance'],'FAILED');self.assertEqual(a['safety_verdict'],'FAIL')
 

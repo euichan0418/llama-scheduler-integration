@@ -13,7 +13,7 @@
     "privileged_ownership": "DOUBLE"
   },
   "regressions": {
-    "recovery": 12,
+    "recovery": 13,
     "existing": 22
   },
   "preserved_measurement_sources": true,
@@ -40,5 +40,6 @@
   "causal_verdict": "HOLD",
   "strict_acceptance": "FAILED",
   "safety_verdict": "FAIL",
-  "overhead_review": "REQUIRED"
+  "overhead_review": "REQUIRED",
+  "staging_installation_roles": "EXPLICIT_SEPARATE_PATHS_IDENTICAL_MANIFEST_SHA"
 }

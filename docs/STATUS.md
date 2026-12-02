@@ -803,6 +803,8 @@ before publishing the single operator command.
 
 - 실제 sudo proxy70/tee0, controller 미시작을 확인했다. 기존 CDH broker의 설치 수명 quota42는 auth probe에서 검사하지 않고 execute에서 메시지 없이 거부한다. 같은 설치의 과거24+단일1+현재17을 각각 공식 raw로 재검증해42 입장을 확인했다. protected quota 직접 스냅샷/원 분기 PC는 비특권으로 미확인이고 인증/verifier/온도 실패로 재분류하지 않았다.
 - 기존 ledger/실패/17개 방문/H/N·CPS·CDH·서버 source와 설치 receipt를 그대로 보존했다. 별도 caller_recovery sibling과 amendment로8기능+9성능을 유지하며 남은7개만 준비한다. 관리자 관문에서 old quota42/실패 token 부재/old lease를 확인한 경우에만 별도7회·고정정책순서 grant를 설치한다. old quota reset/증가나 원 캠페인42시도/12구간/10800초 예산 확대는 없다. 원 CLI --resume은 계속 BLOCKED이고 새 경로는 조건부 RESUME_AVAILABLE이다.
-- 실제 구 C quota 분기→무출력70과 새 C→reason/70을 supervisor+tee에 연결했다. 최초 오류·실제 코드·부분 Cleanup·취소 STOP/reap, 공식 raw 유지·7개 순서·완료 skip·실패 이후 차단·분석 schema를 검증했다. 새12회귀 PASS와 기존22회귀 PASS, native Werror/visudo/인자 제한 검증을 완료했다. 초기 설치 테스트 fixture는 이미 설치된 상태라 테스트 프로세스에서 미설치 전제만 분리했고 기존 제품/test source receipt는 수정하지 않았다.
+- 실제 구 C quota 분기→무출력70과 새 C→reason/70을 supervisor+tee에 연결했다. 최초 오류·실제 코드·부분 Cleanup·취소 STOP/reap, 공식 raw 유지·7개 순서·완료 skip·실패 이후 차단·분석 schema를 검증했다. 새13회귀 PASS와 기존22회귀 PASS, native Werror/visudo/인자 제한 검증을 완료했다. 초기 설치 테스트 fixture는 이미 설치된 상태라 테스트 프로세스에서 미설치 전제만 분리했고 기존 제품/test source receipt는 수정하지 않았다.
 - 실패 PID/owner·token socket 부재와 disabled를 확인했다. root /proc 일부와 global BPF links/FD는 NOT_VERIFIED다. 실제 sudo/설치/권한/BPF/추론/성능은0회, 새 root admission/재개는 NOT_RUN이다. 기존 cleanup null/실패를 PASS로 바꾸지 않았다. 다음 milestone은 사용자 한 터미널 명령의 root admission 체크포인트다.
 - 명령/계약/검증/차단 조건은 NEW_A_CALLER_QUOTA_RECOVERY.ko.md와 작은 validation JSON을 따른다. block3의 중단 간격을 숨기지 않으며 불완전 비교/계측 영향/병목 판정은 HOLD다. STRICT FAILED/safety FAIL/OVERHEAD REVIEW를 유지한다. raw·모델·native payload·개인 sudoers는 커밋하지 않는다.
+
+- 공식 --check가 새 재개 코드의 staging/root 경로 혼동을 owner 검사로 차단했다. 사용자 native staging 경로와 설치 manifest 동일 SHA를 amendment에 명시해 수정했고 role 회귀를 추가했다. 첫 ready 봉인/콘솔을 유지하고 별도 ready-v2를 준비했다.
