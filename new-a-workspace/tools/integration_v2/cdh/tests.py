@@ -38,9 +38,9 @@ def compile_fixtures(out):
     cc([str(ht/'mock_target.c'),'-o',str(out/'mock-idle-target')])
     cc([str(ht/'child_authority_double.c'),'-o',str(out/'child-double')])
     s=(ht/'startup_server.c').read_text()
-    s=s.replace('if(!port||test_open(getenv("H_TEST_MAP")))return 60;','if(!port||(getenv("CDH_POLICY")[0]==\'H\'&&test_open(getenv("H_TEST_MAP"))))return 60;')
+    s=s.replace('if(!port||test_open(getenv("H_TEST_MAP")))return 60;','if(!port||((getenv("CDH_POLICY")[0]==\'H\'||getenv("CDH_POLICY")[0]==\'N\')&&test_open(getenv("H_TEST_MAP"))))return 60;')
     a=s.index('    if(llama_scx_phase_v1(1))return 64;');b=s.index('    body=',a)
-    s=s[:a]+'''    if(getenv("CDH_POLICY")[0]=='H'){
+    s=s[:a]+'''    if(getenv("CDH_POLICY")[0]=='H'||getenv("CDH_POLICY")[0]=='N'){
     if(llama_scx_phase_v1(1))return 64;
     if(!strcmp(fault,"cookie"))test_bad_cookie();
     if(llama_decode_with_options(4096)||llama_decode_with_options(4096)||llama_scx_phase_v1(2))return 65;
@@ -75,7 +75,7 @@ class ConnectionTests(unittest.TestCase):
         h.save(self.out/'manifest.json',dict(install_root=str(self.out)))
         native=None;tee=None;env=os.environ|dict(H_TEST_SCX=str(self.scx),H_TEST_MAP=str(out/'map'),CDH_POLICY=policy)
         if policy!='C':
-            native=REAL_POPEN([str(BUILD/('lifecycle-'+policy)),*(['--topology',str(self.out/'topology.bin'),'--diagnostics-output',str(out/'D-diagnostics.json')]if policy=='D'else[]),'--phase-uid',str(os.getuid()),'--phase-register-socket',self.address,'--server-exe',str(self.bin/'llama-server'),'--marker-elf',str(BUILD/'callback-double.so'),'--guard-domain',str(self.out/'guard.bin')],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env);self.procs.append(native)
+            native=REAL_POPEN([str(BUILD/('lifecycle-'+policy)),*(['--topology',str(self.out/'topology.bin'),'--diagnostics-output',str(out/'D-diagnostics.json')]if policy in ['D','N']else[]),'--phase-uid',str(os.getuid()),'--phase-register-socket',self.address,'--server-exe',str(self.bin/'llama-server'),'--marker-elf',str(BUILD/'callback-double.so'),'--guard-domain',str(self.out/'guard.bin')],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env);self.procs.append(native)
             tee=REAL_POPEN(['tee',str(out/'loader.log')],stdin=native.stdout,stdout=subprocess.DEVNULL);native.stdout.close();self.procs.append(tee)
             end=time.monotonic()+5
             while not (out/'loader.log').exists()or'waiting for selected child'not in (out/'loader.log').read_text():
@@ -93,7 +93,7 @@ class ConnectionTests(unittest.TestCase):
                 errors=super().cleanup()
                 if native:
                     native.wait(timeout=5);tee.wait(timeout=3);log=(out/'loader.log').read_text()
-                    if policy=='H':
+                    if policy in ['H','N']:
                         term=json.loads(re.findall(r'^H_TERMINAL_STATE: (.+)$',log,re.M)[0]);fds=json.loads(re.findall(r'^TEST_LIFECYCLE_CLEANUP: (.+)$',log,re.M)[0]);test.assertEqual(fds['fd_before'],fds['fd_after']);test.assertFalse(fds['mapped'])
                         test.assertEqual((fds['control_fd'],fds['decode_fd']),(-1,-1));stats=dict(hybrid_control=term,hybrid_links_errors=0,hybrid_links_attached=2,hybrid_links_closed=2,events_export_error=0,cpus=[dict(mask_violations=0,tracking_failures=0,events_dropped=0)],live_monitor=dict(status='PASS',failures=0),hybrid_choices=[dict(prefill_x_attempts=1,prefill_x_successes=1,decode_x_attempts=0,inactive_x_attempts=0)])
                         h.save(out/'scheduler-stats.json',stats)
@@ -139,7 +139,7 @@ class ConnectionTests(unittest.TestCase):
         for policy in 'CDH':
             out=self.one(policy);s=h.read(out/'summary.json');self.assertEqual(len(s['rows']),3)
             health=[json.loads(l)for l in (out/'startup-health.jsonl').read_text().splitlines()];self.assertEqual([r['status']for r in health if'status'in r],[503,200])
-            if policy=='H':
+            if policy in ['H','N']:
                 state=h.read(out/'h-control-complete.json')['terminal'];self.assertEqual((state['arms'],state['disarms'],state['stops'],state['prefill_enters'],state['decode_enters']),(3,3,1,6,381))
             else:self.assertFalse(list(out.glob('h-control-*.json')))
             self.assertEqual(self.scx.read_text().strip(),'disabled')

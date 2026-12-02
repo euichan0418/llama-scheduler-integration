@@ -11,7 +11,7 @@ from cdh import assets,campaign,session
 
 def session_prepare(args):
     cfg=read(args.configuration);m=assets.verify(args.extension,installed=True)
-    require(cfg['extension']==str(args.extension) and cfg['comparison_policy']in ['C','D','H'],'Comparison route differs')
+    require(cfg['extension']==str(args.extension) and cfg['comparison_policy']in m.get('policies','CDH'),'Comparison route differs')
     args.output.mkdir(parents=True,mode=0o700,exist_ok=False)
     options=argparse.ArgumentParser();runtime.add_configuration(options);options.set_defaults(relaxed_host_checks=False,action='h-prepare')
     a=options.parse_args(['--resources','intel-hybrid-auto','--profile','unified-conservative','--policy','phase-fixed','--pool','roles','--transport','scalar'])

@@ -6,15 +6,17 @@ from intel_experiment import require,read,save,sha
 import runtime,scx
 from hybrid import session as h
 from . import assets,backend,analysis,session
+POLICIES='CDH'
+PRIMARY='H-D'
 ORDERS=['CDH','DHC','HCD','HDC','DCH','CHD']
 LIMITS=dict(attempts=42,segment_invocations=12,segment_seconds=5400,cumulative_seconds=32400,worker_seconds=600,emergency_cleanup_seconds=390,per_visit_reserve_seconds=990,session_seconds=420,loader_seconds=480)
 
 def schedule():
     rows=[]
     for clean,segment in [('audit','functional-audit'),('clean','functional-clean')]:
-        rows += [dict(id=f'functional-{p}-{clean}',stage='FUNCTIONAL',segment=segment,policy=p,block=0,position=i+1,observation=clean)for i,p in enumerate('CDH')]
+        rows += [dict(id=f'functional-{p}-{clean}',stage='FUNCTIONAL',segment=segment,policy=p,block=0,position=i+1,observation=clean)for i,p in enumerate(POLICIES)]
     rows += [dict(id=f'block-{b}-{p}',stage='PERFORMANCE',segment=f'block-{b}',policy=p,block=b,position=i+1,observation='clean')for b,order in enumerate(ORDERS,1)for i,p in enumerate(order)]
-    require(all(sum(order[pos]==p for order in ORDERS)==2 for p in 'CDH'for pos in range(3)),'Order not position balanced')
+    require(all(sum(order[pos]==p for order in ORDERS)==2 for p in POLICIES for pos in range(3)),'Order not position balanced')
     return rows
 
 def atomic(path,value):
@@ -25,14 +27,17 @@ def tree(path):return {str(p.relative_to(path)):sha(p)for p in sorted(path.rglob
 def prepare(out,stage,engine,model,supersedes=None):
     h.safe_boundary();m=assets.verify(stage);require(sha(model)==m['model_sha256'],'Frozen model differs');h.check_host(h.host(m['effective']['cpus']),m['host'])
     out.mkdir(mode=0o700,parents=True,exist_ok=False)
-    contract=dict(schema=1,id=out.name,path=str((out/'protocol.json').resolve()),worktree=str(runtime.WORKSPACE.parent),head=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'rev-parse','HEAD'],text=True).strip(),branch=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'branch','--show-current'],text=True).strip(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),engine=str(engine),model=str(model),boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),host=m['host'],effective=m['effective'],limits=LIMITS,schedule=schedule(),workload=dict(prompt_tokens=920,generated_tokens=128,concurrent_requests=1,warmup_requests=2,measured_requests=1,cache_prompt=False,n_cache_reuse=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),compute_threads=4,batch_threads=8,http_threads=8,parallel=1,external_observer='OFF',bpf_runtime_statistics='OFF',expected_H_request_calls=dict(prefill=2,decode=127)),measurement_boundaries=dict(primary='monotonic_ns before H ARM or C/D HTTP operation; after response validation/persistence and H DISARM; excludes subsequent snapshots/STOP/cooldown',http='POST HTTPConnection through full body JSON read, before response validation/persistence',phase='server response timings'),primary='H-D request_with_policy_control_ms',criteria=dict(valid_pairs=6,mean_negative=True,median_negative=True,min_wins=5,ci95_upper_negative=True,all_leave_one_out_negative=True),ci='paired Student t df5 two-sided95%',historical_samples=0,decode_noninferiority_margin=None,metrics=list(analysis.METRICS),cpu_time='NOT_AVAILABLE',migration='NOT_AVAILABLE',strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    contract=dict(schema=1,study=POLICIES,id=out.name,path=str((out/'protocol.json').resolve()),worktree=str(runtime.WORKSPACE.parent),head=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'rev-parse','HEAD'],text=True).strip(),branch=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'branch','--show-current'],text=True).strip(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),engine=str(engine),model=str(model),boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),host=m['host'],effective=m['effective'],limits=LIMITS,schedule=schedule(),workload=dict(prompt_tokens=920,generated_tokens=128,concurrent_requests=1,warmup_requests=2,measured_requests=1,cache_prompt=False,n_cache_reuse=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),compute_threads=4,batch_threads=8,http_threads=8,parallel=1,external_observer='OFF',bpf_runtime_statistics='OFF',expected_H_request_calls=dict(prefill=2,decode=127)),measurement_boundaries=dict(primary=('monotonic_ns before H/N ARM or C HTTP operation; after response validation/persistence and H/N DISARM; excludes subsequent snapshots/STOP/cooldown'if POLICIES=='CHN'else'monotonic_ns before H ARM or C/D HTTP operation; after response validation/persistence and H DISARM; excludes subsequent snapshots/STOP/cooldown'),http='POST HTTPConnection through full body JSON read, before response validation/persistence',phase='server response timings'),primary=PRIMARY+' request_with_policy_control_ms',criteria=dict(valid_pairs=6,mean_negative=True,median_negative=True,min_wins=5,ci95_upper_negative=True,all_leave_one_out_negative=True),ci='paired Student t df5 two-sided95%',historical_samples=0,decode_noninferiority_margin=None,metrics=list(analysis.METRICS),cpu_time='NOT_AVAILABLE',migration='NOT_AVAILABLE',strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    if POLICIES=='CHN':
+        contract.update(candidate=m['candidate'],controlled_policies=['H','N'],parent_policy_sources=m['policy_sources'],core_secondary='prefill_ms',selection='No overall selection from Prefill alone when HTTP mean regresses; Decode noninferiority not established')
     if supersedes:
         contract['supersedes']=replacement_contract(supersedes,contract,m)
     save(out/'protocol.json',contract);save(out/'schedule.json',contract['schedule']);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
     return contract
 
 def check(path):
-    c=read(path);require(sha(path)==read(path.parent/'protocol.sha256.json')['sha256'],'Protocol seal differs')
+    c=read(path);require(c.get('study','CDH')==POLICIES,'Wrong study entrypoint for sealed policy set')
+    require(sha(path)==read(path.parent/'protocol.sha256.json')['sha256'],'Protocol seal differs')
     require(c['path']==str(path.resolve()) and Path(c['worktree'])==runtime.WORKSPACE.parent,'Wrong campaign/provenance path binding')
     require(c['schedule']==schedule()and c['limits']==LIMITS,'Schedule or existing budget changed')
     m=assets.verify(Path(c['stage']));require(sha(Path(c['stage'])/'manifest.json')==c['manifest_sha256'],'Stage manifest differs')
@@ -47,7 +52,7 @@ def check(path):
 def permissions(root,logs):
     rows=[];error=None;deadline=time.monotonic()+60
     try:
-        for args in [['probe'],*[[p,'0'*32,'0','0']for p in 'CDH'],['stop','0'*32],['programs'],['links']]:
+        for args in [['probe'],*[[p,'0'*32,'0','0']for p in POLICIES],['stop','0'*32],['programs'],['links']]:
             cmd=['/usr/bin/sudo','-k','-n',str(root/'broker'),*args];require(time.monotonic()<deadline,'Fixed authorization60s deadline');r=subprocess.run(cmd,capture_output=True,text=True,timeout=min(10,deadline-time.monotonic()));rows.append(dict(argv=cmd,returncode=r.returncode,stdout=r.stdout,stderr=r.stderr));require(r.returncode==0,'Fixed cache-independent authorization failed before requests')
     except BaseException as exc:error=repr(exc);raise
     finally:save(logs,dict(status='FAIL'if error else'PASS',error=error,commands=rows,cached_credentials_used=False))
@@ -158,7 +163,7 @@ def analyze_saved(path):
     require(len(outputs)==1,'Cross-policy output correctness failed; no performance verdict')
     final=path.parent/('analysis-'+uuid.uuid4().hex);final.mkdir();result=analysis.write(final,rows)
     save(final/'execution-history.json',dict(attempts=state['attempts'],segments=state['segments'],segment_invocations=state['segment_invocations'],used_seconds=state['used_seconds'],failed_attempts=sum(len(v)for v in state['attempts'].values())-24,resume_decisions=[dict(path=str(p),sha256=sha(p))for p in path.parent.glob('attempts/*/*/explicit-resume-approval-*.json')]))
-    print('CDH_CAMPAIGN_AUDITED 6 functional sessions;18 performance visits;6 paired blocks; results='+str(final),flush=True);return result
+    print(POLICIES+'_CAMPAIGN_AUDITED 6 functional sessions;18 performance visits;6 paired blocks; results='+str(final),flush=True);return result
 
 
 def functional_gate(c,state):

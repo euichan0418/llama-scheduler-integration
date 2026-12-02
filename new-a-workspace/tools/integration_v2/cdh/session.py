@@ -43,6 +43,9 @@ def readiness(out,baseline,cpus,after_warmup,remaining=lambda:180):
     raise RuntimeError('CDH readiness/cooldown did not settle within original 180 seconds')
 
 class ComparisonSession(h.SequentialSession):
+    allowed_policies=('C','D','H')
+    @property
+    def controlled(self):return self.policy=='H'
     def __init__(self,checkpoint):
         super().__init__(checkpoint);self.policy=self.cp['policy'];self.comparison=read(self.out/'comparison.json');self.root_watch=None
     def remaining(self):
@@ -53,7 +56,7 @@ class ComparisonSession(h.SequentialSession):
         return super().remaining()
     def validate(self):
         cp=self.cp;h.validate_mode(self.effective)
-        require(self.policy in ['C','D','H'] and cp['uid']==os.getuid()!=0 and os.sched_getscheduler(0)==0,'CDH invalid controller/policy')
+        require(self.policy in self.allowed_policies and cp['uid']==os.getuid()!=0 and os.sched_getscheduler(0)==0,'CDH invalid controller/policy')
         self.manifest=h.verify_bundle(self.root)
         require(sha(self.root/'h-manifest.json')==cp['manifest_sha256'] and sha(Path(cp['model']))==cp['model_sha256'],'CDH model/installation changed')
         assets.verify(Path(self.comparison['extension']),installed=True)
@@ -86,7 +89,7 @@ class ComparisonSession(h.SequentialSession):
         self.wait_ready();server=dict(pid=self.pid,starttime=scx.proc_start(self.pid),exe=str(self.root/'engine/bin/llama-server'))
         save(self.out/'processes.json',dict(server=server,controller_pid=os.getpid()));require(Path(f'/proc/{self.pid}/exe').resolve()==Path(server['exe']),'CDH server executable differs')
         save(self.out/'workers-start.json',workers(self.pid,e));save(self.out/'libraries-start.json',self.verify_libraries());runtime.verify_effective((self.out/'server.log').read_text(),e)
-        self.client=Client(self.cp['socket'],server,self.out,self.deadline)if self.policy=='H'else NoPolicyControl()
+        self.client=Client(self.cp['socket'],server,self.out,self.deadline)if self.controlled else NoPolicyControl()
         self.thread=threading.Thread(target=self.monitor,daemon=True);self.thread.start()
     def wait_ready(self):
         # Same reviewed health classifier/deadline for C/D/H. Only PID acquisition differs.
@@ -129,7 +132,7 @@ class ComparisonSession(h.SequentialSession):
             require(r['prompt']=='<｜begin▁of▁sentence｜>'+payload['prompt'],'CDH input fixture differs')
             require(r['tokens_evaluated']==r['timings']['prompt_n']==920 and r['tokens_predicted']==r['timings']['predicted_n']==128 and r['timings']['cache_n']==0 and r['stop_type']=='limit' and not r.get('truncated'),'CDH output/token/cache contract differs')
             save(self.out/(role+'-response.json'),r);return dict(http_ms=wall,response=r)
-        result=run_request(self.client,role,operation)if self.policy=='H'else operation()
+        result=run_request(self.client,role,operation)if self.controlled else operation()
         result['request_with_policy_control_ms']=(time.monotonic_ns()-before)/1e6
         save(self.out/(role+'-workers.json'),workers(self.pid,self.effective));save(self.out/(role+'-libraries.json'),self.verify_libraries())
         require(self.monitor_error is None,'CDH host monitor failed');return result
@@ -177,7 +180,7 @@ def execute(out):
             end=time.monotonic()+3
             while not (out/'loader-exit.txt').exists()and time.monotonic()<end:time.sleep(.05)
             require((out/'loader-exit.txt').read_text().split()==['0','0'],'CDH loader/tee failed')
-            m=read(Path(s.comparison['extension'])/'manifest.json');terminal=read(out/'h-control-complete.json')['terminal']if s.policy=='H'else None
+            m=read(Path(s.comparison['extension'])/'manifest.json');terminal=read(out/'h-control-complete.json')['terminal']if s.controlled else None
             save(out/'loaded-object-identity.json',verify_loader(out,s.policy,m,terminal));result['status']='CDH_SESSION_PASS';save(out/'summary.json',result)
         except BaseException as error:primary=error
     if primary is not None or errors:
