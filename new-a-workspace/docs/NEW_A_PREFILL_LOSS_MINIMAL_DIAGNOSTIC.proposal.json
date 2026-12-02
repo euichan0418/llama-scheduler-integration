@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "status": "DESIGN_ONLY_NOT_EXECUTABLE_NOT_PREREGISTERED_CAMPAIGN",
+  "reference_policy": "H_CALL_SCOPED_PREFILL_X_ELSE_D",
+  "reference_commit": "2a67a7faceaa04d160530d412e01c3d9d070b292",
+  "N_replacement": false,
+  "new_policy_candidate": false,
+  "question": "Does runnable rescheduling wait of the verified computation caller TID increase under H versus Linux during valid Prefill calls?",
+  "target": "One registered computation caller, verified at call entry; not all TGID tasks or presumed OpenMP workers",
+  "future_observations": [
+    "Verified request epoch, PID/task lifetime/context and marker-to-entry-to-return pairing",
+    "Caller-only sched_switch and sched_wakeup state, same monotonic clock",
+    "Runnable rescheduling wait, sleep/block and scheduled wall residence as different metrics",
+    "Incomplete/censored intervals and first error, without synthetic missing events"
+  ],
+  "not_collected": [
+    "Global task/event stream",
+    "CPU execution inferred from scheduled residence",
+    "sum_exec_runtime <= observed wall accounting",
+    "New Process CPU Time or Migration collector",
+    "All-worker roles, DSQ residence or barrier critical path"
+  ],
+  "functional_proposal": {"conditions": ["C_OFF", "C_ON", "H_OFF", "H_ON"], "audit_and_clean": true, "sessions": 8},
+  "performance_proposal": {
+    "blocks": 4,
+    "visits": 16,
+    "orders": [
+      ["C_OFF", "C_ON", "H_ON", "H_OFF"],
+      ["C_ON", "H_OFF", "C_OFF", "H_ON"],
+      ["H_OFF", "H_ON", "C_ON", "C_OFF"],
+      ["H_ON", "C_OFF", "H_OFF", "C_ON"]
+    ],
+    "historical_samples": 0,
+    "automatic_retry": false
+  },
+  "common_workload": {"prompt": 920, "output": 128, "compute": 4, "batch": 8, "http": 8, "parallel": 1, "mask": "Verified host P4+E4, not hardcoded product CPU IDs", "independent_servers": true, "warmups": 2, "measured_requests": 1, "cache_n": 0},
+  "overhead": {
+    "status": "PROPOSAL_REQUIRES_NEW_CONTRACT_REVIEW_NOT_PASS",
+    "effects": ["C_ON-C_OFF", "H_ON-H_OFF", "(H_ON-C_ON)-(H_OFF-C_OFF)"],
+    "metrics": ["request_with_policy_control_ms", "http_ms", "prefill_ms", "decode_ms", "decode_tps"],
+    "legacy_joint_or_residence_registered_budgets": {"http_ms": 10, "prefill_ms": 10, "interaction_ms": 10, "block_prefill_or_interaction_ms": 20, "decode_tps_pct": 0.25, "process_cpu_time_s": 0.25},
+    "legacy_complete_gate": "n>=4 and whole paired Student t 95% CI within budget for all required metrics; missing metrics cannot pass",
+    "legacy_complete_gate_available_here": false,
+    "missing_common_process_cpu_time": "NOT_AVAILABLE; do not delete a legacy gate and claim it passed",
+    "new_proposed_time_budgets_ms": {"http": 10, "prefill": 10, "gap_interaction": 10, "individual_block_prefill_or_interaction": 20},
+    "interpretation": "HOLD for uncertain/large influence; ON observations alone do not prove OFF loss cause"
+  },
+  "existing_integrated_supervisor_limits_not_extended": {"attempts": 42, "segment_invocations": 12, "segment_seconds": 5400, "cumulative_seconds": 32400, "worker_seconds": 600, "emergency_cleanup_seconds": 390, "per_visit_reserve_seconds": 990, "session_seconds": 420, "loader_seconds": 480},
+  "resource_status": {"legacy_diagnostic_wall_cap_seconds": 10800, "new_time_binding": "NOT_FINALIZED", "current_live_preflight": "BLOCKED_DISK", "exact_new_installation_bytes": "NOT_FINALIZED_NO_BINARY", "exact_new_result_requirement_bytes": "NOT_FINALIZED", "no_model_or_server_copy": true},
+  "blocking_gates": [
+    "Current filesystem free below unchanged 512MiB host reserve",
+    "Caller-only collector and C/H common epoch protocol not implemented or connected",
+    "No sealed install manifest, fixed authority, executable protocol or actual attempt binding",
+    "No new ABI/identity/concurrency/ACK/EOF/signal/cleanup integration validation",
+    "No finalized overhead acceptance including missing CPU Time decision",
+    "Actual kernel verifier, attach, inference and ON/OFF are NOT_RUN"
+  ],
+  "single_terminal_command": null,
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}
