@@ -35,6 +35,7 @@ if (attempts >= 42) return 70;
 - `prepare.py`: 원본 전체 파일 tree, 실패 단계, 17개 complete seal, 기존 sources/자산/manifest, 남은 방문 순서를 검증하고 별도 amendment와 설치 payload를 만든다.
 - `admin.py`: env-i / Python-I / held bytes bootstrap으로 실행하는 Git-free 관리자 검증이다. 원본 root quota를 초기화·삭제·증가시키지 않는다. 과거 active lease를 배타적으로 확보하고 quota 42, 실패 token 부재를 검사한 뒤 별도 `cgr-<uuid>`를 설치한다. 영수증·H/CDH/CPS 자산·kernel/boot/BTF·visudo hash·ELF·정확한 고정 규칙을 독립 검증한다. 부분 설치를 덮어쓰지 않는다.
 - `run.py`: 실제 CPS Product와 기존 ComparisonSupervisor/Loader/client를 사용한다. 고정 grant의 상태와 다음 정책을 요청 전에 검사하고 정상 준비 신호 후 요청을 시작한다. STOP도 같은 새 broker를 사용한다. 실패 시 최초 이유·실제 자식 코드·부분 Cleanup을 함께 보존하며 다음 방문은 중단한다.
+- `controller.py`: 공식 CPS 진입점에 연결한 세션 adapter다. Linux 정상 Cleanup의 STOP도 실제 token을 소유한 새 grant broker로 전달한다. 봉인 comparison.json과 정책 자산 extension은 그대로이며 Cleanup 동안의 소유 broker 선택만 바꾼다. H 요청·ARM/DISARM 경로는 기존 구현이다.
 - `tests.py`, `regressions.py`: 실제 C 실패 분기와 supervisor/tee 재현, parent 보존/재개 루프, 기존 실제 사용자 공간 연결 회귀다.
 
 새 grant는 **남은 7개 정책 순서 `H,C,C,H,C,H,C`만 7회** 허용한다. 누락/변조 quota를 0으로 복원하지 않는다. 잘못된 정책·quota·동시 실행은 fail-closed이며 기존 설치의 active lease도 공유한다. root 소유 broker/고정 객체만 제한적으로 `sudo -k -n` 실행한다. 범용 shell/Python/임의 객체 NOPASSWD는 추가하지 않는다. 최초 설치에서만 사용자의 전경 sudo가 비밀번호를 받는다.
@@ -63,13 +64,13 @@ if (attempts >= 42) return 70;
 - 새 실제 C 분기를 같은 파일/lock 경로로 실행하면 `QUOTA_EXHAUSTED_BEFORE_GUARD_OR_FORK`와 70을 기록한다. 파일 소유권만 root 대역이며 파일·quota parser·flock·순서·C 분기·pipe·tee·supervisor는 실제 코드다. 빈/비정상 quota와 잘못된 정책도 거부하고 카운터를 바꾸지 않는다.
 - supervisor 연결에서 controller 미시작, loader70/tee0, primary WAIT_READY, 최초 native reason, PARTIAL cleanup, 모든 직접 자식 reap을 확인했다. 실제 취소 신호 상태에서 고정 새 STOP 경로와 실제 sleep/tee 자식 종료도 확인했다.
 - 재개 루프에서 17개 skip, 정확히 7개 신규 호출, 정상 완료 재진입 시 재측정0, 실패 후 다음 방문 및 자동 재개0, 실제 분석 저장/CLI schema를 확인했다. LLM/새 방문 결과는 명시적 대역이며 성능 표본이 아니다.
-- 새 회귀 13개 PASS. 기존 공식 회귀 22개 PASS: 실제 Loader C·observer state/IPC·공식 제품·서버 대역·HTTP 503→200·H ACK·EOF/누락 ACK/취소/마감·Cleanup을 포함한다. 이미 실제 설치된 native fixture 때문에 초기 설치 실패 테스트의 전제만 테스트 프로세스에서 “아직 미설치”로 분리했다. 제품 검증이나 설치 성공을 모의 PASS로 바꾸지 않았다. 기존 테스트 파일과 receipt도 그대로다.
+- 새 회귀 14개 PASS. 새 controller 세션으로 C/H OFF/ON의 실제 요청·H Loader/collector 사용자 공간 코드와 정상 STOP 연결도 수행했다(커널/root/LLM만 대역). 기존 공식 회귀 22개 PASS: 실제 Loader C·observer state/IPC·공식 제품·서버 대역·HTTP 503→200·H ACK·EOF/누락 ACK/취소/마감·Cleanup을 포함한다. 이미 실제 설치된 native fixture 때문에 초기 설치 실패 테스트의 전제만 테스트 프로세스에서 “아직 미설치”로 분리했다. 제품 검증이나 설치 성공을 모의 PASS로 바꾸지 않았다. 기존 테스트 파일과 receipt도 그대로다.
 - native C `-Wall -Wextra -Werror` 빌드, 실제 `--validate-argv` C/H 허용·D/임의 경로 거부, visudo 문법 PASS. 새 BPF나 collector 빌드는 필요하지 않다.
-- 공식 --check에서 root 설치를 사용자 staging으로 잘못 전달한 새 경로 오류도 소유권 검사가 차단했다. 기존 사용자 native staging을 새 amendment에 명시하고 설치 manifest와 SHA가 같은지 확인한 뒤 공식 검사를 호출하도록 수정했다. 검사나 owner 조건은 완화하지 않았다. 첫 준비 봉인과 실패 콘솔은 보존하고 `-v2` 경로에 다시 준비했다.
+- 공식 --check에서 root 설치를 사용자 staging으로 잘못 전달한 새 경로 오류도 소유권 검사가 차단했다. 기존 사용자 native staging을 새 amendment에 명시하고 설치 manifest와 SHA가 같은지 확인한 뒤 공식 검사를 호출하도록 수정했다. 검사나 owner 조건은 완화하지 않았다. 첫 준비 봉인과 실패 콘솔은 보존했다. 정상 C STOP의 소유 broker 연결도 실제 C/H OFF/ON startup/HTTP/H native·observer IPC/Cleanup으로 검증한 최종 `-v3` 경로를 사용한다.
 - 현재 비특권 snapshot: 실패 시도의 직접 관리6 PID와 owner 부재, 보이는 대상 프로세스0, 실패 token 소켓0, sched_ext disabled. 일부 root `/proc` 접근과 전역 BPF link 조회는 권한 거부다. **전역 link/FD 부재는 NOT_VERIFIED**, 과거 `cleanup=null`을 PASS로 바꾸지 않았다.
 - 새 root 설치/제한 sudo 권한/실제 verifier·probe·재개 요청은 **NOT_RUN**. 기존 root H/CPS 성공이 새 root grant 실행 성공을 보장하지 않는다.
 
-최종 payload는 114846B(4096B 단위 합126976B), 서버/모델/정책/수집기 추가 복사0이다. 실행 최소 여유620756992B(기존592MiB), 권장1073741824B. 확인 시 실제 여유3997720576B였다. 결과는 기존64MiB 한도에 원본+재개를 함께 계상하며 512MiB 예비를 유지한다. 파일시스템 메타데이터와 run 기록은 기존 여유 예산 안에서 처리한다.
+최종 payload는 114980B(4096B 단위 합126976B), 서버/모델/정책/수집기 추가 복사0이다. 실행 최소 여유620756992B(기존592MiB), 권장1073741824B. 확인 시 실제 여유3997720576B였다. 결과는 기존64MiB 한도에 원본+재개를 함께 계상하며 512MiB 예비를 유지한다. 파일시스템 메타데이터와 run 기록은 기존 여유 예산 안에서 처리한다.
 
 부분 비교로 계측 영향 PASS나 병목 원인을 선언하지 않는다. 승인된 기존 time-only 수치 기준은 그대로지만 block 3 중단·계측 불확실성의 인과 판정은 HOLD다. `STRICT_ACCEPTANCE=FAILED`, `safety_verdict=FAIL`, `OVERHEAD_REVIEW_REQUIRED`, Process CPU/Migration NOT_AVAILABLE 및 한 caller TID 한계도 유지한다.
 
@@ -78,15 +79,15 @@ if (attempts >= 42) return 70;
 기준 경로는 원 checkout의 `new-a-workspace/state/integration-v2/caller-prefill-state-20261203/`다.
 
 - 실패: `admin-install-repair-20261202T172930Z/ready/comparison-preparation-20261202T182653Z/{console/console.RovBJSfW.log,campaign/attempts/block-3-H_ON/execution}`.
-- 새 봉인: `quota-repair-ready-20261203-v2/{amendment.json,parent-tree.json,revalidated-parent.json,prior-25-revalidated.json,stage/manifest.json}`.
-- 재현: `quota-repair-tests-final-v2/{original-42-reproduction.json,finite-quota-reproduction.json,supervisor-native-70/,cancel-pipeline/,tests.json}`.
+- 새 봉인: `quota-repair-ready-20261203-v3/{amendment.json,parent-tree.json,revalidated-parent.json,prior-25-revalidated.json,stage/manifest.json}`.
+- 재현: `quota-repair-tests-final-v3/{original-42-reproduction.json,finite-quota-reproduction.json,supervisor-native-70/,cancel-pipeline/,tests.json}`.
 - 기존 회귀: `quota-repair-regressions-02.json` 및 동일 접두 폴더. 개발 중 실패한 테스트/준비물도 보존한다.
 - 현재 Cleanup snapshot: `quota-repair-cleanup-snapshot-20261203.json`.
 
 사용자 일반 터미널에서 다음 명령 하나만 실행한다. 전체 실행기를 sudo로 실행하지 않는다. 실행 전 Codex/브라우저 종료는 사용자가 선택하며 앱을 검사해 차단하거나 자동 종료하지 않는다.
 
 ```bash
-bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/caller-prefill-state-20261203/quota-repair-ready-20261203-v2/run.sh
+bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/caller-prefill-state-20261203/quota-repair-ready-20261203-v3/run.sh
 ```
 
 같은 명령에 `--check`를 붙이면 비특권 공식 사전검사만 수행한다. 전경 관리자 관문이 quota42/failed-token 부재를 확인한 경우에만 설치→기존 기능 증거 재검증→남은7방문→분석→Cleanup 순서로 진행한다. 무조건적인 실제 실행 성공을 보장하는 명령이 아니다.

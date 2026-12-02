@@ -44,6 +44,8 @@ class Product(product.Product):
         admin.receipt(self.grant,'manifest.json',self.c['continuation']['stage_sha256'])
     def loader_command(self,out):
         return ['/usr/bin/sudo','-k','-n',str(self.grant/'broker'),self.policy,self.token,str(os.getpid()),str(h.scx.proc_start(os.getpid()))]
+    def controller_command(self,out):
+        return [sys.executable,'-B','-m','caller_recovery.controller','--checkpoint',str(out/'checkpoint')]
     def authentication_command(self,out):
         return [sys.executable,'-B','-m','caller_recovery.run','auth','--configuration',self.c['configuration_path'],'--output',str(out/'continuation-authorization.json')]
     def cleanup_audit(self,out,controller_started,loader_started):

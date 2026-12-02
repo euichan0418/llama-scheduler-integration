@@ -20,6 +20,7 @@ from caller_state import assets
 from . import admin,native,prepare,run
 STAGE=None
 EVIDENCE=None
+CALLER_NATIVE_INCLUDE=None
 
 
 class NativeAdmission(unittest.TestCase):
@@ -152,6 +153,41 @@ class RootAdmission(unittest.TestCase):
         self.assertNotIn('/usr/bin/python',(STAGE/'sudoers').read_text());self.assertNotIn('/bin/sh',(STAGE/'sudoers').read_text())
 
 
+class ConnectedController(unittest.TestCase):
+    def test_actual_C_H_OFF_ON_requests_cleanup_use_owned_grant_stop(self):
+        from caller_state import tests as original
+        from cdh import tests as cdh_tests
+        from . import controller
+        from caller_state import product as caller_product
+        base_fixture=cdh_tests.ConnectionTests
+        with tempfile.TemporaryDirectory() as td:
+            build_path=Path(td);previous_build=original.BUILD
+            original.BUILD=build_path;original.compile_tests(build_path,CALLER_NATIVE_INCLUDE)
+            class GrantFixture(base_fixture):
+                def setUp(self):
+                    super().setUp();self.grant=self.out/'grant';self.grant.mkdir()
+                    save(self.grant/'manifest.json',dict(install_root=str(self.grant)))
+                    controller.Session.continuation_root=self.grant
+                def assertEqual(self,a,b,*args,**kwargs):
+                    # Adapt only the privilege-operation seam's expected broker.
+                    # HTTP, native H/CPS, token, C STOP and cleanup remain real.
+                    if isinstance(b,list) and b==['/usr/bin/sudo','-k','-n',str(self.out/'broker')]:b=['/usr/bin/sudo','-k','-n',str(self.grant/'broker')]
+                    return super().assertEqual(a,b,*args,**kwargs)
+                def tearDown(self):
+                    cp=self.out/'C/linux-guard-stop.json'
+                    if cp.exists():self.assertEqual(read(cp)['argv'][3],str(self.grant/'broker'))
+                    super().tearDown()
+            dest=EVIDENCE/'actual-controller-connections';dest.mkdir()
+            try:
+                with patch.dict(os.environ,{'CPS_TEST_EVIDENCE':str(dest)}),patch.object(cdh_tests,'ConnectionTests',GrantFixture),patch.object(caller_product,'DiagnosticSession',controller.Session):
+                    original.Connections().test_actual_C_H_OFF_ON_dispatch_http_ack_cleanup()
+                self.assertEqual(len(list(dest.glob('session-*'))),4)
+                for mode in ['OFF','ON']:
+                    row=read(dest/('session-C-'+mode)/'C/linux-guard-stop.json');self.assertTrue(row['argv'][3].endswith('/grant/broker'));self.assertEqual(row['returncode'],0)
+            finally:
+                original.BUILD=previous_build;controller.Session.continuation_root=None
+
+
 class Continuation(unittest.TestCase):
     def test_parent_revalidation_preserves_every_byte_and_retains_seventeen(self):
         prep=STAGE.parent;a=read(prep/'amendment.json');before=read(prep/'parent-tree.json')
@@ -216,8 +252,8 @@ class Continuation(unittest.TestCase):
 
 def main():
     import argparse
-    global STAGE,EVIDENCE
-    p=argparse.ArgumentParser();p.add_argument('--stage',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();STAGE=a.stage.resolve();EVIDENCE=a.output.resolve();EVIDENCE.mkdir(mode=0o700,exist_ok=False)
+    global STAGE,EVIDENCE,CALLER_NATIVE_INCLUDE
+    p=argparse.ArgumentParser();p.add_argument('--stage',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--caller-native-include',type=Path,required=True);a=p.parse_args();CALLER_NATIVE_INCLUDE=a.caller_native_include.resolve();STAGE=a.stage.resolve();EVIDENCE=a.output.resolve();EVIDENCE.mkdir(mode=0o700,exist_ok=False)
     suite=unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]);r=unittest.TextTestRunner(verbosity=2).run(suite)
     save(EVIDENCE/'tests.json',dict(status='PASS' if r.wasSuccessful() else 'FAIL',run=r.testsRun,failures=len(r.failures),errors=len(r.errors),kernel='NOT_RUN',sudo='NOT_RUN',inference='NOT_RUN'))
     return 0 if r.wasSuccessful() else 1

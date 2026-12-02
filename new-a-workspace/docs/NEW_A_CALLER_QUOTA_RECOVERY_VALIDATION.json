@@ -13,7 +13,7 @@
     "privileged_ownership": "DOUBLE"
   },
   "regressions": {
-    "recovery": 13,
+    "recovery": 14,
     "existing": 22
   },
   "preserved_measurement_sources": true,
@@ -41,5 +41,6 @@
   "strict_acceptance": "FAILED",
   "safety_verdict": "FAIL",
   "overhead_review": "REQUIRED",
-  "staging_installation_roles": "EXPLICIT_SEPARATE_PATHS_IDENTICAL_MANIFEST_SHA"
+  "staging_installation_roles": "EXPLICIT_SEPARATE_PATHS_IDENTICAL_MANIFEST_SHA",
+  "actual_product_C_H_OFF_ON_connected_grant_cleanup": "PASS_KERNEL_AND_LLM_DOUBLE"
 }
