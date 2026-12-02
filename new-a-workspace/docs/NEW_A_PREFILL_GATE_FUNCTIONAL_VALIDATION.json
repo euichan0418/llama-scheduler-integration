@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "status": "SAVED_ACTUAL_FUNCTIONAL_EVIDENCE_AUDIT_PASS",
+  "audit_date": "2026-12-02",
+  "tested_commit": "5e1c4e8ffc93b294d12bdd95a6d2e3e2b29ccf8b",
+  "branch": "feature/new-a-prefill-gate",
+  "kernel": "7.0.0-44-generic",
+  "mock": false,
+  "new_experiments_during_audit": 0,
+  "evidence_relative_to_original_checkout": "new-a-workspace/state/integration-v2/h-startup-repair-20261202/ready/attempt",
+  "raw_file_count": 49,
+  "engine": {
+    "status": "BUILD_PASS",
+    "kind": "integration-v2",
+    "build_id": "55eed56072c2eb60a9f8f256f3bd3bccd62f101cc14680a58439c513272f4b6a",
+    "source_revision": "a7ec61c1e724bdb8199abbc0d91b613d4e8048a6",
+    "backend": "openmp",
+    "markers": "all",
+    "r_route": "semantic-prefill-reference",
+    "artifacts": {
+      "libggml-base.so.0.18.0": "ac4054a6f78ab44621a9077b4902f50c138680a6dea4c80540234f18d3eb9d1d",
+      "libggml-cpu.so.0.18.0": "5fe5fa9902080b899e18d1826e835b2d642bfb5270ed493fe45422ba3fd3b517",
+      "libggml.so.0.18.0": "6abc456327fea792b0c008e450eae13a7d80df7aabebf4bf22255f4263b56c05",
+      "libllama-common.so.0.0.20": "d367dc00b8dcf62c1bcca37f7c20c09c73cb38bd8385eef7f51f7ef073dd1abd",
+      "libllama-server-impl.so": "13a475dfd4c9ea0b11a5c7d8e42787db666545578399c7ba23aec51bfa053a3a",
+      "libllama.so.0.0.20": "5fc0a050e20d683a59f5ea5791ea78d1b3251e7bf12c22a87dcb6f948c30cf3c",
+      "libmtmd.so.0.0.20": "8cd2836fb4c7dc5b17779e2b187f5617b43b1e30df442fcfdbd4ef7369447d3b",
+      "llama-server": "b3273d5d66a827f5d9ba4ae3567979e01da05f1e6bdb50137497c0260ef59293"
+    },
+    "compile_commands_sha256": "b0c1121b237036065ffd860cae91781cd64cde9f18aad5a4f582263986bf4565"
+  },
+  "artifact_sha256": {
+    "engine/bin/libggml-base.so.0.18.0": "ac4054a6f78ab44621a9077b4902f50c138680a6dea4c80540234f18d3eb9d1d",
+    "engine/bin/libggml-cpu.so.0.18.0": "5fe5fa9902080b899e18d1826e835b2d642bfb5270ed493fe45422ba3fd3b517",
+    "engine/bin/libggml.so.0.18.0": "6abc456327fea792b0c008e450eae13a7d80df7aabebf4bf22255f4263b56c05",
+    "engine/bin/libllama-common.so.0.0.20": "d367dc00b8dcf62c1bcca37f7c20c09c73cb38bd8385eef7f51f7ef073dd1abd",
+    "engine/bin/libllama-server-impl.so": "13a475dfd4c9ea0b11a5c7d8e42787db666545578399c7ba23aec51bfa053a3a",
+    "engine/bin/libllama.so.0.0.20": "5fc0a050e20d683a59f5ea5791ea78d1b3251e7bf12c22a87dcb6f948c30cf3c",
+    "engine/bin/libmtmd.so.0.0.20": "8cd2836fb4c7dc5b17779e2b187f5617b43b1e30df442fcfdbd4ef7369447d3b",
+    "engine/bin/llama-server": "b3273d5d66a827f5d9ba4ae3567979e01da05f1e6bdb50137497c0260ef59293",
+    "h.bpf.o": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+    "loader": "ae84f3870db182f05b27d40c3e452c3b81358c8e802adbdf4c190722a202434a",
+    "llama_scx_child": "42120d6d13092ff62dc8f248b8f6a3f3900517b7dbc506914883dde9d92d624c"
+  },
+  "model_sha256": "f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840",
+  "initial_manifest_sha256": "5ca5cf87217a55d1adb0faf6b7f2fc2199f822a3d4bd5db9aff0e5fabb1ca605",
+  "effective_manifest_sha256": "37450208dea2dacdd130cb67e019a8d84817aef78514131f00feac356feb8fc1",
+  "receipt_update": "CONTROLLER_ONLY_NATIVE_BYTES_UNCHANGED",
+  "source_seal_at_tested_commit": "PASS",
+  "settings": {
+    "profile": "unified-conservative",
+    "resources": "intel-hybrid-auto",
+    "policy": "phase-fixed",
+    "pool": "roles",
+    "transport": "scalar",
+    "cpus": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      9,
+      10,
+      11
+    ],
+    "threads": 4,
+    "batch_threads": 8,
+    "threads_http": 8,
+    "parallel": 1,
+    "backend": "openmp",
+    "mixed_prefill": "off"
+  },
+  "host_settings": {
+    "ac": [
+      "1"
+    ],
+    "no_turbo": "1",
+    "cpufreq": {
+      "0": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1700000",
+        "energy_performance_preference": "performance"
+      },
+      "2": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1700000",
+        "energy_performance_preference": "performance"
+      },
+      "4": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1700000",
+        "energy_performance_preference": "performance"
+      },
+      "6": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1700000",
+        "energy_performance_preference": "performance"
+      },
+      "8": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1200000",
+        "energy_performance_preference": "performance"
+      },
+      "9": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1200000",
+        "energy_performance_preference": "performance"
+      },
+      "10": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1200000",
+        "energy_performance_preference": "performance"
+      },
+      "11": {
+        "scaling_governor": "powersave",
+        "scaling_min_freq": "400000",
+        "scaling_max_freq": "1200000",
+        "energy_performance_preference": "performance"
+      }
+    },
+    "power_profile": "performance"
+  },
+  "host_samples": 48,
+  "max_recorded_temperature_c": 65.0,
+  "host_guard": "PASS_SAMPLED_NO_SETTING_OR_THROTTLE_CHANGE",
+  "startup": {
+    "loading_503": 34,
+    "ready_200": 1,
+    "ready_before_first_arm": true
+  },
+  "acks": [
+    {
+      "action": "ARM",
+      "generation": 1,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "DISARM",
+      "generation": 1,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "ARM",
+      "generation": 2,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "DISARM",
+      "generation": 2,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "ARM",
+      "generation": 3,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "DISARM",
+      "generation": 3,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    },
+    {
+      "action": "STOP",
+      "generation": 3,
+      "status": 0,
+      "gate": 0,
+      "call_depth": 0
+    }
+  ],
+  "terminal": {
+    "abi": 1,
+    "first_error": 0,
+    "last_error": 0,
+    "error_count": 0,
+    "generation": 3,
+    "arms": 3,
+    "disarms": 3,
+    "stops": 1,
+    "prefill_enters": 6,
+    "prefill_returns": 6,
+    "decode_enters": 381,
+    "decode_returns": 381,
+    "request_prefill_enters": 2,
+    "request_prefill_returns": 2,
+    "request_decode_enters": 127,
+    "request_decode_returns": 127,
+    "inactive_enters": 1,
+    "inactive_returns": 1,
+    "gate": 0,
+    "armed": 0,
+    "stopped": 1,
+    "call_depth": 0,
+    "fault_event": 0
+  },
+  "activation": {
+    "prefill_x_attempts": 63692,
+    "prefill_x_successes": 28801,
+    "decode_and_inactive_counters": "ZERO_BUT_NO_INCREMENT_SITES_NOT_INDEPENDENT_NEGATIVE_EVIDENCE",
+    "cpu_columns": "CALLBACK_CPU_NOT_DESTINATION_OR_RESIDENCY"
+  },
+  "worker_snapshots": {
+    "workers-start.json": 19,
+    "warmup-1-workers.json": 15,
+    "warmup-2-workers.json": 15,
+    "measured-workers.json": 15
+  },
+  "worker_policy": "SCHED_EXT_7",
+  "metrics": [
+    {
+      "role": "warmup-1",
+      "http_ms": 17926.343033,
+      "request_with_policy_control_ms": 17928.671063,
+      "prefill_ms": 11566.741,
+      "prefill_tokens_per_second": 79.53839374461657,
+      "decode_ms": 6353.325,
+      "decode_tokens_per_second": 20.146930937737327,
+      "prompt_tokens": 920,
+      "generated_tokens": 128,
+      "input_cache_tokens": 0,
+      "generated_tokens_per_http_second": 7.140329723935836
+    },
+    {
+      "role": "warmup-2",
+      "http_ms": 17666.617071,
+      "request_with_policy_control_ms": 17668.48468,
+      "prefill_ms": 11498.342,
+      "prefill_tokens_per_second": 80.01153557617262,
+      "decode_ms": 6162.459,
+      "decode_tokens_per_second": 20.770929267034475,
+      "prompt_tokens": 920,
+      "generated_tokens": 128,
+      "input_cache_tokens": 0,
+      "generated_tokens_per_http_second": 7.2453033586217135
+    },
+    {
+      "role": "measured",
+      "http_ms": 17555.058659,
+      "request_with_policy_control_ms": 17556.759805,
+      "prefill_ms": 11461.657,
+      "prefill_tokens_per_second": 80.26762622542273,
+      "decode_ms": 6087.468,
+      "decode_tokens_per_second": 21.02680457622118,
+      "prompt_tokens": 920,
+      "generated_tokens": 128,
+      "input_cache_tokens": 0,
+      "generated_tokens_per_http_second": 7.291345616460125
+    }
+  ],
+  "correctness": {
+    "completed_requests": 3,
+    "deterministic_content_sha256": "bd0d3815332e9aed95755e9016c64ccd461167ed7358bdf9098356c3a28c1067",
+    "token_ids": "NOT_AVAILABLE",
+    "external_golden_reference": "NOT_VERIFIED",
+    "tokens_cached_end_of_slot": 1047,
+    "input_cache_n_all_requests": 0
+  },
+  "sudo": {
+    "initial_authentication": "PASS",
+    "controller_receipt_update": "PASS",
+    "expiration_reauthentication": "NOT_RUN"
+  },
+  "cleanup": {
+    "owned_processes": "ABSENT_AT_READ_ONLY_AUDIT",
+    "control_socket": "ABSENT",
+    "direct_exit_codes": {
+      "authentication": 0,
+      "controller-receipt-update": 0,
+      "prepare": 0,
+      "preflight-before-auth": 0,
+      "preflight-after-auth": 0,
+      "loader": 0,
+      "tee": 0,
+      "controller": 0
+    },
+    "product": "PASS",
+    "sched_ext": "disabled",
+    "call_links_attached": 2,
+    "call_links_closed": 2,
+    "link_errors": 0,
+    "global_bpf_link_inventory": "NOT_VERIFIED",
+    "global_fd_inventory": "NOT_VERIFIED",
+    "server_launcher_numeric_wait_status": "NOT_AVAILABLE"
+  },
+  "full_guard": {
+    "samples": 65,
+    "failures": 0,
+    "kernel_opened": true,
+    "kernel_records": 2,
+    "poll_seconds": 1,
+    "status": "PASS"
+  },
+  "not_available": [
+    "REQUEST_PROCESS_CPU_TIME",
+    "REQUEST_MIGRATIONS",
+    "PER_PHASE_P_E_RESIDENCY",
+    "GENERATED_TOKEN_IDS"
+  ],
+  "not_run": [
+    "ACTUAL_SUDO_EXPIRY_REAUTHENTICATION",
+    "ACTUAL_ERROR_SIGNAL_TIMEOUT_CLEANUP",
+    "OTHER_KERNELS_TOPOLOGIES",
+    "CONCURRENT_GPU_MIXED_UNCONTROLLED_CLIENTS",
+    "PERFORMANCE_COMPARISON"
+  ],
+  "historical_strict_acceptance": "FAILED",
+  "historical_safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED",
+  "integrated_safety_acceptance": "NOT_EVALUATED",
+  "performance_claim": "NOT_EVALUATED"
+}

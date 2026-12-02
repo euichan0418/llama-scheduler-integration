@@ -1,6 +1,6 @@
 # NEW_A H: 호출 구간으로 제한한 Prefill 정책 통합
 
-이 기능은 **명시적으로 선택하는 검증 대기 기능**이다. 기본 Linux/observe/Neutral/Prefill-Pcore 경로와 AMD/Intel 자원 선택은 유지한다. 새 통합 구현의 실제 관리자 설치, verifier, attach, 추론 및 성능 검증은 **NOT_RUN**이다. Draft PR에서 코드·비특권 증거를 먼저 검토한다.
+이 기능은 **명시적으로 선택하는 제한된 단일 요청 기능**이다. 기본 Linux/observe/Neutral/Prefill-Pcore 경로와 AMD/Intel 자원 선택은 유지한다. 2026-12-02 실제 커밋 `5e1c4e8ffc93b294d12bdd95a6d2e3e2b29ccf8b`에서 관리자 controller receipt 갱신·BPF load/attach·워밍업 2회/측정 1회·정상 STOP을 통과했다. [실제 기능 검증 감사](NEW_A_PREFILL_GATE_FUNCTIONAL_VALIDATION.ko.md)에 자산 식별과 남은 검증을 기록했다. 성능 우위와 일반 안전성 승인은 입증되지 않았으며 Draft PR을 유지한다.
 
 ## 출처와 선정 근거
 
@@ -60,7 +60,7 @@ gate는 **CPU 선택 시점**의 등록 TGID 범위다. 배치 전용 OS TID를 
 
 새 경로는 검토한 통합 소스의 **CPU OpenMP / parallel 1 / 순차 단일 요청 / phase-fixed / roles / scalar / mixed off**만 받는다. 단일 서버 안에서 워밍업 2회와 측정 역할 1회를 제어한다. 서버를 임의 클라이언트에게 열어 H 적용을 주장하는 serve 모드는 제공하지 않는다. loopback과 세션별 API key를 쓰고 key는 증거·Git에 기록하지 않는다.
 
-기존 state-only 서버에는 scalar marker가 없어 명시적으로 거부한다. 새 all-markers 빌드는 기존 Frozen·GGUF·GGML 소스를 수정하지 않는다. 통합 서버의 marker -> 계산 호출, `llama_decode()` -> `llama_decode_with_options`, CPU graph의 동기 실행과 OpenMP 합류를 읽어 확인했다. scalar에서는 trace run_id=0이며 trace scope가 비활성이다. 전체 서버 source tree, 빌드 manifest, 실제 symbol을 검사하고 검토되지 않은 서버는 차단한다. 임의 revision·GPU 비동기 실행·MIXED·동시 요청 지원은 주장하지 않는다. 통합 서버에서의 실제 probe/호출 증거는 여전히 NOT_RUN이다.
+기존 state-only 서버에는 scalar marker가 없어 명시적으로 거부한다. 새 all-markers 빌드는 기존 Frozen·GGUF·GGML 소스를 수정하지 않는다. 통합 서버의 marker -> 계산 호출, `llama_decode()` -> `llama_decode_with_options`, CPU graph의 동기 실행과 OpenMP 합류를 읽어 확인했다. scalar에서는 trace run_id=0이며 trace scope가 비활성이다. 전체 서버 source tree, 빌드 manifest, 실제 symbol을 검사하고 검토되지 않은 서버는 차단한다. 임의 revision·GPU 비동기 실행·MIXED·동시 요청 지원은 주장하지 않는다. 위 실행 커밋·호스트에서 실제 probe/호출 대응을 확인했다. 다른 서버·커널·실행 모드로 이 검증을 확대하지 않는다.
 
 기존 통합 R/E 등 userspace 코드는 유지하며 기존 실행기의 semantic compute profile, Q4/Q6 설정과 roles 경로를 사용한다. H는 state-v2 수신 대신 원 연구의 scalar+호출 경계 계약을 쓰는 별도 명시 모드다. 원 장기 비교와 통합 서버는 동일 바이너리가 아니다. 원 비교의 성능을 새 통합본 성능으로 전용하지 않는다.
 
@@ -72,14 +72,11 @@ HTTP threads는 기존 8을 유지하고 parallel만 명시적으로 1로 제한
 
 ## 비특권 빌드와 검사
 
-전제 도구는 기존 CPU 빌드 도구, clang/LLVM, bpftool, libbpf/libelf/zlib 개발 헤더와 현재 커널 BTF다. 이 작업에서는 관리자 설치를 실행하지 않았다. 팀원 환경에 도구가 없다면 관리자에게 기존 저장소 설치 절차로 준비를 요청한다. 새 커널·bootloader·systemd 설정은 필요하지 않다.
+전제 도구는 기존 CPU 빌드 도구, clang/LLVM, bpftool, libbpf/libelf/zlib 개발 헤더와 현재 커널 BTF다. 초기 비특권 구현 단계에서는 관리자 설치를 실행하지 않았다. 이후 사용자의 실제 실행에서 설치 자산과 controller receipt 갱신을 확인한 결과는 별도 실제 검증 보고서에 있다. 팀원 환경에 도구가 없다면 관리자에게 기존 저장소 설치 절차로 준비를 요청한다. 새 커널·bootloader·systemd 설정은 필요하지 않다.
 
-저장소 루트에서:
+아래 단일 터미널 안내의 별도 clone으로 브랜치를 받은 뒤 저장소 루트에서:
 
 ```bash
-git fetch personal feature/new-a-prefill-gate
-git switch --track personal/feature/new-a-prefill-gate
-
 bash new-a-workspace/scripts/integration_v2.sh test
 bash new-a-workspace/scripts/integration_v2.sh h-test
 engine="$PWD/new-a-workspace/state/integration-v2/h-engine"
@@ -90,7 +87,7 @@ bash new-a-workspace/scripts/integration_v2.sh h-check --bundle "$bundle" \
   --output "$PWD/new-a-workspace/state/integration-v2/h-static-check.json"
 ```
 
-새 clone에 `personal` remote가 없다면 먼저 `git remote add personal https://github.com/euichan0418/llama-scheduler-integration.git`을 사용한다. 기존 사용자 변경이 있는 checkout에서는 임의 switch/복원을 하지 말고 별도 worktree를 사용한다. 출력 경로가 이미 있으면 새 이름을 선택한다. 기존 실패·완료 디렉터리를 삭제하거나 덮어쓰지 않는다.
+기존 사용자 변경이 있는 checkout에서는 임의 switch/복원을 하지 말고 별도 clone 또는 worktree를 사용한다. 출력 경로가 이미 있으면 새 이름을 선택한다. 기존 실패·완료 디렉터리를 삭제하거나 덮어쓰지 않는다.
 
 `h-build`는 컴파일만 한다. `h-check`는 D의 공통 8개 콜백의 명령/재배치 동일성, PARTIAL flags=8, 12개 프로그램과 mmap 가능한 400-byte H state를 libbpf **open-only**로 확인한다. verifier/load/attach 성공을 뜻하지 않는다. 소스·engine·kernel/BTF가 달라지면 재빌드한다.
 
@@ -98,13 +95,13 @@ bash new-a-workspace/scripts/integration_v2.sh h-check --bundle "$bundle" \
 
 ## 단일 터미널과 startup 수정
 
-43fa7e4 실제 등록 뒤 health503을 치명적 오류로 처리해 정상 STOP 전에 종료된 문제와 수정 전후의 실제 사용자 공간 연결 재현은 [startup 수정 보고서](NEW_A_PREFILL_GATE_STARTUP_REPAIR.ko.md)에 기록했다. 기존 BPF/Loader 알고리즘은 유지한다. 새 공식 `h-once --configuration ... --output 새경로`는 필요한 controller receipt 갱신부터 owner 생존·foreground auth·실제 Loader ready·h-run·STOP/cleanup까지 관리한다. 등록 TGID가 준비됐다는 사실과 HTTP200으로 서버가 실제 사용 가능하다는 사실을 구분한다. 실제 신규 커널/추론 검증은 여전히 NOT_RUN이다.
+43fa7e4 실제 등록 뒤 health503을 치명적 오류로 처리해 정상 STOP 전에 종료된 문제와 수정 전후의 실제 사용자 공간 연결 재현은 [startup 수정 보고서](NEW_A_PREFILL_GATE_STARTUP_REPAIR.ko.md)에 기록했다. 기존 BPF/Loader 알고리즘은 유지한다. 새 공식 `h-once --configuration ... --output 새경로`는 필요한 controller receipt 갱신부터 owner 생존·foreground auth·실제 Loader ready·h-run·STOP/cleanup까지 관리한다. 등록 TGID가 준비됐다는 사실과 HTTP200으로 서버가 실제 사용 가능하다는 사실을 구분한다. 이후 실제 실행은 `H_ONE_TERMINAL_FUNCTIONAL_PASS`로 끝났으며 3개 요청의 ACK/호출/출력과 정상 Cleanup을 감사했다. 이전 실패 증거와 그 판정은 보존한다.
 
 아래 A/B는 수동 진단 경로로 보존한다. 다른 터미널의 변수와 owner PID를 공유한다고 가정하지 않는다. 단일 터미널 경로와 동시에 실행하지 않는다.
 
-## 관리자 설치와 최소 실제 기능 검증: 이번 작업에서는 모두 NOT_RUN
+## 관리자 설치와 최소 실제 기능 검증: 사용자 수동 실행 절차
 
-다음 명령은 검토 후 관리자가 **직접** 실행할 명령이다. 이번 통합 작업에서 실행하지 않았다. 설치는 `/usr/local/libexec/llama-scheduler/h-<bundle-id>`에 읽기 전용 자산을 만들며, 기존 설치를 덮어쓰지 않는다. 기본 시스템 라이브러리는 배포판의 root 관리 파일을 사용한다. 설치 실패 시 불완전 디렉터리는 증거로 남고 완성 manifest 없이는 실행하지 않는다. sudoers·비밀번호 저장·백그라운드 인증 갱신·자동 서비스는 없다.
+다음 명령은 새 환경에서 검토 후 관리자가 **직접** 실행할 명령이다. 기존 PC에서의 실제 검증 결과가 팀원 환경의 설치·커널 성공을 보장하지 않는다. 설치는 `/usr/local/libexec/llama-scheduler/h-<bundle-id>`에 읽기 전용 자산을 만들며, 기존 설치를 덮어쓰지 않는다. 기본 시스템 라이브러리는 배포판의 root 관리 파일을 사용한다. 설치 실패 시 불완전 디렉터리는 증거로 남고 완성 manifest 없이는 실행하지 않는다. sudoers·비밀번호 저장·백그라운드 인증 갱신·자동 서비스는 없다.
 
 ```bash
 sudo /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -B \
@@ -141,7 +138,7 @@ bash new-a-workspace/run.sh --h-prefill-gate --checkpoint "$checkpoint"
 
 서버 시작 전의 검증 실패처럼 일반 사용자 경로가 대기 중 root Loader를 정리할 수 없는 경우에는 Terminal A의 전경 Loader를 `Ctrl+C`로 종료하고 `cat /sys/kernel/sched_ext/state`가 `disabled`인지 확인한다. 남은 root 자산/link를 확인할 수 없으면 재실행하지 않고 관리자 감사를 요청한다. 이 경우도 cleanup PASS로 바꾸지 않는다.
 
-`H_CONTROLLED_SINGLE_REQUEST_PASS`는 좁은 기능 검증 결과다. 과거 안전성 FAIL을 PASS로 바꾸거나 성능 우위를 선언하지 않는다. Global BPF link inventory와 verifier/attach 실제 증거는 운영자 검증에서 별도로 확인해야 한다.
+`H_CONTROLLED_SINGLE_REQUEST_PASS`는 좁은 기능 검증 결과다. 과거 안전성 FAIL을 PASS로 바꾸거나 성능 우위를 선언하지 않는다. 이번 실제 실행의 verifier/load/attach·정상 종료 증거는 별도 감사 보고서에 있다. Global BPF link/FD inventory는 여전히 NOT_VERIFIED다.
 
 ## 기존 정책으로 복귀·비교
 
@@ -155,4 +152,69 @@ D의 직접 PID 읽기는 H 부모에 들어 있으며 비활성/Decode 선택�
 
 검사 대상은 연속 Prefill, Decode 이후 비활성, 세대 초기화, UNKNOWN/MIXED·누락·중복·중첩, PID/TID/context 불일치, 취소/오류 반환, ACK 누락·EOF, 제어 단절, 실제 프로세스 종료, 첫 오류/정리 오류 보존, root asset hash·owner·symlink, source/BTF 불일치와 기존 AMD/Intel 회귀다. 결과와 빌드 기록은 [H 통합 검증 기록](NEW_A_PREFILL_GATE_VALIDATION.ko.md)에 정리한다.
 
-다음은 별도 승인이 필요한 실제 검증이며 이번 작업에서 하지 않았다: 관리자 설치, 커널 verifier, 세 uprobe/link의 실제 대상·호출 짝, worker SCHED_EXT/affinity, 통합 서버의 세 요청 기능 시험과 출력, 실제 실패/신호 cleanup 및 link inventory. 성능 비교도 NOT_RUN이다. 원 연구의 Prefill 이득과 작은 전체 시간 차이는 후속 검증의 동기이며 새 통합 구현의 결과가 아니다.
+저장 증거 감사에서 이번 호스트의 관리자 receipt 갱신·실제 load/attach·worker SCHED_EXT/affinity·세 요청과 정상 STOP을 확인했다. 실제 인증 만료 후 재인증, 오류/신호/timeout cleanup, 다른 커널·토폴로지·서버, 전역 link/FD inventory는 남는다. 성능 비교는 NOT_RUN이며 원 연구의 작은 전체 시간 차이를 통합 구현의 성능 우위로 전용하지 않는다.
+
+## 팀원용 단일 터미널 configuration
+
+새 checkout은 다음처럼 받는다. 기존 사용자 작업 트리에서는 임의 switch하지 않는다.
+
+```bash
+git clone --branch feature/new-a-prefill-gate --single-branch \
+  https://github.com/euichan0418/llama-scheduler-integration.git llama-scheduler-h
+cd llama-scheduler-h
+```
+
+위 비특권 빌드·h-check와 **관리자의 수동 h-install**을 먼저 완료한다. `h-once`는 첫 native 설치를 대신하지 않으며 설치가 없으면 거부한다. 저장소·커널/BTF·도구에 맞는 자산을 생성하고, 검증된 Frozen GGUF는 별도로 준비한다. 아래는 위 빌드 절차의 `$engine`/`$bundle`을 같은 터미널에서 설정했다는 전제의 **비특권 configuration 작성**이다. 새 터미널이면 각 경로 변수를 다시 지정한다.
+
+```bash
+engine="$PWD/new-a-workspace/state/integration-v2/h-engine"
+bundle="$PWD/new-a-workspace/state/integration-v2/h-bundle"
+model="$HOME/projects/model.gguf"  # 실제 Frozen 모델 경로를 지정
+config="$PWD/new-a-workspace/state/integration-v2/h-once-config.json"
+python3 - "$engine" "$bundle" "$model" "$config" <<'PY'
+import json, os, pathlib, subprocess, sys
+repo = pathlib.Path.cwd()
+sys.path.insert(0, str(repo/'new-a-workspace/tools/integration_v2'))
+import runtime
+from hybrid import build, session
+from hybrid.one_terminal import Product
+engine, bundle, model, output = map(lambda s: pathlib.Path(s).resolve(), sys.argv[1:])
+assert os.getuid() != 0, 'Use a normal-user terminal'
+session.safe_boundary()
+manifest = build.verify_bundle(bundle)
+installation = pathlib.Path(manifest['install_root'])
+build.verify_bundle(installation)
+assert build.sha(installation/'h-manifest.json') == build.sha(bundle/'h-manifest.json')
+build.server_contract(engine)
+from intel_experiment import MODEL_SHA
+assert build.sha(model) == MODEL_SHA
+product = Product.__new__(Product)
+product.runtime, product.manifest = runtime, manifest
+effective = product.resource_configuration()
+session.validate_mode(dict(effective, parallel=1))
+value = dict(worktree=str(repo),
+    head=subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip(),
+    branch=subprocess.check_output(['git','branch','--show-current'], text=True).strip(),
+    engine=str(engine), bundle=str(bundle), installation=str(installation),
+    manifest_sha256=build.sha(bundle/'h-manifest.json'), model=str(model),
+    settings=session.host(effective['cpus'])['settings'], previous=None)
+with output.open('x') as f:
+    json.dump(value, f, indent=2)
+    f.write('\n')
+print('CONFIG_READY', output)
+PY
+```
+
+configuration은 HEAD·branch·root/bundle receipt·model·전원 설정을 고정한다. 작성 뒤 checkout이나 전원 설정을 바꾸면 재사용하지 않는다. 경로가 이미 있으면 덮어쓰지 않고 새 이름을 정한다. `h-once`의 이번 승인 범위는 4/8·HTTP8·parallel1·P4+E4이며 다른 topology는 이 단일 검증 명령의 승인을 그대로 적용할 수 없다.
+
+사용자가 해당 명령의 실제 관리자 실행·kernel checkpoint를 승인한 뒤 **일반 터미널에서 한 번** 실행한다. 전체 실행기를 sudo로 실행하지 않는다. 설정 경로는 방금 생성한 경로로 바꾸고 새 attempt 이름을 사용한다. 아래 3줄은 같은 터미널의 변수 의존 없이 실행할 수 있다.
+
+```bash
+bash new-a-workspace/scripts/integration_v2.sh h-once \
+  --configuration "$PWD/new-a-workspace/state/integration-v2/h-once-config.json" \
+  --output "$PWD/new-a-workspace/state/integration-v2/h-functional-team-01"
+```
+
+이 명령은 전경 sudo 인증, 필요한 좁은 controller receipt 갱신, 공식 prepare/두 preflight, Loader의 실제 ready, 공식 h-run의 warmup2/measured1, STOP/정리를 관리한다. native/서버/BTF 변경은 receipt-only 갱신으로 우회하지 않는다. 전원 설정을 변경하지 않으며 password·sudoers·백그라운드 인증 갱신을 저장·추가하지 않는다.
+
+정상 완료 표시는 `H_ONE_TERMINAL_FUNCTIONAL_PASS`다. 새 output의 `supervisor-result.json`, `controller.log`, `checkpoint/{summary.json,h-control-complete.json,cleanup.json,loader.log,loader-exit.txt}`를 확인한다. 실패 시 자동 재시도하지 않고 동일 output을 보존한다. 최초 오류·제품 오류·후속 Cleanup 오류를 함께 확인하고 다음 실행은 별도 검토/승인한다. 기존 성공한 ready/run.sh와 attempt는 이미 소비됐으며 새 checkout의 검증으로 재사용하지 않는다.

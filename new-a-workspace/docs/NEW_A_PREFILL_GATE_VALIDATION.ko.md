@@ -1,5 +1,7 @@
 # NEW_A H 통합 검증 기록 (2026-12-02)
 
+> 이 문서는 실제 재검증 이전 단계의 기록이다. 아래 당시 NOT_RUN/실패 판정을 보존한다. 이후 커밋 `5e1c4e8`의 실제 정상 경로 성공은 [실제 기능 검증 감사](NEW_A_PREFILL_GATE_FUNCTIONAL_VALIDATION.ko.md)에 별도로 기록했다.
+
 이 기록은 비특권 빌드·정적·모의 검증 결과다. 실제 관리자 설치·BPF verifier/load/attach·추론·성능 검증은 NOT_RUN이다. [팀원 사용 절차](NEW_A_PREFILL_GATE.ko.md)와 [기계 판독 기록](NEW_A_PREFILL_GATE_VALIDATION.json)을 함께 본다.
 
 ## 저장소와 빌드

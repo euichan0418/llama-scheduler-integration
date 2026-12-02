@@ -730,3 +730,15 @@ strict False/action defaults, add a real resolver/topology regression, and keep
 the failed check evidence. Final complete H suite116 plus48000 selector cases
 PASS; no real privilege/kernel/inference action. Recheck the final clean commit
 before publishing the single operator command.
+
+## 2026-12-02 — H 실제 단일 터미널 성공 증거 감사
+
+- 사용자 실행 커밋 `5e1c4e8ffc93b294d12bdd95a6d2e3e2b29ccf8b`, kernel 7.0.0-44의 `H_ONE_TERMINAL_FUNCTIONAL_PASS` 저장 증거 49개 파일을 읽기 전용으로 감사했다. 이 문서 갱신에서 sudo/install/load/추론은 0회이며 정책·제품 코드는 바꾸지 않았다.
+- 초기/root backup receipt → 실제 controller-only 갱신 receipt → checkpoint source seal을 Git 실행 커밋과 대조했다. 기존 서버/H BPF/Loader/child·DSO의 11개 native 자산과 Frozen GGUF 해시는 그대로다.
+- 실제 loading503 34회 후 ready200을 확인하고 세대1–3의 warmup2/measured1을 완료했다. ARM/DISARM/STOP=3/3/1, Prefill6/6, Decode381/381, 오류0, gate/armed/call_depth0, stopped1. 920/128·cache_n0·deterministic text·worker SCHED_EXT/동일 P4+E4 mask를 확인했다.
+- 측정 HTTP17555.058659ms, 제어 포함17556.759805ms, Prefill11461.657ms/80.2676tok/s, Decode6087.468ms/21.0268tok/s. n=1이며 warmup과 합산하거나 성능 우위로 해석하지 않는다. 요청별 Process CPU/Migration과 token IDs는 NOT_AVAILABLE다.
+- 저장된 Cleanup PASS, 모든 직접 관리 stage 종료0, call links2/2/error0, 소유 프로세스/socket 부재, 최종/감사 시 disabled를 확인했다. 비특권 `bpftool link show`는 Operation not permitted이므로 global link/FD inventory는 NOT_VERIFIED다. 실제 sudo 만료 재인증·오류/신호 정리는 NOT_RUN이다.
+- 재계산: 원 checkout의 `python3 new-a-workspace/state/integration-v2/h-functional-success-audit-20261202/audit.py`. 공식 read-only verify_bundle/server_contract/validate_terminal/verify_loader와 ACK/fixture/raw/hash 비교를 수행했다. 이전 실패 seal과 원 사용자13개 파일 해시는 동일하다. 대용량 raw와 개인 설치 자료는 공유하지 않는다.
+- 문서 게시 검사: 필수 root CI Python tests 7+10+5=22 PASS, shell/Python syntax·문서의 bash/embedded Python 구문·Markdown 링크·JSON 수치/개인 경로 배제·diff 공백 PASS. 코드 변경이 없어 기존 빌드를 해시와 공식 read-only 계약으로 재검증했으며 재컴파일하지 않았다.
+- 공개 증거·한계: `new-a-workspace/docs/NEW_A_PREFILL_GATE_FUNCTIONAL_VALIDATION.{ko.md,json}`. 기본 사용 문서에 실제 검증 결과 및 팀원 configuration/단일 터미널 명령을 추가했다. 이전 비특권/실패 단계 문서와 과거 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED는 보존했다.
+- 다음 단계: Draft PR에서 범위 검토. 다른 커널/호스트, 실제 오류 정리·만료 인증 및 대조 성능 검증은 별도 승인 후 진행한다. 이번 요청에 새 실험은 포함하지 않는다.
