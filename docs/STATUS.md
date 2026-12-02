@@ -757,3 +757,14 @@ before publishing the single operator command.
 - 상세 사용·권한·경계·예산·제한은 new-a-workspace/docs/NEW_A_CDH_CAMPAIGN.ko.md. 현재 PC의 별도 준비 자료는 원 checkout state/integration-v2/cdh-preparation-20261202/에 보존한다. 다음 단계는 clean commit/공식 check/사용자 단일 터미널 명령 제공이며 자동 실행·자동 merge는 하지 않는다.
 
 - Release 확인: eedbf51의 새 protocol/schedule 및 공식 cdh-campaign --check가 CDH_PREPARATION_PASS_NO_LOAD였다. 실제 RootH/모델/환경 검증이며 sudo·설치·attach·추론은0이다. 새 CDH19개 비특권 검사도 PASS, 원 H 성공49파일·실패로그·사용자13파일 hash는 동일하다. 문서-only 후속 commit 뒤 최종 protocol의 HEAD만 새 사전등록 경로에 고정해 check를 반복한다.
+
+
+## 2026-12-02 — CDH D 초기화 실패 감사·수정
+
+- 실제 실패 콘솔/ledger/raw를 읽었다. C Audit1회(warmup2/measured1)만 성공, D Audit은 객체10프로그램 identity 출력 직후 H 공용 count==12 검사에서 EUCLEAN으로 exit1, tee0, WAIT_READY였다. D 서버/요청·H·성능은 미시작. product_failure=null과 후속 Root broker/tee Cleanup 감사 오류를 모두 보존했다. 기존 C는 공식 revalidate PASS다.
+- H 원본/스케줄링 알고리즘을 바꾸지 않고 원본 SHA를 고정한 D 전용10프로그램 identity helper를 생성한다. 전체10 callback bytecode/relocation이 이전 D와 동일하고 H 공통8개도 동일하다. 기존 모의 검사가 skip했던 실제 generated loader.c/new_a_object_load/runtime_identity_loaded를 테스트에 연결했다.
+- 수정 전 같은 실제 D ELF에서10program 출력→EUCLEAN/exit1/준비 신호 없음 재현. 수정 후 실제 campaign→ComparisonSupervisor→공식 CLI→D C Loader/서버 등록/H native+client/HTTP를9방문(기능6+한 블록) 연결하고 완료 seal 재검증·skip 확인. 커널/root/LLM/긴 냉각 대기만 대역이며 실제 verifier·attach·LLM은 NOT_RUN이다. 별도 logical24/analysis, 기능 gate, EOF/timeout/SIGINT·첫+정리 오류·schema·실패 후 다음방문 차단도 검증했다. CDH25 PASS, 기존 H116+48000 selector PASS, 기존 integration24·root CI22 PASS.
+- 일반 앱 실행은 PID/comm 관측·안내로 변경하고 인자 저장/자동 종료/우회 승인을 제거했다. 캠페인·대상 서버/Loader/제어 소켓·독점 lock·sched_ext·identity·권한·전원·온도·시간 예산은 유지한다. 실패 콘솔은 visit/policy/primary/product/cleanup/exit/증거 위치를 함께 출력한다.
+- 기존 ledger/attempt/콘솔/설치 hash를 보존한다. loaded D 실패+Cleanup 미검증+source/Loader/receipt 변경으로 기존 캠페인 RESUME_BLOCKED/NEW_CAMPAIGN_REQUIRED다. --supersedes는 기존 tree/원시 재검증/환경·설계 동일성을 봉인하고 이전2시도/1구간/189.046916초를 원래 한도에서 차감하며 표본은 이식하지 않는다. 새 정상24세션/8구간 이후 전체26시도/9구간; 자동 재시도는 없다.
+- 공식 native 빌드 Werror·libbpf open-only·D10/PARTIAL8·visudo syntax PASS_NOT_VERIFIER. 빌드 scratch는 tmpfs, 영구 설치 준비물 약1.4MB만 저장하고 model/server/H 자산 복사0. 실제 설치/sudo/load/추론0. 새 고정 root 자산 갱신은 사용자 단일 실행기 안에서 전경 인증으로만 수행한다. 기존 root 설치는 남긴다.
+- 비공개 증거는 원 checkout state/integration-v2/cdh-visit-repair-20261202/의 이전 tree seal·성공 감사·before/fixed 연결·tests-release·native·D-policy-before-after에 있다. 공개 문서는 NEW_A_CDH_CAMPAIGN.ko.md의 실패 수정 절과 NEW_A_CDH_PREPARATION_VALIDATION.json repair를 따른다. 최종 clean commit에 새 계약과 공식 --check를 준비하며, 실제 기능6/성능18·권한·verifier·전역 link/FD는 별도 실제 검증으로 남긴다. 과거 safety FAIL/STRICT FAILED/OVERHEAD REVIEW 판정은 유지한다.

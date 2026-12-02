@@ -30,6 +30,7 @@ def sources():
     s=between(s,'\tif(h_live && h_live->target_tgid && !h_live->stopped)', '\tif (listener >= 0)')
     s=between(s,'\tint detach_error=0;','\tdetach_error = bpf_link__destroy(phase_link);','\tint detach_error;\n')
     s=between(s,'\tif(h_live){h_saved=', '\tif (error)\n\t\tfprintf(stderr, "llama_scx: %s')
+    s=s.replace('#include "object_identity.h"', '#include "d_object_identity.h"')
     require('h_live' not in s and 'h_decode_' not in s and 'h_control_' not in s,'H control leaked into D')
     p=NATIVE/'loader.c'
     require(sha(p)=='80feb2cf48ad088371fd2669211eada66c3012f80db918f3ac1bb6295cbe68ac','Unreviewed H loader for D port')
@@ -40,4 +41,9 @@ def sources():
     t=t.replace('\tif(h_choices_fd>=0)close(h_choices_fd);\n','')
     t=t.replace('#ifdef H_MOCK\n#include "h_mock.h"\n#endif\n','')
     t=t.replace('#ifdef H_MOCK\n if(argc>1 && !strcmp(argv[1],"--mock"))return h_mock_main(argc,argv);\n#endif\n','')
-    return {'neutral_lifecycle.c':s,'loader.c':t}
+    require(sha(NATIVE/'object_identity.h')=='64d136ea8c7306ca518f5260de412dba164add1c0fce7aadd9a151f8f454ace7','Unreviewed H object identity for D port')
+    identity=(NATIVE/'object_identity.h').read_text()
+    require(identity.count('return count == 12 ? 0 : -EUCLEAN;')==1,'Identity contract changed; review D adapter')
+    identity=identity.replace('return count == 12 ? 0 : -EUCLEAN;',
+        'if(count != 10) fprintf(stderr,"CDH_D_IDENTITY_COUNT_MISMATCH: expected=10 actual=%u\\n",count);\n    return count == 10 ? 0 : -EUCLEAN;')
+    return {'neutral_lifecycle.c':s,'loader.c':t,'d_object_identity.h':identity}

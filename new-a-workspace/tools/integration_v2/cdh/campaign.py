@@ -22,10 +22,12 @@ def atomic(path,value):
 
 def tree(path):return {str(p.relative_to(path)):sha(p)for p in sorted(path.rglob('*'))if p.is_file()}
 
-def prepare(out,stage,engine,model):
+def prepare(out,stage,engine,model,supersedes=None):
     h.safe_boundary();m=assets.verify(stage);require(sha(model)==m['model_sha256'],'Frozen model differs');h.check_host(h.host(m['effective']['cpus']),m['host'])
     out.mkdir(mode=0o700,parents=True,exist_ok=False)
     contract=dict(schema=1,id=out.name,path=str((out/'protocol.json').resolve()),worktree=str(runtime.WORKSPACE.parent),head=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'rev-parse','HEAD'],text=True).strip(),branch=subprocess.check_output(['git','-C',str(runtime.WORKSPACE.parent),'branch','--show-current'],text=True).strip(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),engine=str(engine),model=str(model),boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),host=m['host'],effective=m['effective'],limits=LIMITS,schedule=schedule(),workload=dict(prompt_tokens=920,generated_tokens=128,concurrent_requests=1,warmup_requests=2,measured_requests=1,cache_prompt=False,n_cache_reuse=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),compute_threads=4,batch_threads=8,http_threads=8,parallel=1,external_observer='OFF',bpf_runtime_statistics='OFF',expected_H_request_calls=dict(prefill=2,decode=127)),measurement_boundaries=dict(primary='monotonic_ns before H ARM or C/D HTTP operation; after response validation/persistence and H DISARM; excludes subsequent snapshots/STOP/cooldown',http='POST HTTPConnection through full body JSON read, before response validation/persistence',phase='server response timings'),primary='H-D request_with_policy_control_ms',criteria=dict(valid_pairs=6,mean_negative=True,median_negative=True,min_wins=5,ci95_upper_negative=True,all_leave_one_out_negative=True),ci='paired Student t df5 two-sided95%',historical_samples=0,decode_noninferiority_margin=None,metrics=list(analysis.METRICS),cpu_time='NOT_AVAILABLE',migration='NOT_AVAILABLE',strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    if supersedes:
+        contract['supersedes']=replacement_contract(supersedes,contract,m)
     save(out/'protocol.json',contract);save(out/'schedule.json',contract['schedule']);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
     return contract
 
@@ -37,6 +39,8 @@ def check(path):
     for cmd,want in [(['rev-parse','HEAD'],c['head']),(['branch','--show-current'],c['branch']),(['status','--porcelain','--untracked-files=no'],'')]:require(subprocess.check_output(['git','-C',c['worktree'],*cmd],text=True).strip()==want,'Sealed checkout/commit changed or dirty')
     require(c['boot_id']==Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'Campaign boot changed; new campaign required')
     h.safe_boundary();h.check_host(h.host(c['effective']['cpus']),c['host']);require(sha(Path(c['model']))==m['model_sha256'],'Model differs')
+    if c.get('supersedes'):
+        old=c['supersedes'];require(tree(Path(old['protocol']).parent)==old['files'],'Superseded evidence changed; preserve it and review before execution')
     require(shutil.disk_usage(path.parent).free>=assets.RESERVE+assets.RESULT_BUDGET+(0 if Path(m['install_root']).exists()else assets.INSTALL_BUDGET),'Insufficient reserve/install/results disk budget')
     return c,m
 
@@ -72,7 +76,9 @@ def configuration(c,m,v,attempt,root):
 def run(path,resume=False,segment="all",approve_failed=None):
     c,m=check(path);out=path.parent;statepath=out/'ledger.json'
     if statepath.exists():require(resume,'Campaign already started; explicit --resume only');state=read(statepath)
-    else:require(not resume,'No existing campaign to resume');state=dict(successes={},attempts={},segments=[],used_seconds=0,segment_invocations=0,active_segment=None)
+    else:
+        require(not resume,'No existing campaign to resume');prior=c.get('supersedes',{}).get('budget',{})
+        state=dict(successes={},attempts={},segments=[],used_seconds=prior.get('used_seconds',0),segment_invocations=prior.get('segment_invocations',0),active_segment=None,prior_attempts=prior.get('attempts',0))
     # Crash reservation is charged at the existing full segment cap; no silent budget reset.
     if state['active_segment']is not None:
         state['used_seconds']+=LIMITS['segment_seconds'];state['active_segment']=None;atomic(statepath,state)
@@ -82,7 +88,7 @@ def run(path,resume=False,segment="all",approve_failed=None):
     # Completed visits are independently revalidated before skip/admission.
     for v in c['schedule']:
         if v['id']in state['successes']:revalidate(Path(state['successes'][v['id']]),c,v)
-    reject_interactive_and_campaigns()
+    observe_background_and_reject_conflicts(out)
     setup_start=time.monotonic();setup_seconds=0.0
     try:
         install_if_needed(c,m);root=Path(m['install_root']);permissions_in_both_contexts(root,out)
@@ -105,9 +111,10 @@ def run(path,resume=False,segment="all",approve_failed=None):
                 functional_gate(c,state)
             for v in todo:
                 require(time.monotonic()-start+990*(len(todo)-todo.index(v))<=LIMITS['segment_seconds'],'Complete-block segment time reserve exhausted; explicit boundary resume required')
-                require(sum(len(x)for x in state['attempts'].values())<LIMITS['attempts'],'Attempt budget exhausted')
+                require(state.get('prior_attempts',0)+sum(len(x)for x in state['attempts'].values())<LIMITS['attempts'],'Attempt budget exhausted')
                 require(sum(p.stat().st_size for p in out.rglob('*')if p.is_file())<assets.RESULT_BUDGET,'Sealed64MiB raw-result budget exhausted; preserve evidence and stop')
                 require(shutil.disk_usage(out).free>=assets.RESERVE,'512MiB reserve unavailable; preserve evidence and stop')
+                observe_background_and_reject_conflicts(out)
                 h.safe_boundary();h.check_host(h.host(c['effective']['cpus']),c['host']);permissions_in_both_contexts(root,out)
                 require(time.monotonic()-start+990*(len(todo)-todo.index(v))<=LIMITS['segment_seconds'],'Block reserve exhausted during pre-load authorization; explicit boundary resume')
                 attempt=out/'attempts'/v['id']/uuid.uuid4().hex;attempt.mkdir(parents=True,mode=0o700)
@@ -126,7 +133,7 @@ def run(path,resume=False,segment="all",approve_failed=None):
                 def bounded():old();require(time.monotonic()<deadline,'Existing600s worker deadline expired')
                 supervisor.check_cancel=bounded
                 print(v['id']+' START; no automatic retry',flush=True);report=supervisor.run()
-                require(report['status']=='H_ONE_TERMINAL_FUNCTIONAL_PASS','Visit failed; raw preserved, no next visit')
+                validate_visit_report(report,v,actual)
                 # Copy of configuration is evidence, not an executable copied provenance module.
                 save(actual/'configuration.json',cfg)
                 result=backend.audit_visit(actual,cfg)
@@ -175,19 +182,47 @@ def approve_failed_boundary(c,state,visit_id):
     save(decision,dict(status='EXPLICIT_PRELOAD_RETRY_APPROVED',visit_id=visit_id,previous_attempt=str(old),previous_files=tree(old),contract_sha256=sha(Path(c['path'])),completed_results_reused=True,measurement_started=False))
     state.setdefault('approved_retries',{})[visit_id]=str(old)
 
-def reject_interactive_and_campaigns():
-    apps=[];runners=[]
-    for p in Path('/proc').glob('[0-9]*'):
+def process_observation(proc=Path('/proc')):
+    """Persist PID/comm/class only; command lines are used transiently for conflicts."""
+    apps=[];runners=[];targets=[]
+    for p in proc.glob('[0-9]*'):
         if int(p.name)==os.getpid():continue
         try:
-            name=(p/'comm').read_text().strip().lower();argv=(p/'cmdline').read_bytes().decode(errors='replace').rstrip('\0').split('\0')
+            name=(p/'comm').read_text().strip().lower()
             if p.stat().st_uid!=os.getuid():continue
+            argv=(p/'cmdline').read_bytes().decode(errors='replace').rstrip('\0').split('\0')
             names={Path(a).name.lower()for a in argv}
-            if name in ['firefox','discord','chrome','chromium','codex']or names&{'codex','codex.js'}:apps.append(p.name+':'+name)
-            if names&{'campaign.py','controller.py','autotune-bootstrap.sh'}and any(a in argv for a in ['--execute','--auto']):runners.append(p.name+':'+name)
+            row=dict(pid=int(p.name),comm=name)
+            if name in ['firefox','discord','chrome','chromium','codex']or names&{'codex','codex.js'}:apps.append(row)
+            if names&{'campaign.py','controller.py','autotune-bootstrap.sh'}and any(a in argv for a in ['--execute','--auto']):runners.append(row)
+            if name in ['loader-d','llama-server','llama_scx','llama_scx_child']:targets.append(row)
         except (OSError,ProcessLookupError):pass
-    require(not apps,'Close Codex/browser/Discord before the actual campaign: '+','.join(apps))
-    require(not runners,'Another campaign is active: '+','.join(runners))
+    sockets=[]
+    try:
+        for line in (proc/'net/unix').read_text().splitlines()[1:]:
+            fields=line.split()
+            if len(fields)==8 and fields[-1].startswith('@cdh-'):sockets.append(fields[-1])
+    except FileNotFoundError:pass
+    return dict(apps=apps,conflicting_campaigns=runners,targets=targets,control_sockets=sockets,command_lines_saved=False,apps_are_advisory=True)
+
+def observe_background_and_reject_conflicts(out):
+    observation=process_observation()
+    save(out/('background-observation-'+uuid.uuid4().hex+'.json'),observation)
+    print('CDH_BACKGROUND_ADVISORY: ordinary apps do not block; close them before measurement if desired; '+json.dumps(observation['apps']),flush=True)
+    require(not observation['conflicting_campaigns'],'Another campaign is active: '+json.dumps(observation['conflicting_campaigns']))
+    require(not observation['targets']and not observation['control_sockets'],'Existing target/Loader/control socket conflict: '+json.dumps(dict(targets=observation['targets'],sockets=observation['control_sockets'])))
+
+def validate_visit_report(report,visit,actual):
+    """Inherited success label is shared; the audited result must match the CDH policy."""
+    good=(report.get('status')=='H_ONE_TERMINAL_FUNCTIONAL_PASS'and not report.get('primary_error')and not report.get('product_failure')and not report.get('cleanup_errors')and (report.get('result') or {}).get('status')=='CDH_RAW_REVALIDATED'and (report.get('result') or {}).get('policy')==visit['policy'])
+    if good:return
+    cp=actual/'checkpoint';tail=[]
+    if (cp/'loader.log').exists():
+        tail=[line[:2000]for line in (cp/'loader.log').read_text().splitlines()if any(k in line for k in ['llama_scx:', 'MISMATCH', 'FAILED', 'ERROR', 'error:'])][-12:]
+    detail=dict(status='CDH_VISIT_FAILED',visit=visit['id'],policy=visit['policy'],evidence=str(actual),primary_error=report.get('primary_error'),product_failure=report.get('product_failure'),cleanup_errors=report.get('cleanup_errors'),exit_codes=report.get('exit_codes'),reported_status=report.get('status'),reported_result=report.get('result'),loader_error_lines=tail,next_visit='NOT_STARTED_NO_AUTOMATIC_RETRY')
+    save(actual/'campaign-failure-summary.json',detail)
+    print('CDH_VISIT_FAILED: '+json.dumps(detail,ensure_ascii=False),flush=True)
+    raise RuntimeError('CDH visit '+visit['id']+' policy='+visit['policy']+' failed; primary='+json.dumps(detail['primary_error'])+'; evidence='+str(actual))
 
 def permissions_in_both_contexts(root,out):
     permissions(root,out/('permissions-parent-'+uuid.uuid4().hex+'.json'))
@@ -196,3 +231,22 @@ def permissions_in_both_contexts(root,out):
     result=subprocess.run(argv,start_new_session=True,capture_output=True,text=True,timeout=60)
     save(out/('controller-auth-scope-'+uuid.uuid4().hex+'.json'),dict(argv=argv,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr,controlling_terminal=False,cached_credentials_used=False))
     require(result.returncode==0 and proof.exists()and read(proof)['status']=='PASS','Fixed authorization in actual controller session scope failed before kernel load; no requests started')
+
+def replacement_contract(previous,current,manifest):
+    """A new immutable campaign, never repair a failed ledger or inherit samples.
+
+    Prior time/attempt/invocation consumption is charged against unchanged caps.
+    The prior raw tree remains bound and independently readable at its old path.
+    """
+    previous=Path(previous).resolve(strict=True);old=read(previous);state=read(previous.parent/'ledger.json')
+    require(sha(previous)==read(previous.parent/'protocol.sha256.json')['sha256'],'Previous protocol seal differs')
+    require(state['active_segment']is None,'Previous campaign did not end at an audited boundary; review cleanup first')
+    require(old['schedule']==current['schedule']and old['limits']==current['limits']and old['workload']==current['workload']and old['measurement_boundaries']==current['measurement_boundaries'],'Replacement changes experimental design')
+    require(old['host']['settings']==current['host']['settings']and old['effective']['cpus']==current['effective']['cpus']and old['model']==current['model'],'Replacement environment/resources/model differs')
+    old_manifest=read(Path(old['stage'])/'manifest.json')
+    require(old_manifest['h_manifest_sha256']==manifest['h_manifest_sha256']and old_manifest['policy_sources']==manifest['policy_sources'],'Replacement server/H/D policy source differs')
+    for v in old['schedule']:
+        if v['id']in state['successes']:revalidate(Path(state['successes'][v['id']]),old,v)
+    require(not any(v['stage']=='PERFORMANCE'and v['id']in state['successes']for v in old['schedule']),'Do not silently replace a campaign with valid measured performance; separate review required')
+    h.safe_boundary()
+    return dict(status='NEW_CAMPAIGN_REQUIRED',protocol=str(previous),files=tree(previous.parent),completed_visits_preserved=list(state['successes']),completed_visits_reused=0,reason='Source/Loader/install receipt changed; old loaded failure is not resumable; no PASS rewrite or sample import',budget=dict(attempts=state.get('prior_attempts',0)+sum(map(len,state['attempts'].values())),segment_invocations=state['segment_invocations'],used_seconds=state['used_seconds']))

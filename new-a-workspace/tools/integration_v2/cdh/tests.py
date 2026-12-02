@@ -16,11 +16,25 @@ def compile_fixtures(out):
     common=['cc','-O2','-g','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-misleading-indentation','-std=gnu11',*['-I'+str(p)for p in [out,native,inc,code]]]
     def cc(args):subprocess.run([*common,*args],check=True,capture_output=True,text=True)
     cc(['-shared','-fPIC',str(ht/'callback_kernel_double.c'),'-o',str(out/'callback-double.so')])
-    hs=(ht/'lifecycle_kernel_double.c').read_text().replace('test_state("enabled");', 'fputs("TOPOLOGY_DIRECT_OBJECT_IDENTITY: {\\"policy\\":\\"H\\",\\"object_sha256\\":\\"MOCK_KERNEL_NOT_LOADED\\",\\"programs\\":[]}\\n",stderr);test_state("enabled");')
+    identity=json.dumps(dict(policy='H',object_sha256='MOCK_KERNEL_NOT_LOADED',programs=[dict(symbol='mock'+str(i),id=i+1,btf_id=7)for i in range(12)]))
+    hs=(ht/'lifecycle_kernel_double.c').read_text().replace('test_state("enabled");', 'fputs('+json.dumps('TOPOLOGY_DIRECT_OBJECT_IDENTITY: '+identity+'\n')+',stderr);test_state("enabled");')
     (out/'h-lifecycle.c').write_text(hs)
     cc(['-DH_DECODE_ELF='+json.dumps(str(out/'callback-double.so')),str(out/'h-lifecycle.c'),'-o',str(out/'lifecycle-H'),'-lbpf'])
-    (out/'d-neutral.c').write_text(d_loader.sources()['neutral_lifecycle.c'])
-    cc([str(HERE/'test_d_lifecycle.c'),'-o',str(out/'lifecycle-D'),'-lbpf'])
+    # Compile the *whole* generated loader for the actual D ELF, including the
+    # formerly skipped new_a_object_load -> runtime_identity_loaded branch.
+    for name,text in d_loader.sources().items():(out/name).write_text(text)
+    with (out/'vmlinux.h').open('x')as f:subprocess.run(['bpftool','btf','dump','file',str(scx.BTF),'format','c'],stdout=f,check=True)
+    subprocess.run(['clang','-target','bpf','-D__TARGET_ARCH_x86','-DNEW_A_DIAGNOSTICS','-g','-O2','-Wall','-Werror','-I'+str(out),'-I'+str(code),'-I'+str(scx.SCHEDULER_HEADERS),'-I/usr/include/'+subprocess.check_output(['cc','-dumpmachine'],text=True).strip(),'-c',str(HERE/'d.bpf.c'),'-o',str(out/'D.bpf.o')],check=True,capture_output=True,text=True)
+    (out/'monitor.h').write_text("static unsigned long long test_monitor_samples;\nstatic int analysis_kernel_open(void){return 0;}\nstatic int analysis_monitor(void){test_monitor_samples++;return ug_current();}\nstatic void analysis_monitor_export(FILE*f){fprintf(f,"+json.dumps(',"live_monitor":{"status":"PASS","failures":0,"samples":%llu,"kernel_opened":true}')+",test_monitor_samples);}\nstatic void analysis_monitor_close(void){}\n")
+    deps=runtime.SOURCE/'examples/gguf-hash/deps/sha256'
+    wrapped=['bpf_object__load','bpf_map__fd','bpf_map_update_elem','bpf_map_lookup_elem','bpf_program__fd','bpf_prog_get_info_by_fd','bpf_map__attach_struct_ops','bpf_program__attach_uprobe_opts','bpf_link__destroy']
+    args=['-DNEW_A_DIAGNOSTICS','-DBPF_OBJECT_PATH='+json.dumps(str(out/'D.bpf.o')),'-DRUNTIME_OBJECT_SHA256='+json.dumps(h.sha(out/'D.bpf.o')),'-DRUNTIME_POLICY="D_PID_DIRECT"','-I'+str(deps),'-I'+str(deps.parent),str(HERE/'test_d_loader.c'),str(deps/'sha256.c'),'-lbpf',*['-Wl,--wrap='+n for n in wrapped]]
+    cc([*args,'-o',str(out/'lifecycle-D')])
+    # Reproduce the old ten-vs-twelve failure with the same code/ELF/arguments.
+    (out/'d_object_identity.h').write_text((native/'object_identity.h').read_text())
+    cc([*args,'-o',str(out/'loader-D-before')])
+    (out/'monitor.h').rename(out/'monitor-kernel-double.h')
+    (out/'d_object_identity.h').write_text(d_loader.sources()['d_object_identity.h'])
     cc([str(ht/'mock_target.c'),'-o',str(out/'mock-idle-target')])
     cc([str(ht/'child_authority_double.c'),'-o',str(out/'child-double')])
     s=(ht/'startup_server.c').read_text()
@@ -49,6 +63,7 @@ class ConnectionTests(unittest.TestCase):
         allowed=sorted(os.sched_getaffinity(0));self.e=dict(cpus=allowed,threads=4,batch_threads=8,threads_http=8,pool='roles',policy='phase-fixed',transport='scalar',mixed_prefill='off',adaptive=None,native_barrier='not-applicable',backend='openmp',scheduler='SCHED_EXT')
         possible=runtime.cpu_list(Path('/sys/devices/system/cpu/possible').read_text());online=runtime.cpu_list(Path('/sys/devices/system/cpu/online').read_text())
         guard=struct.pack('<6IQ',0x4e415547,1,max(possible)+1,len(possible),os.getpid(),os.getuid(),scx.proc_start(os.getpid()))+b''.join(bytes(int(c in group)for c in range(1024))for group in map(set,[possible,online,allowed,allowed]));(self.out/'guard.bin').write_bytes(guard);(self.out/'guard.bin').chmod(0o600)
+        (self.out/'topology.bin').write_bytes(struct.pack('<5I3072I',0x4e455741,1,len(allowed),0,0,*allowed,*([0]*(3072-len(allowed)))))
     def tearDown(self):
         for p in self.procs:
             if p.poll()is None:p.terminate();p.wait(timeout=5)
@@ -60,7 +75,7 @@ class ConnectionTests(unittest.TestCase):
         h.save(self.out/'manifest.json',dict(install_root=str(self.out)))
         native=None;tee=None;env=os.environ|dict(H_TEST_SCX=str(self.scx),H_TEST_MAP=str(out/'map'),CDH_POLICY=policy)
         if policy!='C':
-            native=REAL_POPEN([str(BUILD/('lifecycle-'+policy)),'--phase-uid',str(os.getuid()),'--phase-register-socket',self.address,'--server-exe',str(self.bin/'llama-server'),'--marker-elf',str(BUILD/'callback-double.so'),'--guard-domain',str(self.out/'guard.bin')],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env);self.procs.append(native)
+            native=REAL_POPEN([str(BUILD/('lifecycle-'+policy)),*(['--topology',str(self.out/'topology.bin'),'--diagnostics-output',str(out/'D-diagnostics.json')]if policy=='D'else[]),'--phase-uid',str(os.getuid()),'--phase-register-socket',self.address,'--server-exe',str(self.bin/'llama-server'),'--marker-elf',str(BUILD/'callback-double.so'),'--guard-domain',str(self.out/'guard.bin')],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env);self.procs.append(native)
             tee=REAL_POPEN(['tee',str(out/'loader.log')],stdin=native.stdout,stdout=subprocess.DEVNULL);native.stdout.close();self.procs.append(tee)
             end=time.monotonic()+5
             while not (out/'loader.log').exists()or'waiting for selected child'not in (out/'loader.log').read_text():
@@ -107,6 +122,19 @@ class ConnectionTests(unittest.TestCase):
             from cdh.cli import main
             self.assertEqual(main(['cdh-session-run','--checkpoint',str(out)]),0)
         return out
+    def test_original_d_failure_before_readiness_is_reproduced(self):
+        log=self.out/'before.log'
+        env=os.environ|dict(H_TEST_SCX=str(self.scx))
+        command=[str(BUILD/'loader-D-before'),'--topology',str(self.out/'topology.bin'),'--diagnostics-output',str(self.out/'before-diagnostics.json'),'--phase-uid',str(os.getuid()),'--phase-register-socket',self.address,'--server-exe',str(self.bin/'llama-server'),'--marker-elf',str(BUILD/'callback-double.so'),'--guard-domain',str(self.out/'guard.bin')]
+        r=subprocess.run(command,env=env,capture_output=True,text=True,timeout=5);log.write_text(r.stdout+r.stderr)
+        self.assertEqual(r.returncode,1);self.assertIn('programs=10',r.stderr);self.assertIn('Structure needs cleaning',r.stderr)
+        self.assertNotIn('waiting for selected child',r.stderr);self.assertNotIn('registered tgid=',r.stderr)
+        ids=json.loads(re.findall(r'^TOPOLOGY_DIRECT_OBJECT_IDENTITY: (.+)$',r.stderr,re.M)[0]);self.assertEqual(len(ids['programs']),10)
+        self.assertEqual(self.scx.read_text(),'disabled')
+        if os.environ.get('CDH_TEST_EVIDENCE'):
+            dest=Path(os.environ['CDH_TEST_EVIDENCE']);dest.mkdir(exist_ok=True,parents=True)
+            (dest/'D-before.log').write_text(log.read_text());h.save(dest/'D-before-result.json',dict(returncode=r.returncode,stage='BEFORE_READINESS_NO_SERVER',program_count=10,kernel='DOUBLE_NOT_VERIFIED'))
+
     def test_c_d_h_continuous_real_startup_requests_control_cleanup(self):
         for policy in 'CDH':
             out=self.one(policy);s=h.read(out/'summary.json');self.assertEqual(len(s['rows']),3)
@@ -115,6 +143,8 @@ class ConnectionTests(unittest.TestCase):
                 state=h.read(out/'h-control-complete.json')['terminal'];self.assertEqual((state['arms'],state['disarms'],state['stops'],state['prefill_enters'],state['decode_enters']),(3,3,1,6,381))
             else:self.assertFalse(list(out.glob('h-control-*.json')))
             self.assertEqual(self.scx.read_text().strip(),'disabled')
+            if os.environ.get('CDH_TEST_EVIDENCE'):
+                dest=Path(os.environ['CDH_TEST_EVIDENCE'])/('connected-'+policy);shutil.copytree(out,dest)
     def test_completion_error_is_not_retried_and_primary_preserved(self):
         with self.assertRaises(h.HTTPStatusError):self.one('H','post503')
         out=self.out/'H';state=h.read(out/'h-control-complete.json')['terminal']if (out/'h-control-complete.json').exists()else None
@@ -154,6 +184,7 @@ def run(output=None):
     assert require
     def audit(event,args):
         if event=='subprocess.Popen'and Path(str(args[0])).name in ['sudo','bpftool','llama-server','loader']:
+            if list(args[1])==['bpftool','btf','dump','file',str(scx.BTF),'format','c']:return  # read-only BTF, never load/attach
             raise RuntimeError('FORBIDDEN_PRIVILEGED_OR_LLM_EXECUTION')
     sys.addaudithook(audit)
     with tempfile.TemporaryDirectory(prefix='cdh-native-tests-')as t:
@@ -180,14 +211,14 @@ class CampaignFlowTests(unittest.TestCase):
                 def check_cancel(self):pass
                 def run(self):
                     self.actual.mkdir();cfg=self.p.cfg;calls.append(cfg['visit_id']);h.save(self.actual/'worker-scope.json',dict(mock=True,kernel='NOT_RUN',llm='NOT_RUN'))
-                    report=dict(status='H_ONE_TERMINAL_FUNCTIONAL_PASS',primary_error=None,cleanup_errors=[],mock=True);h.save(self.actual/'supervisor-result.json',report);return report
+                    report=dict(status='H_ONE_TERMINAL_FUNCTIONAL_PASS',primary_error=None,cleanup_errors=[],mock=True,result=dict(status='CDH_RAW_REVALIDATED',policy=cfg['comparison_policy']));h.save(self.actual/'supervisor-result.json',report);return report
             def audit(actual,cfg):
                 p=cfg['comparison_policy'];base={'C':100.,'D':101.,'H':99.}[p]
                 return dict(rows=[dict(role=r,content_sha256='MOCK_SAME',**{metric:base for metric in analysis.METRICS})for r in ['warmup-1','warmup-2','measured']])
             def revalidate(actual,contract,v):
                 seal=h.read(actual/'complete-seal.json');files=campaign.tree(actual);files.pop('complete-seal.json');self.assertEqual(files,seal['files']);self.assertEqual(seal['visit_id'],v['id']);return audit(actual,h.read(actual/'configuration.json'))
             def readiness(p,*a):Path(p).write_text('{"ready":true}\n')
-            with patch.object(campaign,'reject_interactive_and_campaigns'),patch.object(campaign,'check',return_value=(c,m)),patch.object(campaign,'install_if_needed'),patch.object(campaign,'permissions_in_both_contexts'),patch.object(campaign.h,'safe_boundary'),patch.object(campaign.h,'host',return_value=c['host']),patch.object(campaign.h,'check_host'),patch.object(campaign.session,'readiness',side_effect=readiness),patch.object(backend,'ComparisonProduct',Product),patch.object(backend,'ComparisonSupervisor',Worker),patch.object(backend,'audit_visit',side_effect=audit),patch.object(campaign,'revalidate',side_effect=revalidate):
+            with patch.object(campaign,'observe_background_and_reject_conflicts'),patch.object(campaign,'check',return_value=(c,m)),patch.object(campaign,'install_if_needed'),patch.object(campaign,'permissions_in_both_contexts'),patch.object(campaign.h,'safe_boundary'),patch.object(campaign.h,'host',return_value=c['host']),patch.object(campaign.h,'check_host'),patch.object(campaign.session,'readiness',side_effect=readiness),patch.object(backend,'ComparisonProduct',Product),patch.object(backend,'ComparisonSupervisor',Worker),patch.object(backend,'audit_visit',side_effect=audit),patch.object(campaign,'revalidate',side_effect=revalidate):
                 first=campaign.run(path,segment='functional-audit');self.assertEqual(first['status'],'CDH_SEGMENT_COMPLETE');self.assertEqual(len(calls),3)
                 final=campaign.run(path,resume=True);self.assertEqual(final['status'],'CDH_ANALYSIS_COMPLETE');self.assertEqual(len(calls),24);self.assertEqual(len(set(calls)),24)
                 ledger=h.read(out/'ledger.json');self.assertEqual(ledger['segment_invocations'],8);self.assertEqual(len(ledger['successes']),24)
@@ -300,3 +331,39 @@ class RootMonitorFailureTests(unittest.TestCase):
             s=session.ComparisonSession(out);(out/'loader-exit.txt').write_text('70 0\n')
             with self.assertRaisesRegex(RuntimeError,'Guard/Loader'):s.remaining()
             self.assertEqual((out/'loader-exit.txt').read_text(),'70 0\n')
+
+class RepairContractTests(unittest.TestCase):
+    def test_background_apps_advisory_conflict_still_blocked_no_sensitive_arguments(self):
+        with tempfile.TemporaryDirectory()as t:
+            out=Path(t);proc=out/'proc';proc.mkdir();item=proc/'999999';item.mkdir();(item/'comm').write_text('firefox\n');(item/'cmdline').write_bytes(b'firefox\0--private-secret\0')
+            obs=campaign.process_observation(proc);self.assertTrue(obs['apps']);self.assertFalse(obs['conflicting_campaigns']);self.assertNotIn('private-secret',json.dumps(obs))
+            with patch.object(campaign,'process_observation',return_value=obs):campaign.observe_background_and_reject_conflicts(out)
+            (item/'comm').write_text('python3\n');(item/'cmdline').write_bytes(b'python3\0controller.py\0--execute\0')
+            obs=campaign.process_observation(proc)
+            with patch.object(campaign,'process_observation',return_value=obs),self.assertRaisesRegex(RuntimeError,'Another campaign'):campaign.observe_background_and_reject_conflicts(out)
+    def test_replacement_preserves_raw_and_charges_previous_budget(self):
+        with tempfile.TemporaryDirectory()as t:
+            out=Path(t);p=out/'protocol.json';stage=out/'stage';stage.mkdir()
+            old=dict(schedule=campaign.schedule(),limits=campaign.LIMITS,workload={'same':True},measurement_boundaries={'same':True},host={'settings':{'AC':1}},effective={'cpus':[0]},model='SAME',stage=str(stage))
+            h.save(p,old);h.save(out/'protocol.sha256.json',dict(sha256=h.sha(p)));h.save(stage/'manifest.json',dict(h_manifest_sha256='SAME',policy_sources={'D':'D','H':'H'}));h.save(out/'ledger.json',dict(active_segment=None,successes={},attempts={'functional-D-audit':['PRESERVED']},used_seconds=189,segment_invocations=1))
+            before=campaign.tree(out)
+            with patch.object(h,'safe_boundary'):
+                result=campaign.replacement_contract(p,old,h.read(stage/'manifest.json'))
+            self.assertEqual(result['budget'],dict(attempts=1,used_seconds=189,segment_invocations=1));self.assertEqual(result['completed_visits_reused'],0);self.assertEqual(before,campaign.tree(out))
+            changed=old|dict(workload={'same':False})
+            with self.assertRaisesRegex(RuntimeError,'design'):campaign.replacement_contract(p,changed,h.read(stage/'manifest.json'))
+
+    def test_policy_specific_report_and_full_failure_summary(self):
+        with tempfile.TemporaryDirectory()as t:
+            out=Path(t)
+            for p in 'CDH':
+                v=dict(id='test-'+p,policy=p);r=dict(status='H_ONE_TERMINAL_FUNCTIONAL_PASS',primary_error=None,cleanup_errors=[],product_failure=None,result=dict(status='CDH_RAW_REVALIDATED',policy=p))
+                campaign.validate_visit_report(r,v,out)
+                r['result']['policy']='WRONG'
+                with self.assertRaisesRegex(RuntimeError,'policy='+p):campaign.validate_visit_report(r,v,out)
+                (out/'campaign-failure-summary.json').unlink()
+            r=dict(status='H_ONE_TERMINAL_FAILED',primary_error=dict(stage='WAIT_READY',message='Loader exited before readiness: 1'),product_failure=None,cleanup_errors=[dict(stage='CLEANUP_AUDIT',message='root exit1')],exit_codes=dict(loader=1,tee=0))
+            with self.assertRaisesRegex(RuntimeError,'WAIT_READY'):campaign.validate_visit_report(r,dict(id='functional-D-audit',policy='D'),out)
+            s=h.read(out/'campaign-failure-summary.json');self.assertEqual(s['primary_error'],r['primary_error']);self.assertEqual(s['cleanup_errors'],r['cleanup_errors']);self.assertEqual(s['exit_codes']['loader'],1)
+
+from .connected_flow import ConnectedCampaignTests

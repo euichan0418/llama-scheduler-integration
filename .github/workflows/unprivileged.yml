@@ -39,9 +39,9 @@ jobs:
           import sys, unittest
           sys.path.insert(0, 'new-a-workspace/tools/integration_v2')
           import runtime
-          from cdh.tests import ContractTests, CampaignFlowTests
+          from cdh.tests import ContractTests, CampaignFlowTests, RepairContractTests
           print('OFFLINE_FIXTURES_ONLY_NO_SUDO_NO_KERNEL_NO_LLM')
-          suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [ContractTests, CampaignFlowTests])
+          suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in [ContractTests, CampaignFlowTests, RepairContractTests])
           raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
           PY
 

@@ -28,7 +28,7 @@ GGUF SHA256은 `f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840
 
 현재 공식 공유 제품 prepare/preflight는 실제 root H 자산·모델·topology·AC·kernel/BTF·70°C Guard를 비특권으로 통과했다. 관측은 kernel7.0.0-44-generic, AC1, Turbo off, powersave governor, EPP/performance profile, P400–1700MHz/E400–1200MHz였다. 전원 설정을 바꾸지 않는다. source/HEAD/boot/allowed mask/모델/receipt/settings가 달라지면 실행을 차단한다. 새 CDH 공식 `--check`는 아래 순서에서 clean commit에 다시 적용한다.
 
-방문 전 readiness는 기존180초 안에5초 CPU busy≤5%·loadavg≤1을 확인한다. warmup 후에는5초 간격3표본의 최고온도≤55°C·범위≤2°C, 두 CPU busy 구간≤5%를 확인한다. 요청 동안 기존70°C·throttle counter 불변·FULL Guard를 유지한다. 냉각은 primary clock 밖이며 session deadline을 연장하지 않는다. Codex/브라우저/Discord와 다른 실행 캠페인은 실제 시작 전에 거부한다. 자동으로 종료하거나 전원을 변경하지 않는다.
+방문 전 readiness는 기존180초 안에5초 CPU busy≤5%·loadavg≤1을 확인한다. warmup 후에는5초 간격3표본의 최고온도≤55°C·범위≤2°C, 두 CPU busy 구간≤5%를 확인한다. 요청 동안 기존70°C·throttle counter 불변·FULL Guard를 유지한다. 냉각은 primary clock 밖이며 session deadline을 연장하지 않는다. Codex/브라우저/Discord 등 일반 앱은 PID·comm만 관측해 안내하며 실행을 차단하지 않는다. 명령줄 인자를 저장하거나 앱을 자동 종료하지 않는다. 실제 캠페인·대상 서버·Loader·제어 소켓 충돌, 공유 measurement lock 및 전원/온도/권한 Guard는 계속 차단한다.
 
 ## 요청 시간과 계측 경계
 
@@ -105,7 +105,7 @@ bash new-a-workspace/scripts/integration_v2.sh cdh-campaign \
 
 `--check`는 실제 source/HEAD·kernel/BTF·boot·모델·topology·전원·공식 H root prepare/preflight·디스크를 검증하며 sudo/install/load/추론을 하지 않는다. `CDH_PREPARATION_PASS_NO_LOAD`는 현재 설치될 broker의 실제 권한이나 verifier 성공을 뜻하지 않는다. root 자산·고정 규칙·실제 C/D/H 기능은 사용자의 다음 명령에서 먼저 검증한다.
 
-실제 실행을 승인한 사용자는 Codex/브라우저/Discord를 종료하고 일반 터미널에서 다음 한 명령을 수행한다. 준비한 현재 PC용 run.sh는 동일한 공식 진입점을 사용하며 모든 경로·변수를 안에서 설정하고 console exit/log를 보존한다.
+실제 실행을 승인한 사용자는 필요에 따라 Codex/브라우저/Discord를 직접 종료한 뒤 일반 터미널에서 다음 한 명령을 수행한다. 일반 앱 실행 자체는 차단 사유가 아니다. 준비한 현재 PC용 run.sh는 동일한 공식 진입점을 사용하며 모든 경로·변수를 안에서 설정하고 console exit/log를 보존한다.
 
 ```bash
 bash new-a-workspace/scripts/integration_v2.sh cdh-campaign --protocol /absolute/new-campaign/protocol.json
@@ -144,4 +144,23 @@ bash new-a-workspace/scripts/integration_v2.sh cdh-campaign \
 
 ## clean release 사전검사 기록
 
-커밋 `eedbf51988896e67a23bb26c7da8855ca9360449`에서 사전등록 후 공식 `cdh-campaign --check`가 실제 자산을 읽어 `CDH_PREPARATION_PASS_NO_LOAD`로 완료됐다. 상세 기계 판독 범위는 [준비 검증 JSON](NEW_A_CDH_PREPARATION_VALIDATION.json)에 있다. 신규 root 설치·실제 NOPASSWD·D verifier·기능6/성능18은 수행하지 않았다. 문서만 갱신된 후속 commit에서는 HEAD를 새 protocol에 고정하고 같은 check를 다시 수행한다. Codex 종료와 실제 idle/cooldown은 사용자 실행 시 검사한다.
+커밋 `eedbf51988896e67a23bb26c7da8855ca9360449`에서 사전등록 후 공식 `cdh-campaign --check`가 실제 자산을 읽어 `CDH_PREPARATION_PASS_NO_LOAD`로 완료됐다. 상세 기계 판독 범위는 [준비 검증 JSON](NEW_A_CDH_PREPARATION_VALIDATION.json)에 있다. 신규 root 설치·실제 NOPASSWD·D verifier·기능6/성능18은 수행하지 않았다. 문서만 갱신된 후속 commit에서는 HEAD를 새 protocol에 고정하고 같은 check를 다시 수행한다. 일반 앱은 비차단 관측 대상이며, 실제 idle/cooldown은 사용자 실행 시 검사한다.
+
+
+## D 첫 방문 실패 수정과 새 계약
+
+이전 release `886b6ca`의 사용자 실행은 C Audit 한 방문(워밍업2·측정1)만 정상 완료하고 D Audit의 `WAIT_READY`에서 중단됐다. D/H/성능 요청은 시작되지 않았다. D Loader가 실제 D 객체의10개 program ID·BTF ID·tag를 모두 출력한 직후, H에서 가져온 `object_identity.h:runtime_identity_loaded()`의 `count == 12` 계약 때문에 `-EUCLEAN`을 반환했다. `llama_scx: Structure needs cleaning`은 이 반환의 strerror다. Guard/verifier/인증/HTTP 오류나 사용자가 타이밍을 놓친 문제가 아니다. supervisor의 최초 오류는 `Loader exited before readiness: 1`, Loader/tee는1/0, product_failure는null, 후속 Cleanup 감사 오류는`Root broker/tee cleanup failed`였다. `Visit failed`는 그 뒤 캠페인이 전달한 오류다.
+
+H 헤더·정책은 그대로 두고, SHA로 고정한 원본에서 D 전용 `d_object_identity.h`를 생성해 **정확히10개**를 요구한다. ID·BTF·ELF hash 검사를 유지하고 수 불일치에 expected/actual 진단을 출력한다. D의 이전/새 객체 전체10개 실행 섹션과 relocation, H 공통8 callbacks는 동일하다. ELF hash 차이는 빌드 debug 경로 차이다. H 상태/channel/probe를 D에 추가하지 않는다.
+
+기존 비특권 검사는 생성 D lifecycle만 include해 `new_a_object_load()`와 identity helper를 생략했다. 이번에는 실제 생성 **전체 Loader와 실제 D ELF**를 사용해 libbpf open/hash/map 크기/프로그램 열거/사용자 공간 초기화를 실행한다. 커널 load·FD/probe 정보·root 권한만 대역이다. 같은 입력에서 수정 전12개 검사는10개 출력 후 exit1·준비 신호 없음으로 재현됐고, 수정 후 등록·health503 LOADING→200·워밍업2/측정1·정상 종료로 연결됐다. 실제 H C lifecycle·Python ACK client도 연결한다.
+
+추가 연결 검사는 실제 캠페인과 ComparisonSupervisor, 공식 `cdh-session-run` CLI·서버 시작/HTTP/client를 연결해 기능6세션→성능 한 블록 C/D/H의9방문을 실행한다. root 설치/권한·커널·LLM·긴 호스트 샘플 대기는 명시적 대역이다. 해당 방문들의 실제 사용자 공간 모의 프로세스 종료·H ACK/STOP·출력/캐시·완료 seal 재검증·건너뛰기를 확인하고, 수정 전 D를 넣은 연결에서는 C 이후 D 실패가 다음 H 방문을 차단함을 확인한다. 별도의 논리24방문/8구간/분석 저장 시험, 오류/EOF/timeout/SIGINT/최초+Cleanup 오류 시험을 함께 유지한다. 모의 검증은 실제 verifier·attach·추론 성공이 아니다.
+
+캠페인은 공통 legacy supervisor 성공 문자열만 검사하지 않고 `CDH_RAW_REVALIDATED` 결과의 실제 C/D/H policy도 요구한다. 실패 시 `campaign-failure-summary.json`과 콘솔에 visit·policy·최초 오류·product failure·Cleanup 오류·실제 exit code·Loader 오류 행·증거 경로를 함께 출력한다. 실패를 성공으로 바꾸거나 다음 방문을 시작하지 않는다.
+
+이전 C 성공은 원래 계약으로 공식 재검증을 통과하며 그대로 보존한다. D는 이미 Loader가 시작된 실패이고 Cleanup report도null이므로 기존 `--approve-failed` 대상이 아니다. 소스·D Loader·고정 broker/설치 receipt가 바뀌므로 **RESUME_BLOCKED / NEW_CAMPAIGN_REQUIRED**다. 기존 ledger나 failure를 수정하지 않는다. 새 `cdh-prepare --supersedes /absolute/previous/protocol.json`은 기존 raw tree와 계약을 봉인하고 원래 워크로드/순서/환경/H·D 정책 소스의 동일성을 확인한다. 이전 C 기능 표본을 새 성공으로 이식하지 않으며 과거 성능 표본도 합산하지 않는다. 과거에 유효 성능 방문이 있으면 이 경로로 조용히 교체하지 못한다.
+
+새 계약은 이전 소모2시도·1구간·189.046916초를42/12/32400초 한도에 차감한다. 새 정상24방문/8구간 완료 시 누적26시도/9구간이다. 새로 허용되는 명목 실패 여유는16시도/3구간이며 시간·Cleanup 조건이 더 엄격하게 제한할 수 있다. 자동 재시도는 없다.
+
+D Loader hash가 바뀌고 고정 broker가 그 hash와 root 경로를 봉인하므로 새 소형 root namespace 설치가 필요하다. 기존 설치는 덮어쓰지 않고 모델/통합 서버/DSO/H BPF/H Loader는 재사용한다. 새 실제 설치·cache-independent sudo authorization·D attach·기능6/성능18은 **NOT_RUN**이다. 전역 link/FD 완전 부재는 비특권으로 입증하지 않았으며 NOT_VERIFIED다. `STRICT_ACCEPTANCE=FAILED`, `safety_verdict=FAIL`, `OVERHEAD_REVIEW_REQUIRED`도 유지한다.

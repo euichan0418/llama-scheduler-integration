@@ -32,7 +32,7 @@ def main(argv=None):
     p=commands.add_parser('cdh-reseal-controller');p.add_argument('--stage',type=Path,required=True)
     p=commands.add_parser('cdh-analyze');p.add_argument('--protocol',type=Path,required=True)
     p=commands.add_parser('cdh-install');p.add_argument('--stage',type=Path,required=True);p.add_argument('--manifest-sha256',required=True)
-    p=commands.add_parser('cdh-prepare');p.add_argument('--stage',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p=commands.add_parser('cdh-prepare');p.add_argument('--supersedes',type=Path);p.add_argument('--stage',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p=commands.add_parser('cdh-campaign');p.add_argument('--protocol',type=Path,required=True);p.add_argument('--check',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--approve-failed',help='Explicit approval for an audited pre-load failure only');p.add_argument('--segment',default='all',choices=['all','functional-audit','functional-clean',*[f'block-{b}'for b in range(1,7)]])
     p=commands.add_parser('cdh-session-prepare');p.add_argument('--configuration',type=Path,required=True);p.add_argument('--extension',type=Path,required=True);p.add_argument('--owner-pid',type=int,required=True);p.add_argument('--token',required=True);p.add_argument('--output',type=Path,required=True)
     for name in ['cdh-preflight','cdh-session-run']:
@@ -47,7 +47,7 @@ def main(argv=None):
     if args.action=='cdh-analyze':print(campaign.analyze_saved(args.protocol.resolve())['status']);return 0
     if args.action=='cdh-build':print(assets.compile_extension(args.output.resolve(),args.installation.resolve(),args.engine.resolve(),args.model.resolve()));return 0
     if args.action=='cdh-prepare':
-        m=assets.verify(args.stage.resolve());c=campaign.prepare(args.output.resolve(),args.stage.resolve(),Path(m['engine']),Path(m['model']));print('CDH_PREREGISTERED_NO_LOAD '+c['path']);return 0
+        m=assets.verify(args.stage.resolve());c=campaign.prepare(args.output.resolve(),args.stage.resolve(),Path(m['engine']),Path(m['model']),supersedes=args.supersedes);print('CDH_PREREGISTERED_NO_LOAD '+c['path']);return 0
     if args.action=='cdh-session-prepare':session_prepare(args);return 0
     if args.action=='cdh-preflight':
         h.preflight(args.checkpoint);b=read(args.checkpoint/'comparison.json');assets.verify(Path(b['extension']),installed=True);print('CDH_PREFLIGHT_PASS_NO_LOAD');return 0

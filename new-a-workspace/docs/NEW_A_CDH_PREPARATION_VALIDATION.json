@@ -55,5 +55,36 @@
   "overhead_review": "REQUIRED",
   "official_cdh_check_commit": "eedbf51988896e67a23bb26c7da8855ca9360449",
   "official_cdh_check": "PASS_NO_LOAD",
-  "operator_app_closure_and_idle_cooldown": "CHECKED_AT_ACTUAL_RUN_NOT_PERFORMED_DURING_CODEX"
+  "operator_app_closure_and_idle_cooldown": "CHECKED_AT_ACTUAL_RUN_NOT_PERFORMED_DURING_CODEX",
+  "repair": {
+    "prior_release": "886b6cafa28ee7fe2c7f19d80bf637399a1e385f",
+    "first_failed_visit": "functional-D-audit",
+    "first_failed_stage": "WAIT_READY",
+    "root_cause": "D has exactly10 programs; inherited H runtime_identity_loaded required12",
+    "prior_C_audit_raw": "REVALIDATED_PASS_PRESERVED",
+    "prior_D_requests": 0,
+    "prior_H_requests": 0,
+    "prior_performance_visits": 0,
+    "fix": "SHA-pinned D-only identity helper requires exactly10; H unchanged",
+    "program_code_and_relocations": "ALL10_D_IDENTICAL_TO_PREVIOUS",
+    "reproduction": "Original full D Loader init and actual ELF:10 identities then EUCLEAN exit1 before readiness",
+    "connected": "Actual campaign/supervisor/official session CLI/native D and H lifecycle/Client/HTTP; kernel/root/LLM/long host waits are doubles;9 visits plus failure stop",
+    "cdh_tests": 25,
+    "H_tests": 116,
+    "selector_scenarios": 48000,
+    "integration_tests": 24,
+    "root_ci_tests": 22,
+    "apps": "ADVISORY_PID_COMM_ONLY_NO_BLOCK_NO_ARGUMENTS_SAVED",
+    "prior_campaign_resume": "BLOCKED_NEW_CAMPAIGN_REQUIRED",
+    "previous_budget_charged": {
+      "attempts": 2,
+      "segment_invocations": 1,
+      "seconds": 189.04691622796236
+    },
+    "new_actual_install": "NOT_RUN",
+    "new_actual_sudo": "NOT_RUN",
+    "new_actual_attach": "NOT_RUN",
+    "new_actual_requests": 0,
+    "global_links_and_FDs": "NOT_VERIFIED"
+  }
 }
