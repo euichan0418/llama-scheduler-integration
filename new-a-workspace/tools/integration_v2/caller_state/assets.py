@@ -12,12 +12,14 @@ PROGRAMS={'cps_marker','cps_enter','cps_return','cps_command_probe','cps_switch'
 REQUIRED_FREE=620756992
 def sources():return {str(p.relative_to(runtime.WORKSPACE)):sha(p)for p in HERE.rglob('*')if p.suffix in ['.py','.c','.h']}
 def verify(stage,installed=False,*,manifest=None):
+    require(os.geteuid()!=0,'Source/provenance verification is normal-user only; use isolated administrator installer')
     stage=Path(stage);m=manifest if manifest is not None else read(stage/'manifest.json');root=Path(m['install_root'])
-    require(m['schema']==1 and root.parent==build.INSTALL_BASE and re.fullmatch('cps-[a-f0-9]{32}',root.name),'Unsafe caller installation root')
+    require(m['schema']==2 and root.parent==build.INSTALL_BASE and re.fullmatch('cps-[a-f0-9]{32}',root.name),'Unsafe caller installation root')
     require(m['rule']=='/etc/sudoers.d/llama-'+root.name and set(m['files'])==FILES,'Caller file/rule contract differs')
     require(m['kernel']==os.uname().release and m['btf']==sha(scx.BTF)and m['boot']==Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'Caller kernel/BTF/boot changed')
     require(m['sources']==sources(),'Caller sources changed; rebuild/reseal before execution')
     runtime.SOURCE=Path(m['source_checkout']);build.server_contract(Path(m['engine']))
+    require(m['provenance']==provenance(Path(m['engine'])),'User source revision/build provenance changed')
     build.verify_bundle(Path(m['h_installation']));existing.verify(Path(m['comparison_installation']),installed=True)
     require(sha(Path(m['h_installation'])/'h-manifest.json')==m['h_receipt']and sha(Path(m['comparison_installation'])/'manifest.json')==m['comparison_receipt'],'Borrowed receipts changed')
     require(set(m['abi']['programs'])==PROGRAMS and len(m['abi']['programs'])==6 and (m['abi']['state_size'],m['abi']['calls_offset'],m['abi']['call_size'])==(ctypes.sizeof(client.State),client.State.calls.offset,ctypes.sizeof(client.Call)),'Caller ABI/program list differs')
@@ -26,9 +28,13 @@ def verify(stage,installed=False,*,manifest=None):
     require((stage/'FINAL_INPUTS.sha256').read_text()==expected,'Final receipt generation order differs')
     if os.geteuid()!=0:require(m['uid']==os.getuid()and m['allowed']==sorted(os.sched_getaffinity(0)),'Caller UID/allowed mask changed')
     if installed:
+        rule=Path(m['rule']);st=rule.lstat();require(not rule.is_symlink()and st.st_uid==0 and not st.st_mode&0o022,'Installed rule missing/unprotected; partial install is not reusable')
         for p in [root,*root.parents,root/'manifest.json',*[root/n for n in FILES]]:
             s=p.lstat();require(not p.is_symlink()and s.st_uid==0 and not s.st_mode&0o022,'Writable caller root asset')
         if os.geteuid()==0:require(sha(Path(m['rule']))==m['files']['sudoers'],'Installed caller rule differs')
+    if not installed:
+        from . import admin_install
+        admin_install.validate(stage,sha(stage/'manifest.json'),m['sources'][admin_install.INSTALLER_KEY])
     return m
 def build_stage(out,hroot,comparison,engine,model):
     inputs=sources();btf_before=sha(scx.BTF)
@@ -67,26 +73,33 @@ def build_stage(out,hroot,comparison,engine,model):
     (out/'FINAL_INPUTS.sha256').write_text(''.join(files[n]+'\n'for n in ['broker','collector','collector.bpf.o','sudoers']));files['FINAL_INPUTS.sha256']=sha(out/'FINAL_INPUTS.sha256')
     require(sources()==inputs and sha(scx.BTF)==btf_before,'Source/BTF changed during build; preserve this stage and rebuild separately')
     toolchain={n:dict(path=str(Path(shutil.which(n)).resolve()),sha256=sha(Path(shutil.which(n)).resolve()))for n in ['cc','clang','bpftool']}
-    m=dict(schema=1,install_root=str(root),rule=fixed['CPS_RULE'],files=files,sources=inputs,kernel=os.uname().release,btf=btf_before,boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),uid=os.getuid(),allowed=sorted(os.sched_getaffinity(0)),h_installation=str(hroot),h_receipt=sha(hroot/'h-manifest.json'),comparison_installation=str(comparison),comparison_receipt=sha(comparison/'manifest.json'),engine=str(engine),model=str(model),model_sha256=MODEL_SHA,source_checkout=str(runtime.SOURCE),abi=abi,toolchain=toolchain,effective=old['effective'],host=old['host'],actual_verifier='NOT_RUN',actual_attach='NOT_RUN',actual_inference='NOT_RUN')
-    save(out/'manifest.json',m);verify(out);return m
+    m=dict(schema=2,provenance=provenance(engine),admin_tools={'visudo':sha(Path('/usr/sbin/visudo'))},install_root=str(root),rule=fixed['CPS_RULE'],files=files,sources=inputs,kernel=os.uname().release,btf=btf_before,boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),uid=os.getuid(),allowed=sorted(os.sched_getaffinity(0)),h_installation=str(hroot),h_receipt=sha(hroot/'h-manifest.json'),comparison_installation=str(comparison),comparison_receipt=sha(comparison/'manifest.json'),engine=str(engine),model=str(model),model_sha256=MODEL_SHA,source_checkout=str(runtime.SOURCE),abi=abi,toolchain=toolchain,effective=old['effective'],host=old['host'],actual_verifier='NOT_RUN',actual_attach='NOT_RUN',actual_inference='NOT_RUN')
+    save(out/'manifest.json',m)
+    for name in [*FILES,'manifest.json']:(out/name).chmod(0o755 if name in ['broker','collector']else 0o644)
+    verify(out);return m
+def provenance(engine):
+    inputs=read(engine/'inputs.json');m=runtime.verify_build(engine)
+    return dict(source_head=runtime.run_capture(['git','-C',str(runtime.SOURCE),'rev-parse','HEAD']),
+        build_id=m['build_id'],build_source_revision=m['source_revision'],
+        engine_manifest_sha256=sha(engine/'manifest.json'),engine_inputs_sha256=sha(engine/'inputs.json'))
+
+# This is the entire code evaluated by privileged Python before approved source.
+# -I removes cwd/user packages; verified bytes are executed without reopening them.
+BOOTSTRAP = """import hashlib,os,stat,sys
+p,h=sys.argv[1:3]
+fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+with os.fdopen(fd,'rb')as f:
+ s=os.fstat(f.fileno());b=f.read(1048577)
+ if not stat.S_ISREG(s.st_mode) or s.st_mode&0o022 or len(b)>1048576 or hashlib.sha256(b).hexdigest()!=h:raise SystemExit('Administrator installer bytes changed')
+sys.argv=[p,*sys.argv[3:]]
+exec(compile(b,p,'exec'),{'__name__':'__main__','__file__':p,'VERIFIED_INSTALLER_SHA256':h})
+"""
+def administrator_command(stage,m,manifest_hash):
+    require(sha(stage/'manifest.json')==manifest_hash,'Approved manifest changed before administrator handoff')
+    installer=HERE/'admin_install.py';digest=m['sources']['tools/integration_v2/caller_state/admin_install.py']
+    require(sha(installer)==digest and installer.stat().st_uid==os.getuid()and not installer.stat().st_mode&0o022,'Installer bytes/owner/mode differ from approved source')
+    return ['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',BOOTSTRAP,str(installer),digest,
+        '--stage',str(stage),'--manifest-sha256',manifest_hash,'--installer-sha256',digest]
+
 def install(stage,expected_hash):
-    require(os.getuid()==os.geteuid()==0,'Manual administrator installer only')
-    fd=os.open(stage/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
-    with os.fdopen(fd,'rb')as source:raw=source.read(1048577)
-    require(len(raw)<=1048576 and hashlib.sha256(raw).hexdigest()==expected_hash,'Administrator manifest snapshot differs')
-    m=verify(stage,manifest=json.loads(raw));root=Path(m['install_root']);rule=Path(m['rule'])
-    require(not root.exists()and not rule.exists(),'Never overwrite a caller installation/rule')
-    for p in root.parents:
-        s=p.lstat();require(not p.is_symlink()and s.st_uid==0 and not s.st_mode&0o022,'Unsafe install parent')
-    root.mkdir(mode=0o755)
-    for n in sorted(FILES):
-        fd=os.open(stage/n,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
-        with os.fdopen(fd,'rb')as source:data=source.read(16777217)
-        require(len(data)<=16777216 and hashlib.sha256(data).hexdigest()==m['files'][n],'Held input FD hash differs: '+n)
-        with (root/n).open('xb')as dst:dst.write(data)
-        (root/n).chmod(0o755 if n in ['broker','collector']else 0o644)
-    with (root/'manifest.json').open('xb')as dst:dst.write(raw)
-    (root/'manifest.json').chmod(0o644)
-    subprocess.run(['/usr/sbin/visudo','-cf',str(root/'sudoers')],check=True)
-    with rule.open('xb')as dst:dst.write((root/'sudoers').read_bytes())
-    rule.chmod(0o440);subprocess.run(['/usr/sbin/visudo','-cf',str(rule)],check=True);verify(root,True);return root
+    raise RuntimeError('Legacy combined installer disabled; use sealed administrator_command from the normal-user runner')

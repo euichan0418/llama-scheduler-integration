@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "parent": "b8dceca8b059e7a21a0999d76ae65b066985dd47",
+  "status": "ADMINISTRATOR_BOUNDARY_REPAIRED_NONPRIVILEGED_VALIDATION_ONLY",
+  "manifest_schema": 2,
+  "manifest_sha256": "b0ae7f96be5616ed16847b9b9cd2cc63f27c7e8ba385f41acfab770839aa0098",
+  "installer_sha256": "e2443345fd2d8b80206a712e5f34b241aff34aefac76e95adc0ac470d07a22f6",
+  "native_files_sha256": {
+    "broker": "9a62577c18855bd1838df0cfc6dad92245728378c493c38f010c8f5fdb387ad7",
+    "collector": "3b69c59cec202b571eb9627dc8e1fa06dda2c672d056d429e507db6c4085387a",
+    "collector.bpf.o": "ca04b08a6fae4d2c35c0d3213950d93cbc5b927fa9506f37d43ed9044ebfce4e"
+  },
+  "old_failure": {
+    "stage": "Administrator source provenance read before first write",
+    "git_exit": 128,
+    "root_directory_created": false,
+    "sudoers_created": false,
+    "visits_started": 0
+  },
+  "tests": {
+    "status": "PASS",
+    "tests": 22,
+    "kernel": "DELIVERY_DOUBLE_NOT_VERIFIED",
+    "actual_C_core": true,
+    "actual_native_IPC": true,
+    "actual_product_session": true,
+    "sudo": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "administrator_regressions": 5,
+  "actual_git_ownership_failure": true,
+  "administrator_environment": "env -i PATH fixed / python3 -I -B",
+  "administrator_validation": "ACTUAL_VALIDATION_READS_AND_VISUDO",
+  "administrator_destination_writes": "UNPRIVILEGED_TEMPORARY_TREE_DOUBLE",
+  "first_manifest_hash_preserved": true,
+  "verified_input_bytes_copied": true,
+  "collector_policy_source": "BYTE_IDENTICAL_TO_PARENT",
+  "source_provenance_stage": "NORMAL_USER_ONLY",
+  "global_git_configuration_changed": false,
+  "source_repository_ownership_changed": false,
+  "build": "PASS_NOT_VERIFIER",
+  "actual_root_install": "NOT_RUN",
+  "actual_sudo": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "actual_post_install_preflight": "NOT_RUN",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}

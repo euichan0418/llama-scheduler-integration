@@ -2,6 +2,8 @@
 """Official caller-state diagnostic entrypoint. No automatic comparison escalation."""
 import argparse,fcntl,json,os,signal,subprocess,sys,traceback,uuid
 from pathlib import Path
+if os.geteuid()==0:
+    raise SystemExit('Use the sealed isolated administrator bootstrap; the product CLI is normal-user only')
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import runtime
 from intel_experiment import read,save,sha,require

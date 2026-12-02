@@ -1,5 +1,11 @@
 # NEW_A: Prefill 계산 호출자 한 스레드의 상태 진단
 
+업데이트: 관리자 설치의 Git ownership 실패를 수정한 최신 절차는
+[관리자 설치 경계 수정](NEW_A_CALLER_ADMIN_INSTALL_REPAIR.ko.md)을 따른다.
+아래 디스크 차단·17개 검사·자산 크기는 초기 b8dceca 준비 당시 기록이다.
+이후 디스크 차단은 해소됐고 새 schema2/관리자 분리 회귀는22개를 통과했다.
+실제 관리자 설치·커널 검증은 아직 NOT_RUN이며 옛 봉인 실행기를 새 검증으로 사용하지 않는다.
+
 작성: 2026-12-03. 구현·비특권 연결 검증·native/BPF 빌드 완료.
 **실제 실행 준비 판정은 BLOCKED_DISK다.** 실제 sudo/설치/verifier/attach/추론/성능 측정은 NOT_RUN이다.
 이 문서는 [이전 감사](NEW_A_PREFILL_LOSS_CAUSE_AUDIT.ko.md)를 대체하거나 과거 판정을 변경하지 않는다.

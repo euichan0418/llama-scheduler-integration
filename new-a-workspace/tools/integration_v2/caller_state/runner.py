@@ -37,11 +37,13 @@ def check(stage,out,head):
     for k in ['threads','batch_threads','threads_http','cpus','profile','policy','pool','transport','mixed_prefill']:require(cp['effective'][k]==m['effective'][k],'Resolved resource differs: '+k)
     save(checks/'check.json',dict(status='CALLER_OFFICIAL_PREFLIGHT_PASS_NO_LOAD',sudo='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN'))
     return m
-def install(stage,m):
-    if Path(m['install_root']).exists():assets.verify(Path(m['install_root']),True);return
+def install(stage,m,manifest_hash):
+    if Path(m['install_root']).exists():
+        assets.verify(Path(m['install_root']),True);require(sha(Path(m['install_root'])/'manifest.json')==manifest_hash,'Installed manifest differs');return
     print('CALLER_ADMIN_CHECKPOINT: foreground sudo receives password; fixed observer assets only',flush=True)
-    subprocess.run(['/usr/bin/sudo','/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-B',str(assets.HERE/'cli.py'),'cps-install','--stage',str(stage),'--manifest-sha256',sha(stage/'manifest.json')],check=True)
+    subprocess.run(['/usr/bin/sudo',*assets.administrator_command(stage,m,manifest_hash)],check=True)
     assets.verify(Path(m['install_root']),True)
+    require(sha(Path(m['install_root'])/'manifest.json')==manifest_hash,'Installed manifest differs')
 def auth(cfg,out):
     rows=[];error=None
     try:
@@ -109,7 +111,7 @@ def execute(stage,out,manifest_hash,*,comparison=False,review=None,check_only=Fa
         require(review==dict(status='CALLER_SINGLE_DIAGNOSTIC_PASS',manifest=manifest_hash,execution=state['successes']['single-H-ON'],comparison_sample=False),'Existing single review differs; preserve it')
         print('CALLER_SINGLE_DIAGNOSTIC_PASS; revalidated existing result; comparison NOT_STARTED; evidence='+str(out));return 0
     setup=time.monotonic()
-    try:install(stage,m)
+    try:install(stage,m,manifest_hash)
     finally:
         state['used_seconds']+=time.monotonic()-setup
         state.setdefault('setup_seconds',[]).append(time.monotonic()-setup);campaign.atomic(statepath,state)

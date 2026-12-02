@@ -327,6 +327,8 @@ def main(output,native_header):
     require_output=output.with_suffix('');require_output.mkdir(parents=True,exist_ok=False);os.environ['CPS_TEST_EVIDENCE']=str(require_output)
     with tempfile.TemporaryDirectory(prefix='caller-state-tests-')as t:
         BUILD=Path(t);compile_tests(BUILD,native_header)
-        r=unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c)for c in [CoreTests,Connections,NativeFailures,AnalysisTests,StaticContracts,SupervisorFlow,RunnerBoundaries]))
+        from . import admin_tests
+        admin_tests.STAGE=NATIVE_INCLUDE.parent
+        r=unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c)for c in [CoreTests,Connections,NativeFailures,AnalysisTests,StaticContracts,SupervisorFlow,RunnerBoundaries,admin_tests.AdministratorTests]))
         old.h.save(output,dict(status='PASS'if r.wasSuccessful()else'FAIL',tests=r.testsRun,kernel='DELIVERY_DOUBLE_NOT_VERIFIED',actual_C_core=True,actual_native_IPC=True,actual_product_session=True,sudo='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN'))
         return 0 if r.wasSuccessful()else 1
