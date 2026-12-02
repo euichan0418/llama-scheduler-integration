@@ -620,3 +620,151 @@ See [the Intel handoff and kernel procedure](../new-a-workspace/experiments/team
 The Intel Linux wrapper skips CPU temperature checks in build, doctor and
 inference. Disk requirements are greater than 128 MiB for the build and 32 MiB
 for validation and inference.
+
+## H call-scoped Prefill integration: nonprivileged validation complete (2026-12-02)
+
+Work is isolated on `feature/new-a-prefill-gate`, based on a7ec61c. The original
+dirty worktree and its experiment results remain untouched. Verified all 108
+sealed preparation source hashes in the final standalone HDQL campaign.
+The imported H BPF source is 137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696.
+D/X are native test references; Q/L and the arithmetic A candidate are excluded.
+H state/generation/call-boundary semantics are retained. Loader integration uses
+the existing dynamic owner/CPU Guard, replacing the experiment PC constants.
+Root assets are isolated in a new product installation with no sudoers changes.
+
+The existing `integration_v2.sh` routes explicit h-test/h-build/h-check/
+h-install/h-prepare/h-preflight/h-run commands; run.sh accepts --h-prefill-gate.
+Existing defaults stay intact. Ordinary CPU/AMD tests do not gain H's libbpf
+development dependency. Current state-only engine is rejected; a separate
+unchanged-source OpenMP/all-markers engine build passed.
+
+The original integration tests passed 101 cases; H passed 68 native/process/IPC
+cases plus 48,000 actual-selector scenarios. Root CI tests passed 7+10 cases.
+Shell/Python syntax passed. H static checks passed 12 programs, PARTIAL flags8,
+400-byte mmap state and byte/relocation identity of eight D callbacks. All 12
+legacy FULL/Lite policy variants and their C checks built without loading.
+Doctor resolved this host to 4/8, HTTP8, detected P4+E4 CPUs; actual H parallel1
+worker/runtime validation remains pending. Archived H validators accepted all
+eight saved H visits, without turning them into new port runtime evidence.
+
+Actual mock process tests reproduced STOP/proc/pidfd exit code71. Keep control
+through target reap, and wait only a clean STOP's same pidfd for the existing
+bounded poll interval. A live identity mismatch is still rejected. Native H
+state and BPF policy semantics remain unchanged. First and cleanup errors,
+SIGINT/SIGTERM cancellation and privileged-peer authentication are tested.
+
+Historical HDQL observed H-D completion mean -7.091871 ms (6/2 wins/losses),
+95% interval [-134.366096,+120.182354] ms. Prefill mean -31.290250 ms. Global
+superiority remains inconclusive; STRICT_ACCEPTANCE=FAILED, safety_verdict=FAIL,
+OVERHEAD_REVIEW_REQUIRED are preserved. Linux was absent from that comparison.
+
+Original dirty files, branch/HEAD and kernel43/44 main/Pilot raw hashes remain
+unchanged. No sudo, installation, load/attach, inference or performance
+experiment was run. The operator instructions and exact manual commands are
+in `new-a-workspace/docs/NEW_A_PREFILL_GATE.ko.md`; portable validation and
+limitations are in NEW_A_PREFILL_GATE_VALIDATION.ko.md and its JSON counterpart.
+All actual privileged/LLM acceptance items are NOT_RUN; historical safety FAIL
+is unchanged. Next milestone: review the draft PR, then obtain separate manual
+kernel/functional approval. Do not infer safety or performance acceptance from
+the nonprivileged checks.
+
+## CI patch-history correction (2026-12-02)
+
+The initial push and draft PR checks passed syntax/unit steps but failed
+whitespace. Checkout depth1 hid the parent; `git show --check HEAD` treated the
+whole historical tree as additions, reporting pre-existing Frozen/vendor
+whitespace. Those source/results files remain untouched. Fetch full history and
+check the actual PR base or push-before diff with the same strict `--check`.
+Do not silently treat a shallow boundary as a real root commit. Five fixture
+tests reproduce the shallow false positive, reject missing history and new bad
+whitespace, and check real-root/new-branch cases. The 17 existing root CI tests
+remain; no scheduler/runtime/guard acceptance rule changes. The H build/source
+identity still verifies after this CI-only change. Draft PR #1 remains pending
+manual kernel/functional review.
+
+
+## H registered-startup503 repair and official single-terminal owner (2026-12-02)
+
+Audited the real 43fa7e4 attempt without changing its files. Product primary was
+HTTP503 during model loading; cleanup killed the selected target before any ARM.
+The actual C out branch then recorded H_STOP16/H_STOP_EVENT7. ABI1 and registered
+identity were initialized; process/task cookies bind at the first armed marker.
+The old local supervisor interrupted in-progress product cleanup after Loader1.
+
+Keep BPF/Loader/state/channel/identity and all scheduling algorithms unchanged.
+Accept only the reviewed GET /health Loading model503 as a startup state, within
+the original deadline; record health observations. All other HTTP errors remain
+fatal and POSTs are never retried. Official h-once owns the full lifecycle and
+drains product cleanup after a Loader exit instead of injecting premature SIGINT.
+Explicit controller-only receipt migration preserves the old root manifest and
+native bytes; no native rebuild/copy, sudoers, power, or service changes.
+
+The production C lifecycle and selected-child fork/exec/registration/wait are
+included directly in a new connection test; kernel authority/maps/probes and LLM
+are explicit doubles. Original43fa reproduces503 -> STOP16/event7/ARM0; corrected
+connection reaches 503 ->200 ->3 ARM/DISARM ->STOP with no H error. Userspace FD
+counts return4->4. ABI/protocol/cookie faults, early exit, deadlines, SIGINT/TERM,
+ACK/EOF/PID races and first/secondary failure evidence are checked. Details and
+limitations: NEW_A_PREFILL_GATE_STARTUP_REPAIR.ko.md. Real new root install,
+verifier/attach/inference remain NOT_RUN. Keep Draft PR pending actual validation.
+
+Commands: integration_v2.sh test; h-test --output new-report.json; Python/root CI
+checks; staged-receipt static check of unchanged native assets. Next milestone:
+commit/push validated product changes, prepare one manual operator command on a
+new path, then audit its actual result separately. Preserve all old failures.
+
+
+Final local checks:115 H/connection/owner tests and48000 selector scenarios PASS;
+existing101 integration cases and22 root CI cases PASS. Reused native static
+check PASS_NOT_VERIFIER. Manifest migration itself is tested only with a
+privilege boundary double; real root update remains NOT_RUN. Check-only pending
+migration is REQUIRED_NO_LOAD/exit2, never functional failure/PASS. Source hashes
+and before/after state are recorded in STARTUP_REPAIR_VALIDATION.json. Actual
+operator command is prepared separately with the final branch HEAD and a new
+attempt path; do not reuse either prior failure. No kernel or inference run.
+
+
+Pre-publish real read-only preparation caught a missing relaxed_host_checks
+Namespace default in the new owner resource factory. Match official h-prepare's
+strict False/action defaults, add a real resolver/topology regression, and keep
+the failed check evidence. Final complete H suite116 plus48000 selector cases
+PASS; no real privilege/kernel/inference action. Recheck the final clean commit
+before publishing the single operator command.
+
+## 2026-12-02 — H 실제 단일 터미널 성공 증거 감사
+
+- 사용자 실행 커밋 `5e1c4e8ffc93b294d12bdd95a6d2e3e2b29ccf8b`, kernel 7.0.0-44의 `H_ONE_TERMINAL_FUNCTIONAL_PASS` 저장 증거 49개 파일을 읽기 전용으로 감사했다. 이 문서 갱신에서 sudo/install/load/추론은 0회이며 정책·제품 코드는 바꾸지 않았다.
+- 초기/root backup receipt → 실제 controller-only 갱신 receipt → checkpoint source seal을 Git 실행 커밋과 대조했다. 기존 서버/H BPF/Loader/child·DSO의 11개 native 자산과 Frozen GGUF 해시는 그대로다.
+- 실제 loading503 34회 후 ready200을 확인하고 세대1–3의 warmup2/measured1을 완료했다. ARM/DISARM/STOP=3/3/1, Prefill6/6, Decode381/381, 오류0, gate/armed/call_depth0, stopped1. 920/128·cache_n0·deterministic text·worker SCHED_EXT/동일 P4+E4 mask를 확인했다.
+- 측정 HTTP17555.058659ms, 제어 포함17556.759805ms, Prefill11461.657ms/80.2676tok/s, Decode6087.468ms/21.0268tok/s. n=1이며 warmup과 합산하거나 성능 우위로 해석하지 않는다. 요청별 Process CPU/Migration과 token IDs는 NOT_AVAILABLE다.
+- 저장된 Cleanup PASS, 모든 직접 관리 stage 종료0, call links2/2/error0, 소유 프로세스/socket 부재, 최종/감사 시 disabled를 확인했다. 비특권 `bpftool link show`는 Operation not permitted이므로 global link/FD inventory는 NOT_VERIFIED다. 실제 sudo 만료 재인증·오류/신호 정리는 NOT_RUN이다.
+- 재계산: 원 checkout의 `python3 new-a-workspace/state/integration-v2/h-functional-success-audit-20261202/audit.py`. 공식 read-only verify_bundle/server_contract/validate_terminal/verify_loader와 ACK/fixture/raw/hash 비교를 수행했다. 이전 실패 seal과 원 사용자13개 파일 해시는 동일하다. 대용량 raw와 개인 설치 자료는 공유하지 않는다.
+- 문서 게시 검사: 필수 root CI Python tests 7+10+5=22 PASS, shell/Python syntax·문서의 bash/embedded Python 구문·Markdown 링크·JSON 수치/개인 경로 배제·diff 공백 PASS. 코드 변경이 없어 기존 빌드를 해시와 공식 read-only 계약으로 재검증했으며 재컴파일하지 않았다.
+- 공개 증거·한계: `new-a-workspace/docs/NEW_A_PREFILL_GATE_FUNCTIONAL_VALIDATION.{ko.md,json}`. 기본 사용 문서에 실제 검증 결과 및 팀원 configuration/단일 터미널 명령을 추가했다. 이전 비특권/실패 단계 문서와 과거 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED는 보존했다.
+- 다음 단계: Draft PR에서 범위 검토. 다른 커널/호스트, 실제 오류 정리·만료 인증 및 대조 성능 검증은 별도 승인 후 진행한다. 이번 요청에 새 실험은 포함하지 않는다.
+
+## 2026-12-02 — 통합 Linux/D/H 새 대응 캠페인 준비
+
+- 출발점은 clean feature/new-a-prefill-gate 014f426, 기존 H 실제 정상 기능 커밋5e1c4e8이다. 원 사용자 root worktree·미커밋13파일·H 정상/실패 증거와 연구 raw를 보존한다. 이 작업의 실제 sudo/install/load/추론/성능 횟수는0이다.
+- 공식 integration_v2.sh에 cdh-*를 추가했다. 기존 성공 Product/Supervisor를 상속하고 원본 H 정책/Loader/client/health 분류/cleanup을 재사용한다. 공통 통합 server/client/시계·출력·캐시·warmup2/measured1·기존 냉각을 연결했다. exact D source ef1a0d4를 최종 계약8408ad5 입력·독립 파일과 대조해 제품 경로에 포함했다. Q/L/observe 대체는 없다.
+- 기존 research broker의 서버4f9a99d와 통합 서버b3273d5가 달라 재사용하지 않는다. 새 root namespace의 고정 native broker·D Loader·객체만 준비하고 H engine/DSO/model은 빌린다. root actual 설치는 NOT_RUN이다. one-off 설치는 sudo가 직접 인증하며 이후는 cache-independent sudo -k -n 고정 경로, 부모/실제 controller 문맥을 load 전에 점검한다. 넓은 NOPASSWD/sudoers timeout/keepalive는 없다.
+- 정적/native 빌드: D10 programs/PARTIAL8/H map·call probes 없음, D/H 공통8 callbacks의 명령·relocation 동일, libbpf open-only, Loader/broker Werror, visudo syntax PASS. 실제 verifier/attach는 NOT_RUN이다. kernel/BTF/boot/UID/allowed/selected/자산 hash에 root 동작을 봉인했다. broker 자기참조 hash를 만들지 않고 broker/policy 뒤 receipt·manifest를 생성한다.
+- 기능6세션과 성능6블록18방문을 봉인하며 정상8구간을 단일 terminal이 관리한다. 기존42attempts/12invocations/5400s segment/32400s cumulative/600+390s reserve를 유지한다. 3방문=2970s, 2블록5940s는 초과하므로 한 블록씩 진행한다. 완료 raw 재검증 후 skip, 실패 자동재실행 금지, pre-load 명시 승인·Cleanup·identity 조건 외에는 RESUME_BLOCKED다.
+- 실제 공통 Python startup/HTTP·C D/H lifecycle/등록·H ACK/STOP을 일반 사용자 모의 프로세스로 검증했다. kernel/LLM/권한만 대역이다. 새 comparison signal override의 group 인자 누락을 Ctrl+C 시험으로 발견해 수정했고 소유 mock 잔존1개를 pidfd로 정리한 기록도 남겼다. 준비/실패/timeout/실제 SIGINT·FD/exit 경쟁, logical24방문/8구간/clean-boundary resume/skip·분석 schema/check-default를 검증했다. 기존 H116+48,000 selector, 통합101, root CI22 PASS다. 최종 CDH 검사는 ignored tests-release.json/log에 보존한다.
+- 현재 실제 H root 자산·GGUF·P4+E4·4/8/HTTP8/parallel1·AC/전원/70°C를 공식 prepare/preflight로 비특권 점검해 SHARED_PRODUCT_PREFLIGHT_PASS_NO_LOAD였다(48°C). 전원은 AC/Turbo off/powersave/EPP performance/P1.7GHz/E1.2GHz로 유지했다. clean release commit에서 cdh-campaign --check를 다시 실행한다. 실제 worker·신규권한·D kernel 검증은 아직 남는다.
+- 디스크는 모델/engine 추가복사0, 새 root 파일 약1.4MB다. 필수624MiB(빌드)/592MiB(실행), 권장1GiB를 구분하고512MiB reserve·64MiB raw budget을 유지한다. 기존 데이터 삭제/강제반복/시간 한도 확대를 하지 않는다.
+- 분석은 새 measured18개만 사용한다. H−D 완료시간1차, H−C/D−C 및 phase/HTTP 보조. Student t df5, 평균/중앙값<0·최소5승·95% 상한<0·모든LOO<0을 사전등록한다. Process CPU/Migration/token IDs/P-E 체류시간은 NOT_AVAILABLE, Decode 비열등 한도 미설정, 기존 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지다.
+- 상세 사용·권한·경계·예산·제한은 new-a-workspace/docs/NEW_A_CDH_CAMPAIGN.ko.md. 현재 PC의 별도 준비 자료는 원 checkout state/integration-v2/cdh-preparation-20261202/에 보존한다. 다음 단계는 clean commit/공식 check/사용자 단일 터미널 명령 제공이며 자동 실행·자동 merge는 하지 않는다.
+
+- Release 확인: eedbf51의 새 protocol/schedule 및 공식 cdh-campaign --check가 CDH_PREPARATION_PASS_NO_LOAD였다. 실제 RootH/모델/환경 검증이며 sudo·설치·attach·추론은0이다. 새 CDH19개 비특권 검사도 PASS, 원 H 성공49파일·실패로그·사용자13파일 hash는 동일하다. 문서-only 후속 commit 뒤 최종 protocol의 HEAD만 새 사전등록 경로에 고정해 check를 반복한다.
+
+
+## 2026-12-02 — CDH D 초기화 실패 감사·수정
+
+- 실제 실패 콘솔/ledger/raw를 읽었다. C Audit1회(warmup2/measured1)만 성공, D Audit은 객체10프로그램 identity 출력 직후 H 공용 count==12 검사에서 EUCLEAN으로 exit1, tee0, WAIT_READY였다. D 서버/요청·H·성능은 미시작. product_failure=null과 후속 Root broker/tee Cleanup 감사 오류를 모두 보존했다. 기존 C는 공식 revalidate PASS다.
+- H 원본/스케줄링 알고리즘을 바꾸지 않고 원본 SHA를 고정한 D 전용10프로그램 identity helper를 생성한다. 전체10 callback bytecode/relocation이 이전 D와 동일하고 H 공통8개도 동일하다. 기존 모의 검사가 skip했던 실제 generated loader.c/new_a_object_load/runtime_identity_loaded를 테스트에 연결했다.
+- 수정 전 같은 실제 D ELF에서10program 출력→EUCLEAN/exit1/준비 신호 없음 재현. 수정 후 실제 campaign→ComparisonSupervisor→공식 CLI→D C Loader/서버 등록/H native+client/HTTP를9방문(기능6+한 블록) 연결하고 완료 seal 재검증·skip 확인. 커널/root/LLM/긴 냉각 대기만 대역이며 실제 verifier·attach·LLM은 NOT_RUN이다. 별도 logical24/analysis, 기능 gate, EOF/timeout/SIGINT·첫+정리 오류·schema·실패 후 다음방문 차단도 검증했다. CDH25 PASS, 기존 H116+48000 selector PASS, 기존 integration24·root CI22 PASS.
+- 일반 앱 실행은 PID/comm 관측·안내로 변경하고 인자 저장/자동 종료/우회 승인을 제거했다. 캠페인·대상 서버/Loader/제어 소켓·독점 lock·sched_ext·identity·권한·전원·온도·시간 예산은 유지한다. 실패 콘솔은 visit/policy/primary/product/cleanup/exit/증거 위치를 함께 출력한다.
+- 기존 ledger/attempt/콘솔/설치 hash를 보존한다. loaded D 실패+Cleanup 미검증+source/Loader/receipt 변경으로 기존 캠페인 RESUME_BLOCKED/NEW_CAMPAIGN_REQUIRED다. --supersedes는 기존 tree/원시 재검증/환경·설계 동일성을 봉인하고 이전2시도/1구간/189.046916초를 원래 한도에서 차감하며 표본은 이식하지 않는다. 새 정상24세션/8구간 이후 전체26시도/9구간; 자동 재시도는 없다.
+- 공식 native 빌드 Werror·libbpf open-only·D10/PARTIAL8·visudo syntax PASS_NOT_VERIFIER. 빌드 scratch는 tmpfs, 영구 설치 준비물 약1.4MB만 저장하고 model/server/H 자산 복사0. 실제 설치/sudo/load/추론0. 새 고정 root 자산 갱신은 사용자 단일 실행기 안에서 전경 인증으로만 수행한다. 기존 root 설치는 남긴다.
+- 비공개 증거는 원 checkout state/integration-v2/cdh-visit-repair-20261202/의 이전 tree seal·성공 감사·before/fixed 연결·tests-release·native·D-policy-before-after에 있다. 공개 문서는 NEW_A_CDH_CAMPAIGN.ko.md의 실패 수정 절과 NEW_A_CDH_PREPARATION_VALIDATION.json repair를 따른다. 최종 clean commit에 새 계약과 공식 --check를 준비하며, 실제 기능6/성능18·권한·verifier·전역 link/FD는 별도 실제 검증으로 남긴다. 과거 safety FAIL/STRICT FAILED/OVERHEAD REVIEW 판정은 유지한다.

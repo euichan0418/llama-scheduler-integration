@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "scope": "Static call-structure contract; integrated binary runtime NOT_RUN",
+  "source_files": {
+    "tools/server/server-scx.cpp": "bc27181b90425452b3474f149e6416a66e5f328b8022f951e1e2ca5b66cf8b9f",
+    "tools/server/server-phase.h": "9b6165627fbb8f775a50fbc574a08d30914aae9ee3ca6679b3450ec3f79f459b",
+    "tools/server/server-context.cpp": "f99f0976495e834967624bd828c87a99b5d8717291bb1093d5a7279d15e973d8",
+    "src/llama-context.cpp": "b22a316e341b0272ba014adc729915ee30cb594eafdb1835f848f051306c3380",
+    "ggml/src/ggml-cpu/ggml-cpu.c": "5548359da1446a9bbf3fc43afb083cd2e23983ced19041ba0fc4e9bd64e1a09b",
+    "tools/server/server-scx.h": "8a4aa9cf9241edd007c223b2b8c2b6b27d7383be914f43e5ed25a8e512806e00"
+  },
+  "parallel": 1,
+  "backend": "openmp",
+  "gpu_layers": 0,
+  "transport": "scalar",
+  "mixed": "off",
+  "requests": "Controlled sequential single request only",
+  "remaining_validation": [
+    "Kernel verifier",
+    "Probe attachment and return pairing",
+    "Integrated process functional inference"
+  ],
+  "source_tree_fingerprint": "9b43811f56f2c9fae82c7fed80839e8703edf44e5320d3d19428e1d0e5f8fd4b"
+}

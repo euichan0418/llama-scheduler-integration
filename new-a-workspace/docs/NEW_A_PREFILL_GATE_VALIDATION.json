@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "status": "NONPRIVILEGED_INTEGRATION_CHECKS_PASS_KERNEL_PENDING",
+  "integration_base": "a7ec61c1e724bdb8199abbc0d91b613d4e8048a6",
+  "branch": "feature/new-a-prefill-gate",
+  "kernel": "7.0.0-44-generic",
+  "engine_build_id": "55eed56072c2eb60a9f8f256f3bd3bccd62f101cc14680a58439c513272f4b6a",
+  "engine_source_revision": "a7ec61c1e724bdb8199abbc0d91b613d4e8048a6",
+  "h_object_sha256": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+  "h_static": {
+    "status": "STATIC_PASS_NOT_VERIFIER",
+    "policy": "H",
+    "programs": 12,
+    "ops_flags": 8,
+    "unchanged_D_callbacks_code_and_relocations": [
+      "llama_enqueue",
+      "llama_dispatch",
+      "llama_running",
+      "llama_stopping",
+      "llama_enable",
+      "llama_init",
+      "llama_exit",
+      "new_a_set_cpumask"
+    ],
+    "open_only": "OPEN_ONLY_NO_LOAD: programs=12 h_state_bytes=400 mmapable=1",
+    "object_sha256": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+    "verifier": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "tests": {
+    "existing_integration": {
+      "counts": [
+        53,
+        22,
+        24,
+        2
+      ],
+      "total": 101,
+      "status": "PASS"
+    },
+    "h_native_process": {
+      "status": "PASS",
+      "tests": 68,
+      "selector_scenarios": 48000,
+      "process_names": [
+        "cc",
+        "loader-mock",
+        "mock-target",
+        "python3"
+      ],
+      "actual_native_state_and_socket_protocol": true,
+      "kernel_verifier": "NOT_RUN",
+      "actual_attach": "NOT_RUN",
+      "inference": "NOT_RUN",
+      "sudo": "NOT_RUN"
+    },
+    "root_ci": {
+      "m10b": 7,
+      "m11r": 10,
+      "status": "PASS",
+      "patch_whitespace": 5,
+      "total": 22
+    },
+    "shell_and_python_syntax": "PASS"
+  },
+  "legacy_scheduler_variants": 12,
+  "legacy_scheduler_build": "COMPILED_NOT_LOADED",
+  "current_host_configuration": {
+    "resources": "intel-hybrid-auto",
+    "decode": 4,
+    "prefill": 8,
+    "http_threads": 8,
+    "cpu_ids": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      9,
+      10,
+      11
+    ],
+    "scope": "Doctor only; actual H parallel1/worker policy NOT_RUN"
+  },
+  "archived_h_parser_visits": 8,
+  "preservation": {
+    "original_dirty_files": 13,
+    "original_head_and_branch": "UNCHANGED",
+    "kernel43_44_raw_files": {
+      "k43_main": 877,
+      "k43_pilot": 171,
+      "k44_main": 875,
+      "k44_pilot": 171
+    }
+  },
+  "actual_privileged_install": "NOT_RUN",
+  "actual_verifier": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "new_performance_experiments": 0,
+  "sudo_calls": 0,
+  "bpf_loads": 0,
+  "historical_strict_acceptance": "FAILED",
+  "historical_safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED",
+  "ci_history_fix": {
+    "initial_remote_checks": "FAILED_PATCH_WHITESPACE_SHALLOW_CHECKOUT",
+    "source_files_reformatted": false,
+    "whitespace_rules_relaxed": false,
+    "fetch_full_history": true,
+    "actual_patch_diff_check": true,
+    "fixture_tests": 5
+  }
+}
