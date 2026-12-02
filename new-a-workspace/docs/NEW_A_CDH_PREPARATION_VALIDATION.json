@@ -1,5 +1,5 @@
 {
-  "status": "NONPRIVILEGED_TESTS_AND_SHARED_PREFLIGHT_PASS",
+  "status": "CDH_PREPARATION_PASS_NO_LOAD",
   "scope": "Preparation only; no new sudo/load/inference/performance",
   "new_privileged_actions": 0,
   "new_real_llm_requests": 0,
@@ -52,5 +52,8 @@
   "kernel_verifier_D": "NOT_RUN",
   "strict_acceptance": "FAILED",
   "safety_verdict": "FAIL",
-  "overhead_review": "REQUIRED"
+  "overhead_review": "REQUIRED",
+  "official_cdh_check_commit": "eedbf51988896e67a23bb26c7da8855ca9360449",
+  "official_cdh_check": "PASS_NO_LOAD",
+  "operator_app_closure_and_idle_cooldown": "CHECKED_AT_ACTUAL_RUN_NOT_PERFORMED_DURING_CODEX"
 }

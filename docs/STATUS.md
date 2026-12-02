@@ -755,3 +755,5 @@ before publishing the single operator command.
 - 디스크는 모델/engine 추가복사0, 새 root 파일 약1.4MB다. 필수624MiB(빌드)/592MiB(실행), 권장1GiB를 구분하고512MiB reserve·64MiB raw budget을 유지한다. 기존 데이터 삭제/강제반복/시간 한도 확대를 하지 않는다.
 - 분석은 새 measured18개만 사용한다. H−D 완료시간1차, H−C/D−C 및 phase/HTTP 보조. Student t df5, 평균/중앙값<0·최소5승·95% 상한<0·모든LOO<0을 사전등록한다. Process CPU/Migration/token IDs/P-E 체류시간은 NOT_AVAILABLE, Decode 비열등 한도 미설정, 기존 STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지다.
 - 상세 사용·권한·경계·예산·제한은 new-a-workspace/docs/NEW_A_CDH_CAMPAIGN.ko.md. 현재 PC의 별도 준비 자료는 원 checkout state/integration-v2/cdh-preparation-20261202/에 보존한다. 다음 단계는 clean commit/공식 check/사용자 단일 터미널 명령 제공이며 자동 실행·자동 merge는 하지 않는다.
+
+- Release 확인: eedbf51의 새 protocol/schedule 및 공식 cdh-campaign --check가 CDH_PREPARATION_PASS_NO_LOAD였다. 실제 RootH/모델/환경 검증이며 sudo·설치·attach·추론은0이다. 새 CDH19개 비특권 검사도 PASS, 원 H 성공49파일·실패로그·사용자13파일 hash는 동일하다. 문서-only 후속 commit 뒤 최종 protocol의 HEAD만 새 사전등록 경로에 고정해 check를 반복한다.

@@ -141,3 +141,7 @@ bash new-a-workspace/scripts/integration_v2.sh cdh-campaign \
 1차 비교는 H−D의 제어 포함 완료시간이다. 새6쌍 전체, 평균·중앙값 음수, 최소5승, 대응 평균 Student t 양측95% 구간(df5) 상한<0, 모든 한 블록 제외 평균<0을 모두 요구한다. 나머지는 `INCONCLUSIVE_CRITERIA_NOT_MET`다. H−Linux/D−Linux와 HTTP·Prefill·Decode는 주요 보조 비교다. 시간은 음수, tok/s는 양수가 앞 정책 우세다.
 
 정책별 블록 절대값·평균·중앙값, 대응 차이·승/무/패·95% 구간·6개 leave-one-out 평균, 위치별 값(n=2/위치), 실패/재개 이력을 출력한다. 다른 정책의 phase 값을 합성하거나 최고값만 고르지 않는다. 극값을 사후 제외하지 않고 과거 독립/통합 단일 결과를 합산하지 않는다. 여러 비교·지표를 검토하므로 보조 구간만으로 광범위한 확증 주장을 하지 않는다. Decode 비열등 한도는 미설정이며 구간에0이 들어간다고 동등성이나 유지 보장을 뜻하지 않는다. 결과의 범위는 이 호스트·이 고정 워크로드다.
+
+## clean release 사전검사 기록
+
+커밋 `eedbf51988896e67a23bb26c7da8855ca9360449`에서 사전등록 후 공식 `cdh-campaign --check`가 실제 자산을 읽어 `CDH_PREPARATION_PASS_NO_LOAD`로 완료됐다. 상세 기계 판독 범위는 [준비 검증 JSON](NEW_A_CDH_PREPARATION_VALIDATION.json)에 있다. 신규 root 설치·실제 NOPASSWD·D verifier·기능6/성능18은 수행하지 않았다. 문서만 갱신된 후속 commit에서는 HEAD를 새 protocol에 고정하고 같은 check를 다시 수행한다. Codex 종료와 실제 idle/cooldown은 사용자 실행 시 검사한다.
