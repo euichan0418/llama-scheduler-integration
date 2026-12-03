@@ -1,0 +1,60 @@
+{
+  "status": "NONPRIVILEGED_VALIDATED_ACTUAL_RUN_PENDING",
+  "policy_parent_source_sha256": "137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696",
+  "baseline_h_head": "2a67a7faceaa04d160530d412e01c3d9d070b292",
+  "research_base_head": "d24f6f7153921c7a99b0ff30ffe42aceb64996df",
+  "native_build": "PASS",
+  "libbpf_open_only": "PASS_NOT_VERIFIER",
+  "programs_per_H_family": 12,
+  "partial_flags": 8,
+  "tests": {
+    "research": 18,
+    "selector_differential_inputs": 96000,
+    "callback_accounting_inputs": 48000,
+    "original_h": 116,
+    "original_cdh": 25,
+    "offline_ci": 7
+  },
+  "saved_baseline": {
+    "functional": 6,
+    "performance": 18,
+    "official_recalculation_matches": true
+  },
+  "plan": {
+    "functional": 8,
+    "exploration": 16,
+    "selected_expansion": 9,
+    "independent_confirmation": 18,
+    "maximum_admissions": 51,
+    "cumulative_seconds": 32400,
+    "old_quotas": "UNCHANGED"
+  },
+  "disk": {
+    "minimum_before_run_bytes": 794820608,
+    "minimum_before_build_bytes": 828375040,
+    "recommended_bytes": 2147483648,
+    "free_at_validation_bytes": 3817062400
+  },
+  "actual_administrator_install": "NOT_RUN",
+  "actual_cache_free_admission": "NOT_RUN",
+  "actual_verifier": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "actual_performance": "NOT_RUN",
+  "cpu_time": "NOT_AVAILABLE",
+  "migration": "NOT_AVAILABLE",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED",
+  "kernel_global_fd_absence": "NOT_VERIFIED",
+  "performance_improvement": "NOT_ESTABLISHED",
+  "active_candidates": [
+    "H_SHARED_FIFO",
+    "H_RANDOM_TIER_START"
+  ],
+  "archived_candidate": {
+    "name": "H_QUANTUM_5MS",
+    "status": "BLOCKED_KERNEL_REFILL_CONTRACT",
+    "actual_performance": "NOT_RUN"
+  }
+}

@@ -823,3 +823,13 @@ before publishing the single operator command.
 - 분석/출력 보호 회귀4개 및 기존offline군을 CI에 연결했다. 공유 보고서는 NEW_A_CALLER_ON_OFF_COMPLETED_AUDIT.ko.md와 작은 validation JSON, 비공개 산출물은 원 checkout caller-prefill-state-20261203/completed-review-20261203-report/다. 기존 봉인 계약을 새 분석 소스로 재봉인하지 않았고 향후실행은 별도계약이 필요하다. STRICT FAILED/safety FAIL/OVERHEAD REVIEW/HOLD 유지. Draft PR을 갱신하며 자동 merge하지 않는다.
 
 - 최종 새4회귀 포함 offline16개·portable22개·Python 구문/공백 검사가 PASS다. 필요한 추가정보/부담은 별도 Runtime Statistics 계약과 영향 검증, 전체 워커 identity/event 확장, collector 실제 CPU 간섭 교정이며 현재 준비/실행하지 않는다. 기존 실행기 source/HEAD 봉인을 새 분석으로 몰래 갱신하지 않았다.
+
+## 2026-12-03 — Independent NEW_A policy directions (preparation only)
+
+- Preserved shared H/N, root dirty worktree and completed CDH/caller evidence.
+- Reviewed CPU selection, queue order, quantum, common callback costs, and configuration; implemented independent H_SHARED_FIFO and H_RANDOM_TIER_START. Preserved/blocked H_QUANTUM_5MS after finding an unverified core20ms refill/accounting assumption. No kernel/LLM measurement or performance claim.
+- Actual BPF/Loader/native broker builds and open-only state/program/PARTIAL checks; real callback differential tests and whole Loader initialization/identity/IPC with explicit kernel/LLM doubles.
+- One-terminal finite staged plan: 8 functional +16 exploration, at most9 expansion +18 held-out visits; fixed screening and six-pair Student t acceptance; separate samples. New immutable51-admission namespace, old quotas untouched. Existing deadlines/cooling/Guard retained.
+- Commands: `PYTHONPATH=new-a-workspace/tools/integration_v2:new-a-workspace/tools python3 -m policy_research.cli --help`; native tests via `policy_research.tests --stage ... --output ...`; portable gates via `policy_research.offline_tests`; official read-only preflight via `scripts/new-a-policy-research.sh --protocol ... --check` inside new-a-workspace.
+- Root install is isolated/Git-free held-byte validation. Actual install/cache-free admission/verifier/attach/inference/performance remain NOT_RUN. CPU time/migrations unavailable as common C/H metrics. Historical strict/safety/overhead verdicts unchanged.
+- Report: `new-a-workspace/docs/NEW_A_POLICY_DIRECTIONS_RESEARCH.ko.md`. Next milestone is the user-run sealed functional gate; any failed visit stops later work, preserved complete results require explicit verified-boundary resume.

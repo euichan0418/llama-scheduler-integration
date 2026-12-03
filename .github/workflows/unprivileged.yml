@@ -59,6 +59,11 @@ jobs:
           raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
           PY
 
+      - name: Independent policy research offline gates
+        run: |
+          python3 -m py_compile new-a-workspace/tools/integration_v2/policy_research/*.py
+          PYTHONPATH=new-a-workspace/tools/integration_v2:new-a-workspace/tools python3 -m policy_research.offline_tests
+
       - name: Patch whitespace
         env:
           PATCH_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
