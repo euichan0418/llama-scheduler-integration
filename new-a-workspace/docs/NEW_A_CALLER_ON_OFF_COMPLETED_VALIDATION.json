@@ -1,0 +1,48 @@
+{
+  "status": "SAVED_EVIDENCE_REVIEW_COMPLETE",
+  "original_head": "9ebdbcf04cef470e8720c9be6537dd59f95d7ceb",
+  "continuation_head": "010ada74f7a79d8f66a25d41782febfa22beeec5",
+  "functional_sessions": 8,
+  "performance_visits": 16,
+  "retained_performance": 9,
+  "continued_performance": 7,
+  "total_http_requests": 72,
+  "raw_unchanged": true,
+  "old_analysis_exactly_reproduced": true,
+  "numeric_groups_unchanged": 39,
+  "corrected_prefill_tps_wins": {
+    "OFF": [
+      0,
+      0,
+      4
+    ],
+    "ON": [
+      0,
+      0,
+      4
+    ]
+  },
+  "decode_rate_aggregate_counts_unchanged_but_direction_fixed": true,
+  "descriptive_effects_have_no_policy_wins": true,
+  "measured_ON_calls": 16,
+  "performance_warmup_calls": 32,
+  "total_validated_calls": 72,
+  "ns_accounting_exact": true,
+  "unknown_ns": 0,
+  "quality_errors": 0,
+  "block3_gap_monotonic_seconds": 29227.98915957,
+  "failed_influence_subgates": 14,
+  "overhead_gate": "HOLD_INFLUENCE_LARGE_OR_UNCERTAIN",
+  "root_kernel_inference_executions_this_task": 0,
+  "callback_cpu_time": "NOT_MEASURED",
+  "recommendation": "DEFER_ADDITIONAL_WORK",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED",
+  "tests": {
+    "reporting_and_raw_protection": 4,
+    "offline_including_regressions": 16,
+    "portable": 22,
+    "actual_privileged_runs": 0
+  }
+}

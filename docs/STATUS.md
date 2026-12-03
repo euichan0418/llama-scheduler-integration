@@ -778,3 +778,48 @@ before publishing the single operator command.
 - 다음 한 질문은 유효 Prefill 계산 호출자 한 TID의 runnable 재대기가 H에서 C보다 늘어나는지다. C/H ON/OFF 영향과 gap interaction 제안만 만들었고 새 ABI/identity/IPC/READY·Cleanup 연결·시간/설치 계약은 미구현이다. Process CPU Time 누락 상태로 과거 오버헤드 관문 PASS를 선언하지 않는다.
 - 명령: python3 new-a-workspace/tools/prefill_loss_audit.py --reference <sealed-H> --campaign <ready> --analysis <analysis.json> --n <preserved-N> --output <new-output>; python3 -m unittest discover -s new-a-workspace/tools -p test_prefill_loss_audit.py -v; python3 -m py_compile new-a-workspace/tools/{prefill_loss_audit,test_prefill_loss_audit}.py. 저장24세션 감사 PASS, 조건 차단/제안6개 테스트와 Python compile PASS. 증거는 원 project state/integration-v2/prefill-loss-audit-20261203/saved-audit-02 및 로그다.
 - 디스크는 기존512MiB reserve보다 낮고 새 수집기/권한/봉인/오버헤드가 준비되지 않아 LIVE_DIAGNOSTIC_NOT_READY다. 실제 sudo·설치·load/attach·추론·N 장기 실험0회이며 실행 명령 없음. STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지. 다음 milestone은 범위·영향 기준 검토 후 별도 소형 관측기 연결 가능성 검증이며 실제 실행 승인을 자동 계승하지 않는다.
+
+## 2026-12-03 — Prefill 호출자 최소 상태 진단 구현·비특권 연결
+
+- 감사 bac01641에서 독립 `diagnostic/new-a-caller-prefill-state` 브랜치를 만들었다. H2a67a7f/Nb7b8cde/원 사용자 checkout과 기존 정상·실패 raw를 보존한다. 기존 CDH24세션/72응답 저장 검증도 다시 통과했다. sudo/install/load/추론/성능/N 장기 캠페인은 모두0회다.
+- `tools/integration_v2/caller_state/`의 별도 BPF6프로그램·고정1216B state·native Loader·root broker·Python IPC를 기존 실제 CDH Product/Supervisor/Session/Client에 연결했다. leader caller 한 TID의 유효 Prefill 호출에서만 scheduled residence/WAKE/PREEMPT/REQUEUE/SLEEP/UNKNOWN을 같은 monotonic 시계로 집계한다. 요청 세대/markerless Prefill/첫 Decode/identity·context를 검증하며 scheduler/DSQ/vtime/Guard/H 제어는 변경하지 않았다.
+- 호출 길이=6개 서로 겹치지 않는 상태 합을 ns 정수로 검사한다. 불명확한 wake-running, lock 충돌·역행·unknown·열린 호출·잘못된 cookie/순서·ABI·ACK·map/export/정리 실패는 유효 표본이 아니다. 최초 오류/fault를 고정 보존한다. 일관성을 깨지 않는 OUT/IN 완전 누락은 검출 불가라는 반례와 RCU/globalFD 검증 한계를 명시했다.
+- 최종 비특권17개 검사(실제 C2000합법 상태열 포함)는 native 초기화·직렬화·pidfd·실제 H lifecycle/Client·HTTP503→200·공식 CLI·기존 supervisor 연결을 통과했다. 커널 전달/특권과 LLM만 대역이며 실제 verifier 성공 주장이 아니다. ACK 누락/EOF·조기종료/SIGINT/마감/export 오류·첫+정리 오류·정상 STOP/FD·완료 raw 재개 무덮어쓰기·실패 다음 방문 차단을 확인했다. 기존 CDH25, portable22, offline12, shell/Python 구문도 PASS다.
+- 첫 CDH 재검증1개 실패는 새 sparse worktree에 ignored state 디렉터리가 없었기 때문이다. 로그를 보존하고 디렉터리만 준비한 뒤25개 PASS를 확인했다. 제품 코드/검사를 완화하지 않았다. 최종 CPS17 및 CDH25 raw와 로그는 원 checkout의 state/integration-v2/caller-prefill-state-20261203/ 아래 보존한다.
+- Clang BPF/native Werror·libbpf open-only·실제 ELF BTF 전체 offset·프로그램/맵 목록·visudo 문법 PASS_NOT_VERIFIER다. 소스/BTF 시작~종료 hash를 봉인했다. collector→broker→rule→receipt→manifest 순서이며 자기참조 hash 없음, installer는 held manifest/input FD hash와 root 소유 사본을 검증한다. 제한된 native `sudo -k -n`만 허용하고 기존 H/CDH 설치 자산은 재사용한다. 실제 설치/캐시 없는 권한은 NOT_RUN이다.
+- `cps-single`은 H_ON1방문(warmup2/measured1) 후 종료한다. 별도 실제 단일 raw 검토와 영향 기준 승인 전에는 비교를 시작하지 않는다. 비교는 C/H OFF/ON 기능8+4블록16방문, 위치 균형과 기존600+390/420/480/5400/32400 한도를 유지하며 별도10800초 누적 상한을 둔다. Process CPU/Migration NOT_AVAILABLE, time-only 영향 기준은 제안/HOLD다.
+- 빌드는 tmpfs에서 수행했다. 모델/서버 추가복사0, 영구 설치6파일1291764B(4096반올림1306624B)만 준비했다. 실제 free는592MiB 실행 최소보다 낮아 **BLOCKED_DISK**, 공식 실행 준비 PASS가 아니다. 전원·온도 기준을 변경하거나 사용자 데이터를 삭제하지 않았다. 고정 single-terminal wrapper의 --check 결과와 정확한 free/부족량은 로컬 readiness.json에 남긴다.
+- 명령·상태 정의·권한·회계·범위·제한은 `NEW_A_CALLER_PREFILL_STATE_DIAGNOSTIC.ko.md`, 작은 공유용 정적/비특권 근거는 `NEW_A_CALLER_PREFILL_STATE_VALIDATION.json`을 따른다. 실제 kernel checkpoint는 사용자 수동 단일 실행으로 남긴다. STRICT_ACCEPTANCE=FAILED/safety_verdict=FAIL/OVERHEAD_REVIEW_REQUIRED 유지. 다음 milestone은 공간/공식 preflight 해결 뒤 별도 승인된 H 단일 진단 결과 검토이며 ON/OFF 자동 확대나 merge는 하지 않는다.
+
+## 2026-12-03 — 호출자 진단 관리자 설치 Git ownership 실패 수정
+
+- 실제 console.I74PrfK7의 최초 경로는 root assets.install→사용자용 verify→server_contract→verify_build→source_inputs→git HEAD다. 사용자 소유 H worktree를 root가 조회해128로 거부됐다. 설치 폴더/규칙 모두 부재, attempts/successes0, segments0으로 설치/Loader/요청 미시작이다. 이전 raw/봉인을 유지한다.
+- 사용자 Git/source provenance와 관리자 승인 manifest/payload/root asset 검증을 분리했다. stdlib-only admin_install은 Git/사용자 모듈을 import/호출하지 않는다. env-i/Python-I bootstrap은 승인된 installer bytes를 held FD에서 해시 확인 후 재개방 없이 실행한다. 최초 manifest hash를 root까지 전달하며 바뀐 manifest를 재해시해 새 승인으로 취급하지 않는다. source 검증은 사용자 단계와 설치 후 공식 검사에 유지한다.
+- 독립 관리자 검증은 실제 root H/CDH 영수증/자산·alias·빌드 identity·kernel/BTF/boot·ABI·ELF·정확한 고정 규칙·visudo·payload hash/권한을 확인한다. held bytes 배타적 복사와 root 소유 재검산 후 규칙을 활성화하며 부분/중복 설치를 덮어쓰지 않는다. staging0644/0755를 명시했다. Git 전역 예외/chown/광범위 환경·NOPASSWD는 추가하지 않았다. 기존 H/CDH/native broker 관리 경로도 감사했고 해당 source receipt는 변경하지 않았다.
+- 실제 Git test-owner 입력으로 동일 소스에서 dubious ownership/128을 재현하고, 같은 정리 환경/-I 아래 실제 관리자 read/검증/visudo·IPC·제품 순서를 연결했다. privileged destination writes/소유권과 kernel/LLM만 명시적으로 대역이다. bootstrap의 실제 root 권한 거부도 확인했다. 변조/교체·부분/중복·실패 뒤 다음 방문 차단을 공식 cps-test에 통합해22개 PASS, 기존 portable22/offline12/문법 PASS다. 개발 중 권한/대역 오류 기록을 보존했다. 실제 root 성공으로 표현하지 않는다.
+- 새 schema2/namespace/commit에 맞춘 별도 ready 경로를 만들고 옛 setup3.588초를 새 ledger에 계승한다. collector.c/collector.bpf.c/core.h/broker.c 및 H 알고리즘은 b8dceca와 byte 동일하다. 모델/서버 복사·실제 sudo/설치/load/추론0회. 새 실제 관리자 실행·설치 후 공식 검사/권한/verifier/관측 품질은 NOT_RUN이다. 상세는 NEW_A_CALLER_ADMIN_INSTALL_REPAIR.ko.md; STRICT FAILED/safety FAIL/OVERHEAD REVIEW/HOLD 유지. 다음 milestone은 사용자 단일 터미널 수동 체크포인트다.
+
+## 2026-12-03 — 호출자 비교 block-3-H_ON 무출력70 감사와 유한 재개
+
+- 실제 sudo proxy70/tee0, controller 미시작을 확인했다. 기존 CDH broker의 설치 수명 quota42는 auth probe에서 검사하지 않고 execute에서 메시지 없이 거부한다. 같은 설치의 과거24+단일1+현재17을 각각 공식 raw로 재검증해42 입장을 확인했다. protected quota 직접 스냅샷/원 분기 PC는 비특권으로 미확인이고 인증/verifier/온도 실패로 재분류하지 않았다.
+- 기존 ledger/실패/17개 방문/H/N·CPS·CDH·서버 source와 설치 receipt를 그대로 보존했다. 별도 caller_recovery sibling과 amendment로8기능+9성능을 유지하며 남은7개만 준비한다. 관리자 관문에서 old quota42/실패 token 부재/old lease를 확인한 경우에만 별도7회·고정정책순서 grant를 설치한다. old quota reset/증가나 원 캠페인42시도/12구간/10800초 예산 확대는 없다. 원 CLI --resume은 계속 BLOCKED이고 새 경로는 조건부 RESUME_AVAILABLE이다.
+- 실제 구 C quota 분기→무출력70과 새 C→reason/70을 supervisor+tee에 연결했다. 최초 오류·실제 코드·부분 Cleanup·취소 STOP/reap, 공식 raw 유지·7개 순서·완료 skip·실패 이후 차단·분석 schema를 검증했다. 새14회귀 PASS와 기존22회귀 PASS, native Werror/visudo/인자 제한 검증을 완료했다. 초기 설치 테스트 fixture는 이미 설치된 상태라 테스트 프로세스에서 미설치 전제만 분리했고 기존 제품/test source receipt는 수정하지 않았다.
+- 실패 PID/owner·token socket 부재와 disabled를 확인했다. root /proc 일부와 global BPF links/FD는 NOT_VERIFIED다. 실제 sudo/설치/권한/BPF/추론/성능은0회, 새 root admission/재개는 NOT_RUN이다. 기존 cleanup null/실패를 PASS로 바꾸지 않았다. 다음 milestone은 사용자 한 터미널 명령의 root admission 체크포인트다.
+- 명령/계약/검증/차단 조건은 NEW_A_CALLER_QUOTA_RECOVERY.ko.md와 작은 validation JSON을 따른다. block3의 중단 간격을 숨기지 않으며 불완전 비교/계측 영향/병목 판정은 HOLD다. STRICT FAILED/safety FAIL/OVERHEAD REVIEW를 유지한다. raw·모델·native payload·개인 sudoers는 커밋하지 않는다.
+
+- 공식 --check가 새 재개 코드의 staging/root 경로 혼동을 owner 검사로 차단했다. 사용자 native staging 경로와 설치 manifest 동일 SHA를 amendment에 명시해 수정했고 role 회귀를 추가했다. 첫 ready 봉인/콘솔을 유지하고 별도 ready-v2를 준비했다.
+
+- 정상 Linux Guard STOP도 새 token의 broker로 보내도록 controller adapter를 연결했다. 새 세션에서 C/H OFF/ON 4개 실제 사용자 공간 startup/HTTP/native H·observer IPC/STOP/Cleanup을 추가 검증했다. 최종 ready-v3 봉인은 정책·측정 코드 불변/기존 raw 재검증을 유지하며 root/커널/LLM만 대역이다.
+
+- 최종 a8e92cc 코드·ready-v3에서 공식 비특권 --check가 CGR_OFFICIAL_PREFLIGHT_PASS_NO_LOAD, cli0/tee0으로 통과했다. 원본17개/자산/사용자 staging·설치 역할/현재 호스트를 검증했으며 root admission/실제 재개는 NOT_RUN이다.
+
+## 2026-12-03 — 완료된 caller OFF/ON 저장 증거 감사·처리량 승패 정정
+
+- 원래9ebdbcf의 기능8/성능9와 continuation010ada7의 성능7을 각각 원 계약/complete seal/역사적 source/설치 receipt로 검증했다. 총24성공/25시도·HTTP72, 원래 preload 실패는 제외하고 보존했다. 기존 분석 전체를 당시 코드와16개 연결 raw로 정확히 재현했고 원시/원장/기존 분석 tree는 불변이다. 새 sudo/설치/BPF/추론/재측정은0회다.
+- paired가 모든 음수를 승으로 처리한 오류를 수정했다. 처리량 H−C 양수가 승이고 시간은 음수가 승이다. Prefill ON/OFF 4승은 각각0승4패로 정정된다. Decode 집계2/2는 같지만 승리 블록 방향이 바뀐다. 영향/interaction/상태는 승패 대신 음/0/양을 출력하고 reporting_schema2에서 중립 wins/ties/losses=null이다. 평균·중앙값·CI·LOO39그룹과 HOLD 기준은 그대로다. Markdown에 빠졌던 상태 요약과 별도 호출별/ordinal별 n4/합계 표·정수ns CSV도 출력했다.
+- 측정 ON16호출·성능warmup32·기능24호출을 분리하고 모든72호출의 정확한 ns 회계/unknown0/오류0/경계clip을 검산했다. ON H−C runnable평균+99.227ms(4/4 증가), wake+132.702ms이나 전체nonexecution은−95.040ms다. RUN체류+421.876ms를 CPU/callback 비용으로 해석하지 않았다. caller한TID/전체워커아님/영향HOLD/숨은완전이벤트누락 한계 유지.
+- 14개 영향 세부조건이 모두 실패한다. block3의 이전EXIT→새START 간격29227.989초, power설정 동일/기록throttle증가0이나 실제env값·nice·시스템DSO 과거SHA·phase별주파수는 미기록이다. codex/firefox 존재 기록은 비차단·시각/visit직접binding 없음이며 인과 단정하지 않는다. block3제외는 사후 민감도만이며 주결과 대체가 아니다.
+- 실제 설치 BPF객체의 disassembly와 소스로 globalTP의 필터 전 configlookup, noncaller cookie/state조회, Decode/inactive probe, nativepoll/identity, 요청경계 snapshot/export를 확인했다. STOP/최종내보내기는 요청clock밖이다. 정적helper나 ON−OFF를 순수 비용으로 환산하지 않았다. 선택은 다: 병목 미확정으로 추가 후보/수집기/장기 실험 보류다. H/N과 정책·수집기 소스/자산을 보존했다.
+- 분석/출력 보호 회귀4개 및 기존offline군을 CI에 연결했다. 공유 보고서는 NEW_A_CALLER_ON_OFF_COMPLETED_AUDIT.ko.md와 작은 validation JSON, 비공개 산출물은 원 checkout caller-prefill-state-20261203/completed-review-20261203-report/다. 기존 봉인 계약을 새 분석 소스로 재봉인하지 않았고 향후실행은 별도계약이 필요하다. STRICT FAILED/safety FAIL/OVERHEAD REVIEW/HOLD 유지. Draft PR을 갱신하며 자동 merge하지 않는다.
+
+- 최종 새4회귀 포함 offline16개·portable22개·Python 구문/공백 검사가 PASS다. 필요한 추가정보/부담은 별도 Runtime Statistics 계약과 영향 검증, 전체 워커 identity/event 확장, collector 실제 CPU 간섭 교정이며 현재 준비/실행하지 않는다. 기존 실행기 source/HEAD 봉인을 새 분석으로 몰래 갱신하지 않았다.
