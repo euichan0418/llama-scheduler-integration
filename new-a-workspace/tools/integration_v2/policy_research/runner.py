@@ -24,9 +24,9 @@ def prepare(stage,out):
     plan.validate_plan();m=assets.verify(stage);h.safe_boundary();h.check_host(h.host(m['effective']['cpus']),m['host'])
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Commit reviewed research sources before sealing a runnable protocol')
     out.mkdir(parents=True,mode=0o700,exist_ok=False)
-    c=dict(schema=1,path=str(out/'protocol.json'),worktree=str(runtime.WORKSPACE.parent),head=head(),branch=branch(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),source_identity=assets.sources(),limits=plan.LIMITS,orders=dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM),host=m['host'],effective=m['effective'],model=m['model'],engine=m['engine'],boot=m['boot'],measurement=dict(primary='monotonic_ns before real H-family ARM or Linux HTTP operation through validated/persisted HTTP response and real DISARM; excludes subsequent snapshots, STOP, startup, cooling',http='POST until full JSON response, before validation/persistence',phase='server response timings',warmup=2,measured=1,prompt=920,generated=128,cache=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),external_collector='OFF',runtime_statistics='OFF',cpu_cost='NOT_AVAILABLE',migrations='NOT_AVAILABLE'),selection=dict(exploration_pairs=4,min_wins=3,mean_median_negative=True,all_LOO_negative=True,decode_mean_increase_screen_pct=2,rank='lowest mean candidate-minus-H completion; tie R before F',expansion_pairs=3,expansion_min_wins=2,confirm_pairs=6,confirm_min_wins=5,confirm_ci95_upper_negative=True,confirm_all_LOO_negative=True,decode_noninferiority_margin=None),historical_samples=0,strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
-    c['quota_origin']=m.get('initial_used',0);c['history']=m.get('history',{});c['supersedes']=m.get('preserved_campaign');save(out/'protocol.json',c);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
-    save(out/'schedules.json',dict(functional=plan.visits('functional'),explore=plan.visits('explore'),**{w:{s:plan.visits(s,w)for s in ['expand','confirm']}for w in 'FR'}))
+    c=dict(schema=1,path=str(out/'protocol.json'),worktree=str(runtime.WORKSPACE.parent),head=head(),branch=branch(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),source_identity=assets.sources(),limits=plan.LIMITS,orders=dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM),host=m['host'],effective=m['effective'],model=m['model'],engine=m['engine'],boot=m['boot'],measurement=dict(primary='monotonic_ns before real H-family ARM or Linux HTTP operation through validated/persisted HTTP response and real DISARM; excludes subsequent snapshots, STOP, startup, cooling',http='POST until full JSON response, before validation/persistence',phase='server response timings',warmup=2,measured=1,prompt=920,generated=128,cache=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),external_collector='OFF',runtime_statistics='OFF',cpu_cost='NOT_AVAILABLE',migrations='NOT_AVAILABLE'),selection=dict(prefill_exploration=dict(mean_median_negative=True,min_wins=3,all_LOO_negative=True),prefill_expansion=dict(mean_median_negative=True,min_wins=2),exploration_pairs=4,min_wins=3,mean_median_negative=True,all_LOO_negative=True,decode_mean_increase_screen_pct=2,rank='lowest mean candidate-minus-H completion; tie P(slot F) before T(slot R)',expansion_pairs=3,expansion_min_wins=2,confirm_pairs=6,confirm_min_wins=5,confirm_ci95_upper_negative=True,confirm_all_LOO_negative=True,decode_noninferiority_margin=None),historical_samples=0,strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    c['candidate_definitions']=assets.policies.CANDIDATES;c['study']=m.get('study');c['arm_aliases']=m.get('arm_aliases');c['quota_origin']=m.get('initial_used',0);c['history']=m.get('history',{});c['supersedes']=m.get('preserved_campaign');save(out/'schedules.json',dict(functional=plan.visits('functional'),explore=plan.visits('explore'),**{w:{s:plan.visits(s,w)for s in ['expand','confirm']}for w in 'FR'}));c['schedules_sha256']=sha(out/'schedules.json')
+    save(out/'protocol.json',c);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
     return c
 
 def check(path,full=False):
@@ -34,10 +34,12 @@ def check(path,full=False):
     require(c['head']==head()and c['branch']==branch()and c['worktree']==str(runtime.WORKSPACE.parent),'Sealed code/branch differs')
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Worktree dirty')
     require(c['limits']==plan.LIMITS and c['source_identity']==assets.sources(),'Code/budget changed')
+    require(c['orders']==dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM)and sha(path.parent/'schedules.json')==c['schedules_sha256'],'Schedule/order seal differs')
     if c.get('supersedes'):
         prior=c['supersedes']
         for item in [prior,*prior.get('ancestors',[])]:require(campaign.tree(Path(item['path']))==read(Path(item['tree'])) and sha(Path(item['tree']))==item['tree_sha256'],'Preserved failure evidence changed')
     m=assets.verify(Path(c['stage']));require(sha(Path(c['stage'])/'manifest.json')==c['manifest_sha256'],'Stage changed')
+    require(c['study']==m['study']and c['arm_aliases']==m['arm_aliases']and c['candidate_definitions']==assets.policies.CANDIDATES,'Study/candidate contract differs')
     require(c['boot']==m['boot'],'Boot binding differs');h.safe_boundary();h.check_host(h.host(c['effective']['cpus']),c['host'])
     require(sha(Path(c['model']))==m['model_sha256'],'Model changed');assets.build.server_contract(Path(c['engine']))
     require(shutil.disk_usage(path.parent).free>=assets.RESERVE+assets.RESULTS+assets.ROOT_RESULTS+assets.INSTALL,'Insufficient run reserve')
@@ -71,7 +73,8 @@ def raw_validate(actual,c,v):
 def configuration(c,m,v,actual,index,remaining):
     old=read(Path(m['borrowed']['cdh']['root'])/'manifest.json');family='C'if v['variant']=='C'else'H'
     cfg=campaign.configuration(dict(c,**{'path':c['path']}),old,dict(policy=family,id=v['id']),actual,Path(m['borrowed']['cdh']['root']))
-    cfg.update(variant=v['variant'],head=c['head'],branch=c['branch'],worktree=c['worktree'],research=dict(stage=c['stage'],manifest_sha256=c['manifest_sha256'],variant=v['variant'],admission_index=m.get('initial_used',0)+index,required_remaining_stage=remaining))
+    cfg.update(candidate_name=plan.ARM_NAMES[v['variant']],variant=v['variant'],head=c['head'],branch=c['branch'],worktree=c['worktree'],research=dict(stage=c['stage'],manifest_sha256=c['manifest_sha256'],variant=v['variant'],admission_index=m.get('initial_used',0)+index,required_remaining_stage=remaining))
+    cfg['research'].update(study=m.get('study'),candidate_name=plan.ARM_NAMES[v['variant']])
     return cfg
 
 def execute_visit(c,m,v,state,out,remaining):
@@ -88,7 +91,7 @@ def execute_visit(c,m,v,state,out,remaining):
     s=product.Supervisor(product.Product(slot/'configuration.json'),actual);s.worker_deadline=deadline;old=s.check_cancel
     def bounded():old();require(time.monotonic()<deadline,'Existing worker600s deadline')
     s.check_cancel=bounded
-    print(v['id']+' START; variant='+v['variant']+'; no automatic request retry',flush=True)
+    print(v['id']+' START; variant='+v['variant']+'; candidate='+plan.ARM_NAMES[v['variant']]+'; no automatic request retry',flush=True)
     report=s.run();campaign.validate_visit_report(report,dict(id=v['id'],policy=cfg['comparison_policy']),actual)
     save(actual/'configuration.json',cfg);raw=product.audit(actual,cfg)
     save(actual/'complete-seal.json',dict(protocol=sha(Path(c['path'])),visit=v['id'],files=campaign.tree(actual)))

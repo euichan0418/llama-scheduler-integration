@@ -32,6 +32,8 @@ def verify(stage,installed=False):
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
     require(m['schema']in [1,2,3] and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
     require(m['schema']<3 or m.get('compiled_contract')==1,'Compiled native contract required')
+    require(m.get('study')==policies.STUDY and m.get('arm_aliases')==policies.ALIASES,'Wrong study/slot aliases')
+    require(all(m['static'][v]['name']==policies.CANDIDATES[v]['name']for v in 'FR'),'Wrong candidate definition')
     require(set(m['files'])==admin.FILES and m['limit']==plan.LIMITS['admissions']+m.get('initial_used',0),'File set/admission contract differs')
     root=pathlib.Path(m['install_root']);require(root.parent==build.INSTALL_BASE and re.fullmatch('npr-[0-9a-f]{32}',root.name),'Unsafe research root')
     require(m['rule']=='/etc/sudoers.d/llama-'+root.name and m['installer_sha256']==sha(HERE/'admin.py'),'Rule/installer changed')
@@ -66,7 +68,7 @@ def compile(output,hroot,extension,engine,model):
     for variant in 'FR':
         src=output/(variant+'.bpf.c');src.write_text(policies.generate(variant));obj=output/(variant+'.bpf.o')
         run_logged(['clang','-target','bpf','-D__TARGET_ARCH_x86','-DNEW_A_DIAGNOSTICS','-g','-O2','-Wall','-Werror',*include,'-c',str(src),'-o',str(obj)],output/(variant+'-bpf-build.log'),120)
-        sec,rel=elf(obj);allowed=['llama_enqueue']if variant=='F'else['llama_select_cpu']
+        sec,rel=elf(obj);allowed=['llama_select_cpu']
         changed=[n for n in baseline if (n.startswith('struct_ops/')or n in ['uprobe','uretprobe'])and(sec[n]!=baseline[n]or rel.get(n)!=br.get(n))]
         require(set(changed)<={f'struct_ops/{n}'for n in allowed} and changed,'Candidate changed unrelated executable sections')
         raw=subprocess.check_output(['bpftool','btf','dump','file',str(obj),'format','raw'],text=True)
@@ -89,7 +91,7 @@ def compile(output,hroot,extension,engine,model):
     (inc/'fixed.h').write_text('\n'.join('#define '+k+' '+json.dumps(v)for k,v in definitions.items())+f'\n#define CDH_UID {os.getuid()}\n#define CDH_HOUSEKEEPING {house[-1]}\n#define RESEARCH_LIMIT 51\nstatic const unsigned char cdh_selected[1024]={{'+','.join(str(int(c in cpus))for c in range(1024))+'};\nstatic const unsigned char cdh_allowed[1024]={'+','.join(str(int(c in allowed))for c in range(1024))+'};\n')
     src=output/'broker.c';src.write_text(native.generate((cdh.HERE/'broker.c').read_text(),str(extension)))
     run_logged([*common,str(src),str(deps/'sha256.c'),'-o',str(output/'broker')],output/'broker-build.log',120)
-    m=dict(schema=3,compiled_contract=1,controller_head_at_build=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),uid=os.getuid(),install_root=str(root),rule='/etc/sudoers.d/llama-'+root.name,limit=51,kernel=os.uname().release,boot=definitions['CDH_BOOT_ID'],btf=sha(scx.BTF),allowed=allowed,installer_sha256=sha(HERE/'admin.py'),visudo_sha256=sha(pathlib.Path('/usr/sbin/visudo')),borrowed={'h':dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),'cdh':dict(root=str(extension),receipt='manifest.json',sha256=sha(extension/'manifest.json'))},engine=str(engine),model=str(model),model_sha256=MODEL_SHA,effective=old['effective'],host=session.host(cpus),static=static,sources=inputs,scope='CPU controlled sequential parallel1 only; native H control ABI; variant bound by object SHA256',verifier='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN')
+    m=dict(schema=3,compiled_contract=1,study=policies.STUDY,arm_aliases=policies.ALIASES,controller_head_at_build=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),uid=os.getuid(),install_root=str(root),rule='/etc/sudoers.d/llama-'+root.name,limit=51,kernel=os.uname().release,boot=definitions['CDH_BOOT_ID'],btf=sha(scx.BTF),allowed=allowed,installer_sha256=sha(HERE/'admin.py'),visudo_sha256=sha(pathlib.Path('/usr/sbin/visudo')),borrowed={'h':dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),'cdh':dict(root=str(extension),receipt='manifest.json',sha256=sha(extension/'manifest.json'))},engine=str(engine),model=str(model),model_sha256=MODEL_SHA,effective=old['effective'],host=session.host(cpus),static=static,sources=inputs,scope='CPU controlled sequential parallel1 only; native H control ABI; variant bound by object SHA256',verifier='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN')
     (output/'sudoers').write_bytes(admin.rule_text(m));run_logged(['/usr/sbin/visudo','-cf',str(output/'sudoers')],output/'sudoers-check.log',30)
     m['files']={n:sha(output/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}}
     (output/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(output/'FINAL_INPUTS.sha256')

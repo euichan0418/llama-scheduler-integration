@@ -11,7 +11,7 @@ from intel_experiment import read,save,sha,require
 from hybrid import session as h
 from hybrid.client import run_request
 from cdh import backend,session,campaign
-from . import assets,admin
+from . import assets,admin,plan
 BASE_VERIFY=session.verify_loader
 BASE_H_VERIFY=h.SequentialSession.verify_loader
 BASE_AUDIT=backend.audit_visit
@@ -24,6 +24,7 @@ def metadata(checkpoint):
     require(read(Path(binding['research_configuration']))['research']==b,'Controller/checkpoint research binding differs')
     m=assets.verify(Path(b['stage']))
     require(sha(Path(b['stage'])/'manifest.json')==b['manifest_sha256'] and b['variant']in 'CHFR','Research checkpoint binding differs')
+    if m.get('study'):require(b.get('study')==m['study']and b.get('candidate_name')==plan.ARM_NAMES[b['variant']],'Study/candidate name differs from sealed slot binding')
     root=Path(m['install_root']);admin.receipt(root,'manifest.json',b['manifest_sha256'])
     require(read(checkpoint/'comparison.json')['research']==b,'Prepared research metadata differs')
     return b,m
@@ -169,7 +170,7 @@ class Product(backend.ComparisonProduct):
         super().validate(out);m=assets.verify(Path(self.research['stage']))
         admin.receipt(self.grant,'manifest.json',self.research['manifest_sha256'])
         require(m['borrowed']['h']['root']==self.c['installation']and m['borrowed']['cdh']['root']==str(self.extension),'Research engine binding differs')
-        save(out/'research-identity.json',dict(variant=self.variant,control_family=self.policy,object_sha256=expected(m,self.variant),manifest_sha256=self.research['manifest_sha256']))
+        save(out/'research-identity.json',dict(candidate_name=plan.ARM_NAMES[self.variant],study=m.get('study'),variant=self.variant,control_family=self.policy,object_sha256=expected(m,self.variant),manifest_sha256=self.research['manifest_sha256']))
     def cmd(self,action,*args):return [sys.executable,'-B','-m','policy_research.cli',action,*map(str,args)]
     def prepare_command(self,out,owner):return self.cmd('session-prepare','--configuration',self.c['configuration_path'],'--owner-pid',owner,'--token',self.token,'--output',out/'checkpoint')
     def preflight_command(self,out):return self.cmd('preflight','--checkpoint',out/'checkpoint')
@@ -181,7 +182,7 @@ class Product(backend.ComparisonProduct):
         try:
             self.manifest=h_view(original,m,self.variant)
             result=super().ready(out)
-            if result:save(out/'variant-ready.json',dict(variant=self.variant,object_sha256=expected(m,self.variant),family=self.policy))
+            if result:save(out/'variant-ready.json',dict(candidate_name=plan.ARM_NAMES[self.variant],study=m.get('study'),variant=self.variant,object_sha256=expected(m,self.variant),family=self.policy))
             return result
         finally:self.manifest=original
     def result_audit(self,out):return audit(out,self.c)
