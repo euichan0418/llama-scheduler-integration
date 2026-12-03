@@ -5,10 +5,11 @@ native policy-family label H; the variant is independently bound to its sealed
 object SHA256. These views change expected object identity, never any Guard,
 state/ACK, registered process, output, lifecycle or cleanup validation.
 """
-import contextlib,json,os,subprocess,sys,uuid
+import contextlib,json,os,subprocess,sys,time,uuid
 from pathlib import Path
 from intel_experiment import read,save,sha,require
 from hybrid import session as h
+from hybrid.client import run_request
 from cdh import backend,session,campaign
 from . import assets,admin
 BASE_VERIFY=session.verify_loader
@@ -48,13 +49,13 @@ def verify_h(self,terminal):
     finally:self.manifest=original
 
 
-def admission(root,out=None):
+def admission(root,out=None,expected_limit=51):
     cmd=['/usr/bin/sudo','-k','-n',str(root/'broker'),'status']
     p=subprocess.run(cmd,capture_output=True,text=True,timeout=10)
     if out:save(out,dict(argv=cmd,returncode=p.returncode,stdout=p.stdout,stderr=p.stderr))
-    require(p.returncode==0,'Finite admission unavailable before request: '+p.stderr)
+    require(p.returncode==0,'Finite admission unavailable before visit entry: '+p.stderr)
     rows=[json.loads(l.split(': ',1)[1])for l in p.stdout.splitlines()if l.startswith('RESEARCH_ADMISSION: ')]
-    require(len(rows)==1 and rows[0]['limit']==51 and rows[0]['remaining']==51-rows[0]['used'],'Invalid admission response')
+    require(len(rows)==1 and rows[0]['limit']==expected_limit and rows[0]['remaining']==expected_limit-rows[0]['used'],'Invalid admission response')
     return rows[0]
 
 
@@ -64,12 +65,23 @@ def observer_off(root,out):
     require(p.returncode==0 and not any(r.get('name','').startswith('cps_')for r in json.loads(p.stdout)),'External collector is attached; OFF contract fails')
 
 
+def owned_visit(root,checkpoint,phase):
+    cp=read(checkpoint/'checkpoint.json');binding=read(checkpoint/'comparison.json');b,m=metadata(checkpoint)
+    reservation=b['admission_index']+1
+    cmd=['/usr/bin/sudo','-k','-n',str(root/'broker'),'visit',b['variant'],binding['token'],str(cp['owner_pid']),str(cp['owner_start']),str(reservation)]
+    p=subprocess.run(cmd,capture_output=True,text=True,timeout=10)
+    save(checkpoint/('research-owned-'+phase+'.json'),dict(argv=cmd,returncode=p.returncode,stdout=p.stdout,stderr=p.stderr))
+    require(p.returncode==0,'Owned visit validation failed (no new admission): '+p.stderr)
+    frames=[json.loads(l.split(': ',1)[1])for l in p.stdout.splitlines()if l.startswith('RESEARCH_OWNED_VISIT: ')]
+    require(len(frames)==1,'Owned visit receipt missing/duplicate');v=frames[0]
+    require(v['policy']==b['variant']and v['token']==binding['token']and v['owner_pid']==cp['owner_pid']and v['owner_start']==int(cp['owner_start'])and v['reservation']==v['used']==reservation and v['state']=='RUNNING'and v['lock_owner_verified']is True and v['broker_pid']>1 and v['broker_start']>0,'Owned visit binding differs')
+    return v
+
 class Session(BASE_SESSION):
     def validate(self):
-        b,m=metadata(self.out);a=admission(Path(m['install_root']),self.out/'research-controller-admission.json')
-        require(a['used']==b['admission_index']+1,'Controller admission does not match newly entered visit')
-        # Existing CDH validation retains original H asset and process/owner,
-        # power, scheduler, source and read-only broker authorization checks.
+        b,m=metadata(self.out);owned_visit(Path(m['install_root']),self.out,'session')
+        # Common root assets, PID/owner, power, scheduler and authorization
+        # validation remains; this is not a second admission request.
         super().validate()
     def start(self):
         super().start()
@@ -89,7 +101,20 @@ class Session(BASE_SESSION):
         require(rows and all(r['nice']==0 for r in rows),'Common nice=0 contract differs; do not compare FIFO across weight changes')
         save(self.out/('research-conditions-'+role+'.json'),dict(workers=rows,cgroup=Path(f'/proc/{self.pid}/cgroup').read_text(),environment=selected,recorded_outside_request_clock=True))
     def request(self,role):
-        result=super().request(role);self.record_conditions(role);return result
+        require(self.monitor_error is None,'CDH host monitor failed')
+        if role=='measured':session.readiness(self.out/'after-warmup-cooldown.jsonl',self.cp['host'],self.effective['cpus'],True,self.remaining)
+        self.remaining()  # Recheck Guard failure after cooldown, before the next request.
+        b,m=metadata(self.out);owned_visit(Path(m['install_root']),self.out,'before-'+role)
+        payload=read(h.HERE/'frozen-request.json');before=time.monotonic_ns()
+        def operation():
+            start=time.monotonic_ns();r=self.http('POST','/completion',payload);wall=(time.monotonic_ns()-start)/1e6
+            require(r['prompt']=='<｜begin▁of▁sentence｜>'+payload['prompt'],'CDH input fixture differs')
+            require(r['tokens_evaluated']==r['timings']['prompt_n']==920 and r['tokens_predicted']==r['timings']['predicted_n']==128 and r['timings']['cache_n']==0 and r['stop_type']=='limit' and not r.get('truncated'),'CDH output/token/cache contract differs')
+            save(self.out/(role+'-response.json'),r);return dict(http_ms=wall,response=r)
+        result=run_request(self.client,role,operation)if self.policy=='H'else operation()
+        result['request_with_policy_control_ms']=(time.monotonic_ns()-before)/1e6
+        save(self.out/(role+'-workers.json'),session.workers(self.pid,self.effective));save(self.out/(role+'-libraries.json'),self.verify_libraries())
+        require(self.monitor_error is None,'CDH host monitor failed');self.record_conditions(role);return result
     def cleanup(self):
         original=self.comparison
         if self.policy=='C':
@@ -116,6 +141,16 @@ def audit(out,cfg):
     if b['variant']!='C':
         identity=read(out/'checkpoint/loaded-object-identity.json')
         require(identity['object_sha256']==expected(m,b['variant']),'Candidate object changed')
+    cp=read(out/'checkpoint/checkpoint.json');binding=read(out/'checkpoint/comparison.json');receipts=[]
+    for phase in ['session','before-warmup-1','before-warmup-2','before-measured']:
+        r=read(out/'checkpoint'/('research-owned-'+phase+'.json'))
+        argv=['/usr/bin/sudo','-k','-n',str(Path(m['install_root'])/'broker'),'visit',b['variant'],binding['token'],str(cp['owner_pid']),str(cp['owner_start']),str(b['admission_index']+1)]
+        require(r['argv']==argv and r['returncode']==0,'Saved active visit check failed/different')
+        frames=[json.loads(line.split(': ',1)[1])for line in r['stdout'].splitlines()if line.startswith('RESEARCH_OWNED_VISIT: ')]
+        require(len(frames)==1,'Saved active visit receipt missing/duplicate');v=frames[0]
+        require(v['policy']==b['variant']and v['token']==binding['token']and v['owner_pid']==cp['owner_pid']and v['owner_start']==int(cp['owner_start'])and v['reservation']==v['used']==b['admission_index']+1 and v['lock_owner_verified']is True and v['state']=='RUNNING'and v['broker_pid']>1 and v['broker_start']>0,'Saved active visit identity/reservation differs')
+        receipts.append(v)
+    require(all(v==receipts[0]for v in receipts),'Active broker identity/reservation changed within visit')
     conditions=read(out/'checkpoint/research-conditions-start.json')
     for role in ['start','warmup-1','warmup-2','measured']:
         c=read(out/'checkpoint'/('research-conditions-'+role+'.json'))

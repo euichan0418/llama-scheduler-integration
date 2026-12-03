@@ -11,6 +11,7 @@ def main(argv=None):
     p=argparse.ArgumentParser();ss=p.add_subparsers(dest='action',required=True)
     a=ss.add_parser('build')
     for n in ['output','installation','extension','engine','model']:a.add_argument('--'+n,type=Path,required=True)
+    a=ss.add_parser('repair-build');a.add_argument('--previous-campaign',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('prepare');a.add_argument('--stage',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('run');a.add_argument('--protocol',type=Path,required=True);a.add_argument('--check',action='store_true');a.add_argument('--resume',action='store_true');a.add_argument('--segment',default='all')
     a=ss.add_parser('analyze');a.add_argument('--protocol',type=Path,required=True)
@@ -22,6 +23,9 @@ def main(argv=None):
         a=ss.add_parser(n);a.add_argument('--checkpoint',type=Path,required=True)
     a=p.parse_args(argv);require(os.getuid()!=0,'Never run the research controller as root')
     from . import runner
+    if a.action=='repair-build':
+        from .repair import prepare
+        print(prepare(a.previous_campaign.resolve(),a.output.resolve())['install_root']);return 0
     if a.action=='build':m=assets.compile(a.output.resolve(),a.installation.resolve(),a.extension.resolve(),a.engine.resolve(),a.model.resolve());print('RESEARCH_BUILD_STATIC_PASS_NOT_LOADED '+m['install_root']);return 0
     if a.action=='prepare':runner.prepare(a.stage.resolve(),a.output.resolve());print('RESEARCH_PREREGISTERED_NO_LOAD');return 0
     if a.action=='run':
@@ -30,7 +34,7 @@ def main(argv=None):
             print(runner.run(a.protocol.resolve(),a.resume,a.segment)['status']);return 0
     if a.action=='analyze':print(runner.analyze_saved(a.protocol.resolve())['status']);return 0
     if a.action=='auth':
-        c=read(a.configuration);m=assets.verify(Path(c['research']['stage']));s=product.admission(Path(m['install_root']),a.output)
+        c=read(a.configuration);m=assets.verify(Path(c['research']['stage']));s=product.admission(Path(m['install_root']),a.output,expected_limit=m['limit'])
         require(s['used']==c['research']['admission_index']and s['remaining']>=c['research']['required_remaining_stage'],'Insufficient real admission capacity before entering a visit');return 0
     if a.action=='session-prepare':
         c=read(a.configuration);a.extension=Path(c['extension']);common.session_prepare(a)

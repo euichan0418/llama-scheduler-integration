@@ -178,7 +178,7 @@ class Connected(unittest.TestCase):
         # Existing fixture expects its lifecycle FD receipt; actual whole Loader
         # destructor emits the same facts (rather than fabricated successful FDs).
         try:
-            with patch.object(original,'BUILD',BUILD),patch.object(original,'REAL_POPEN',side_effect=native_popen),patch.object(session,'ComparisonSession',RealSession),patch.object(common_cli,'main',side_effect=official_dispatch),patch.object(product,'metadata',return_value=(b,m)),patch.object(product,'observer_off',side_effect=lambda root,out:save(out/'research-observer-off.json',dict(returncode=0,stdout='[]',stderr='',kernel_double=True))):
+            with patch.object(original,'BUILD',BUILD),patch.object(original,'REAL_POPEN',side_effect=native_popen),patch.object(session,'ComparisonSession',RealSession),patch.object(common_cli,'main',side_effect=official_dispatch),patch.object(product,'metadata',return_value=(b,m)),patch.object(product,'owned_visit',return_value={'disconnected_fixture_only':True}),patch.object(product,'observer_off',side_effect=lambda root,out:save(out/'research-observer-off.json',dict(returncode=0,stdout='[]',stderr='',kernel_double=True))):
                 out=fixture.one('C'if variant=='C'else'H',fault)
             summary=read(out/'summary.json');self.assertEqual(summary['status'],'CDH_SESSION_PASS');self.assertEqual(len(summary['rows']),3)
             if variant!='C':
@@ -279,7 +279,7 @@ assert hashlib.sha256(b).hexdigest()==h
 scope={'__name__':'isolated_validation_only','__file__':p}
 exec(compile(b,p,'exec'),scope)
 m,raw,payload=scope['validate'](scope['Path'](stage),manifest,h)
-assert m['limit']==51 and len(payload)==8
+assert m['limit']==51+m.get('initial_used',0) and len(payload)==8
 print('ISOLATED_HELD_PAYLOAD_ADMIN_VALIDATION_PASS_NO_INSTALL')
 """
         r=REAL_RUN(['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',code,str(installer),sha(installer),str(STAGE),sha(STAGE/'manifest.json')],capture_output=True,text=True,timeout=30)

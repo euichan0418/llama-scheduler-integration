@@ -30,8 +30,8 @@ def sources():
 
 def verify(stage,installed=False):
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
-    require(m['schema']==1 and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
-    require(set(m['files'])==admin.FILES and m['limit']==plan.LIMITS['admissions']==51,'File set/admission contract differs')
+    require(m['schema']in [1,2] and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
+    require(set(m['files'])==admin.FILES and m['limit']==plan.LIMITS['admissions']+m.get('initial_used',0),'File set/admission contract differs')
     root=pathlib.Path(m['install_root']);require(root.parent==build.INSTALL_BASE and re.fullmatch('npr-[0-9a-f]{32}',root.name),'Unsafe research root')
     require(m['rule']=='/etc/sudoers.d/llama-'+root.name and m['installer_sha256']==sha(HERE/'admin.py'),'Rule/installer changed')
     require(m['kernel']==os.uname().release and m['btf']==sha(scx.BTF)and m['boot']==pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'Kernel/BTF/boot changed')
@@ -40,14 +40,14 @@ def verify(stage,installed=False):
     for item in m['borrowed'].values():admin.receipt(pathlib.Path(item['root']),item['receipt'],item['sha256'])
     for n,d in m['files'].items():require(not (stage/n).is_symlink()and sha(stage/n)==d,'Research payload differs: '+n)
     require((stage/'sudoers').read_bytes()==admin.rule_text(m)and (stage/'FINAL_INPUTS.sha256').read_text()==m['files']['broker']+'\n'+m['files']['sudoers']+'\n','Final receipt/rule differs')
-    if installed:admin.receipt(stage,'manifest.json',sha(stage/'manifest.json'));admin.protected(pathlib.Path(m['install_root'])/'admission.json');require(read(stage/'admission.json')==dict(limit=51,initial_used=0,old_quota='UNCHANGED',kernel_load='NOT_STARTED'),'Partial/unreviewed installation')
+    if installed:admin.receipt(stage,'manifest.json',sha(stage/'manifest.json'));admin.protected(pathlib.Path(m['install_root'])/'admission.json');require(read(stage/'admission.json')==admin.admission_receipt(m),'Partial/unreviewed installation')
     return m
 
 def compile(output,hroot,extension,engine,model):
     plan.validate_plan();session.safe_boundary();h=build.verify_bundle(hroot);old=cdh.verify(extension,True);build.server_contract(engine)
     require(old['h_installation']==str(hroot)and sha(model)==MODEL_SHA,'Borrowed engine/model differs')
     require(shutil.disk_usage(output.parent).free>=RESERVE+RESULTS+ROOT_RESULTS+SCRATCH+INSTALL,'Insufficient 790MiB build budget')
-    inputs=sources();output.mkdir(parents=True,mode=0o700,exist_ok=False);inc=output/'include';inc.mkdir()
+    inputs=sources();output.mkdir(parents=True,mode=0o700,exist_ok=False);inc=output/'include';inc.mkdir();shutil.copyfile(HERE/'lease.h',inc/'lease.h')
     root=build.INSTALL_BASE/('npr-'+uuid.uuid4().hex)
     with (inc/'vmlinux.h').open('x')as f:subprocess.run(['bpftool','btf','dump','file',str(scx.BTF),'format','c'],stdout=f,check=True,timeout=30)
     multi=subprocess.check_output(['cc','-dumpmachine'],text=True).strip();include=['-I'+str(p)for p in [inc,build.NATIVE,scx.CODE,scx.SCHEDULER_HEADERS,pathlib.Path('/usr/include')/multi]]

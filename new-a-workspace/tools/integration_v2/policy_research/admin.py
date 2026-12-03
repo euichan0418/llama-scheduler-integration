@@ -68,6 +68,7 @@ def rule_text(m):
     require(re.fullmatch('[a-zA-Z0-9_-]+',user),'Unsafe sudo principal')
     b=m['install_root']+'/broker'
     return (f'{user} ALL=(root) NOPASSWD: {b} ^probe$, {b} ^status$, {b} ^programs$, {b} ^links$, '
+            f'{b} ^visit [CHFR] [0-9a-f]{{32}} [0-9]+ [0-9]+ [0-9]+$, '
             f'{b} ^[CHFR] [0-9a-f]{{32}} [0-9]+ [0-9]+$, {b} ^stop [0-9a-f]{{32}}$\n').encode()
 
 def validate(stage,expected,installer):
@@ -75,15 +76,20 @@ def validate(stage,expected,installer):
     raw=held(stage/'manifest.json',stage.stat().st_uid,1048576)
     require(digest(raw)==expected,'Approved manifest changed')
     m=json.loads(raw);root=Path(m['install_root'])
-    require(m['schema']==1 and m['uid']==stage.stat().st_uid and m['installer_sha256']==installer,'Stage/installer binding differs')
+    require(m['schema']in [1,2] and m['uid']==stage.stat().st_uid and m['installer_sha256']==installer,'Stage/installer binding differs')
     require(root.parent==BASE and re.fullmatch('npr-[0-9a-f]{32}',root.name) and m['rule']=='/etc/sudoers.d/llama-'+root.name,'Unsafe install namespace')
-    require(m['limit']==51 and set(m['files'])==FILES,'Unreviewed finite budget/file set')
+    require(m['limit']==51+m.get('initial_used',0) and m.get('initial_used',0)in [0,1] and set(m['files'])==FILES,'Unreviewed finite budget/file set')
     require(m['kernel']==os.uname().release and m['boot']==Path('/proc/sys/kernel/random/boot_id').read_text().strip() and m['btf']==digest(Path('/sys/kernel/btf/vmlinux').read_bytes()),'Kernel/boot/BTF changed')
     for kind,item in m['borrowed'].items():
-        p=Path(item['root']);require(kind in ['h','cdh'] and p.parent==BASE and re.fullmatch(kind+'-[0-9a-f]{32}',p.name),'Untrusted borrowed namespace')
+        p=Path(item['root']);require(kind in ['h','cdh','npr'] and p.parent==BASE and re.fullmatch(kind+'-[0-9a-f]{32}',p.name),'Untrusted borrowed namespace')
         receipt(p,item['receipt'],item['sha256'])
     protected(Path('/usr/sbin/visudo'))
     require(digest(held(Path('/usr/sbin/visudo'),0))==m['visudo_sha256'],'Admin tool changed')
+    if m.get('replacement'):
+        require(m['schema']==2 and m.get('initial_used')==1 and m['replacement']['expected_used']==1 and m['replacement']['root']==m['borrowed']['npr']['root'],'Unreviewed carried quota')
+        expected={n:m['replacement']['root']+'/'+n for n in ['F.bpf.o','R.bpf.o','loader-F','loader-R']}
+        require(m.get('hardlinks')==expected,'Unreviewed native reuse')
+    else:require(m.get('initial_used',0)==0 and not m.get('hardlinks'),'Unexpected initial quota/reuse')
     data={n:held(stage/n,m['uid']) for n in FILES}
     require(all(digest(b)==m['files'][n]for n,b in data.items()),'Payload changed while held')
     require(data['sudoers']==rule_text(m) and data['FINAL_INPUTS.sha256']==(m['files']['broker']+'\n'+m['files']['sudoers']+'\n').encode(),'Fixed rule/final seal differs')
@@ -94,6 +100,21 @@ def validate(stage,expected,installer):
     require(Path('/sys/kernel/sched_ext/state').read_text().strip()=='disabled' and Path('/proc/sys/kernel/bpf_stats_enabled').read_text().strip()=='0','Unsafe install boundary')
     return m,raw,data
 
+def admission_receipt(m):
+    return dict(limit=m['limit'],initial_used=m.get('initial_used',0),old_quota='UNCHANGED',kernel_load='NOT_STARTED',replacement=m.get('replacement'))
+
+def check_replaced(m):
+    item=m['replacement'];root=Path(item['root']);protected(root/'run/active.lock')
+    lock=os.open(root/'run/active.lock',os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC)
+    try:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        require(held(root/'run/quota',0)==b'1\n','Prior quota changed; refuse admission migration')
+        raw=held(root/'run'/item['token']/'pid',0).decode().split();require(len(raw)==2 and list(map(int,raw))==[item['broker_pid'],item['broker_start']],'Prior broker identity changed')
+        path=Path('/proc')/str(item['broker_pid'])/'stat'
+        if path.exists():
+            body=path.read_text();ticks=int(body[body.rfind(')')+2:].split()[19]);require(ticks!=item['broker_start'],'Prior broker still alive')
+    finally:os.close(lock)
+
 def install(stage,expected,installer):
     require(os.getuid()==os.geteuid()==0,'Manual foreground administrator step only')
     m,raw,data=validate(stage,expected,installer);root=Path(m['install_root']);rule=Path(m['rule'])
@@ -103,15 +124,18 @@ def install(stage,expected,installer):
     lock=os.open(parent/'run/active.lock',os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC)
     try:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if m.get('replacement'):check_replaced(m)
         root.mkdir(mode=0o755)
         for n,b in dict(data,**{'manifest.json':raw}).items():
+            if n in m.get('hardlinks',{}):
+                src=Path(m['hardlinks'][n]);protected(src);require(digest(held(src,0))==m['files'][n],'Protected reuse changed');os.link(src,root/n,follow_symlinks=False);require(digest(held(root/n,0))==m['files'][n],'Reused link differs');continue
             with (root/n).open('xb')as f:f.write(b);f.flush();os.fsync(f.fileno())
             (root/n).chmod(0o555 if n in ['broker','loader-F','loader-R']else 0o444)
         (root/'run').mkdir(mode=0o700)
-        for n,b in [('active.lock',b''),('quota',b'0\n')]:
+        for n,b in [('active.lock',b''),('quota',(str(m.get('initial_used',0))+'\n').encode())]:
             with (root/'run'/n).open('xb')as f:f.write(b);f.flush();os.fsync(f.fileno())
             (root/'run'/n).chmod(0o600)
-        with (root/'admission.json').open('x')as f:json.dump(dict(limit=51,initial_used=0,old_quota='UNCHANGED',kernel_load='NOT_STARTED'),f)
+        with (root/'admission.json').open('x')as f:json.dump(admission_receipt(m),f)
         (root/'admission.json').chmod(0o444)
         subprocess.run(['/usr/sbin/visudo','-cf',str(root/'sudoers')],check=True,timeout=10,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'})
         # Rule activation last; a partial root is retained evidence, never PASS.
@@ -120,7 +144,7 @@ def install(stage,expected,installer):
         require(held(rule,0)==data['sudoers'],'Activated rule differs')
         subprocess.run(['/usr/sbin/visudo','-cf',str(rule)],check=True,timeout=10,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'})
     finally:os.close(lock)
-    print('POLICY_RESEARCH_INSTALLED_FINITE_51',flush=True)
+    print('POLICY_RESEARCH_INSTALLED_FINITE '+str(m['limit'])+' carried='+str(m.get('initial_used',0)),flush=True)
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--stage',type=Path,required=True);p.add_argument('--manifest-sha256',required=True);p.add_argument('--installer-sha256',required=True);a=p.parse_args()

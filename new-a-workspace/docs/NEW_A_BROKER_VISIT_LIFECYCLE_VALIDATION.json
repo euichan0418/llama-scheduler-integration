@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "base_commit": "36e5ae74ca40e7a1a700a68ad908f390ae64ad42",
+  "original_broker_sha256": "e4b6d2076749a225706061a580ddaefc027d6a689cc129982d723656ea4014c4",
+  "first_error": {
+    "stage": "PRODUCT_REQUEST",
+    "reason": "ACTIVE_OR_PARTIAL_INSTALL",
+    "line": 84,
+    "errno": 11,
+    "exit_code": 70
+  },
+  "old_successes_reused": 0,
+  "old_server_requests": 0,
+  "old_reserved_admissions": 1,
+  "current_root_quota": "NOT_VERIFIED",
+  "resume": "NEW_CAMPAIGN_REQUIRED",
+  "new_budget": {
+    "limit": 52,
+    "initial_used": 1,
+    "future_admissions": 51,
+    "prior_used_seconds": 26.987485452962574
+  },
+  "tests": {
+    "real_broker_supervisor_cli_lifecycle": 16,
+    "existing_policy_connected_admin": 18,
+    "offline": 7,
+    "cdh": 25
+  },
+  "privileged_install": "NOT_RUN",
+  "verifier": "NOT_RUN",
+  "attach": "NOT_RUN",
+  "inference": "NOT_RUN",
+  "global_link_fd_inventory": "NOT_VERIFIED",
+  "policies_runtime_measurement_selection": "UNCHANGED",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}

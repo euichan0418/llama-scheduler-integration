@@ -25,7 +25,7 @@ def prepare(stage,out):
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Commit reviewed research sources before sealing a runnable protocol')
     out.mkdir(parents=True,mode=0o700,exist_ok=False)
     c=dict(schema=1,path=str(out/'protocol.json'),worktree=str(runtime.WORKSPACE.parent),head=head(),branch=branch(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),source_identity=assets.sources(),limits=plan.LIMITS,orders=dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM),host=m['host'],effective=m['effective'],model=m['model'],engine=m['engine'],boot=m['boot'],measurement=dict(primary='monotonic_ns before real H-family ARM or Linux HTTP operation through validated/persisted HTTP response and real DISARM; excludes subsequent snapshots, STOP, startup, cooling',http='POST until full JSON response, before validation/persistence',phase='server response timings',warmup=2,measured=1,prompt=920,generated=128,cache=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),external_collector='OFF',runtime_statistics='OFF',cpu_cost='NOT_AVAILABLE',migrations='NOT_AVAILABLE'),selection=dict(exploration_pairs=4,min_wins=3,mean_median_negative=True,all_LOO_negative=True,decode_mean_increase_screen_pct=2,rank='lowest mean candidate-minus-H completion; tie R before F',expansion_pairs=3,expansion_min_wins=2,confirm_pairs=6,confirm_min_wins=5,confirm_ci95_upper_negative=True,confirm_all_LOO_negative=True,decode_noninferiority_margin=None),historical_samples=0,strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
-    save(out/'protocol.json',c);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
+    c['quota_origin']=m.get('initial_used',0);c['history']=m.get('history',{});c['supersedes']=m.get('preserved_campaign');save(out/'protocol.json',c);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
     save(out/'schedules.json',dict(functional=plan.visits('functional'),explore=plan.visits('explore'),**{w:{s:plan.visits(s,w)for s in ['expand','confirm']}for w in 'FR'}))
     return c
 
@@ -34,6 +34,8 @@ def check(path,full=False):
     require(c['head']==head()and c['branch']==branch()and c['worktree']==str(runtime.WORKSPACE.parent),'Sealed code/branch differs')
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Worktree dirty')
     require(c['limits']==plan.LIMITS and c['source_identity']==assets.sources(),'Code/budget changed')
+    if c.get('supersedes'):
+        prior=c['supersedes'];require(campaign.tree(Path(prior['path']))==read(Path(prior['tree'])) and sha(Path(prior['tree']))==prior['tree_sha256'],'Preserved failure evidence changed')
     m=assets.verify(Path(c['stage']));require(sha(Path(c['stage'])/'manifest.json')==c['manifest_sha256'],'Stage changed')
     require(c['boot']==m['boot'],'Boot binding differs');h.safe_boundary();h.check_host(h.host(c['effective']['cpus']),c['host'])
     require(sha(Path(c['model']))==m['model_sha256'],'Model changed');assets.build.server_contract(Path(c['engine']))
@@ -52,7 +54,7 @@ def install(c,m,out):
     if root.exists():
         assets.verify(root,True);require(sha(root/'manifest.json')==c['manifest_sha256'],'Installed contract differs');return
     cmd=['/usr/bin/sudo','/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',assets.BOOTSTRAP,str(assets.HERE/'admin.py'),m['installer_sha256'],'--stage',str(stage),'--manifest-sha256',c['manifest_sha256'],'--installer-sha256',m['installer_sha256']]
-    print('ADMIN_CHECKPOINT: foreground sudo receives password; NEW finite quota51; old quotas unchanged.',flush=True)
+    print('ADMIN_CHECKPOINT: foreground sudo; finite total='+str(m['limit'])+' carried='+str(m.get('initial_used',0))+' new admissions=51; old counters unchanged.',flush=True)
     r=subprocess.run(cmd);save(out/('admin-'+uuid.uuid4().hex+'.json'),dict(returncode=r.returncode,manifest=c['manifest_sha256']))
     require(r.returncode==0,'Administrator preparation failed; no request started');assets.verify(root,True)
 
@@ -68,7 +70,7 @@ def raw_validate(actual,c,v):
 def configuration(c,m,v,actual,index,remaining):
     old=read(Path(m['borrowed']['cdh']['root'])/'manifest.json');family='C'if v['variant']=='C'else'H'
     cfg=campaign.configuration(dict(c,**{'path':c['path']}),old,dict(policy=family,id=v['id']),actual,Path(m['borrowed']['cdh']['root']))
-    cfg.update(variant=v['variant'],head=c['head'],branch=c['branch'],worktree=c['worktree'],research=dict(stage=c['stage'],manifest_sha256=c['manifest_sha256'],variant=v['variant'],admission_index=index,required_remaining_stage=remaining))
+    cfg.update(variant=v['variant'],head=c['head'],branch=c['branch'],worktree=c['worktree'],research=dict(stage=c['stage'],manifest_sha256=c['manifest_sha256'],variant=v['variant'],admission_index=m.get('initial_used',0)+index,required_remaining_stage=remaining))
     return cfg
 
 def execute_visit(c,m,v,state,out,remaining):
@@ -78,7 +80,7 @@ def execute_visit(c,m,v,state,out,remaining):
     slot=out/'attempts'/v['id']/uuid.uuid4().hex;slot.mkdir(parents=True,mode=0o700);actual=slot/'execution'
     cfg=configuration(c,m,v,actual,len(state['attempts']),remaining);cfg['configuration_path']=str(slot/'configuration.json');save(slot/'configuration.json',cfg)
     # Confirm actual finite admission, not merely authentication, before slot commit.
-    a=product.admission(Path(m['install_root']),slot/'admission.json');require(a['used']==len(state['attempts'])and a['remaining']>=remaining,'Root quota/ledger mismatch or stage capacity insufficient')
+    a=product.admission(Path(m['install_root']),slot/'admission.json',expected_limit=m['limit']);require(a['used']==m.get('initial_used',0)+len(state['attempts'])and a['remaining']>=remaining,'Root quota/ledger mismatch or stage capacity insufficient')
     state['attempts'][v['id']]=str(actual);campaign.atomic(out/'ledger.json',state)
     deadline=time.monotonic()+600
     session.readiness(slot/'readiness.jsonl',c['host'],c['effective']['cpus'],False,lambda:deadline-time.monotonic())
@@ -115,7 +117,7 @@ def run(path,resume=False,segment='all'):
     setup_start=time.monotonic();c,m=check(path,True);out=path.parent;ledger=out/'ledger.json'
     if ledger.exists():require(resume,'Existing campaign: explicit --resume only');state=read(ledger)
     else:
-        require(not resume,'No campaign to resume');state=dict(attempts={},successes={},segments=[],used_seconds=0,active=False,decisions={});save(ledger,state)
+        require(not resume,'No campaign to resume');state=dict(attempts={},successes={},segments=[],used_seconds=0,active=False,decisions={});state['used_seconds']=c.get('history',{}).get('used_seconds',0);state['segments']=c.get('history',{}).get('segments',[]);state['prior_attempts']=m.get('initial_used',0);save(ledger,state)
     require(not state['active'],'Unclean interruption: explicit safety/identity audit required; no automatic resume')
     # Every completed visit is rechecked before installation/admission or skip.
     catalog=plan.visits('functional')+plan.visits('explore')+[v for w in 'FR' for s in ['expand','confirm'] for v in plan.visits(s,w)]
@@ -148,9 +150,9 @@ def run(path,resume=False,segment='all'):
             if segment!='all'and segment!=label:continue
             require(len(state['segments'])<20,'Finite segment budget exhausted')
             require(state['used_seconds']+990*len(todo)<=32400,'Original cumulative32400s reserve exhausted; stop at boundary')
-            a=product.admission(Path(m['install_root']),out/('stage-admission-'+uuid.uuid4().hex+'.json'))
+            a=product.admission(Path(m['install_root']),out/('stage-admission-'+uuid.uuid4().hex+'.json'),expected_limit=m.get('limit',51))
             remaining_stage=sum(v['id']not in state['successes']for v in vv)
-            require(a['used']==len(state['attempts'])and a['remaining']>=remaining_stage,'Finite stage quota unavailable')
+            require(a['used']==m.get('initial_used',0)+len(state['attempts'])and a['remaining']>=remaining_stage,'Finite stage quota unavailable')
             start=time.monotonic();state['active']=True;campaign.atomic(ledger,state)
             try:
                 for i,v in enumerate(todo):
