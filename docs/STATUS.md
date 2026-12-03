@@ -812,3 +812,14 @@ before publishing the single operator command.
 - 정상 Linux Guard STOP도 새 token의 broker로 보내도록 controller adapter를 연결했다. 새 세션에서 C/H OFF/ON 4개 실제 사용자 공간 startup/HTTP/native H·observer IPC/STOP/Cleanup을 추가 검증했다. 최종 ready-v3 봉인은 정책·측정 코드 불변/기존 raw 재검증을 유지하며 root/커널/LLM만 대역이다.
 
 - 최종 a8e92cc 코드·ready-v3에서 공식 비특권 --check가 CGR_OFFICIAL_PREFLIGHT_PASS_NO_LOAD, cli0/tee0으로 통과했다. 원본17개/자산/사용자 staging·설치 역할/현재 호스트를 검증했으며 root admission/실제 재개는 NOT_RUN이다.
+
+## 2026-12-03 — 완료된 caller OFF/ON 저장 증거 감사·처리량 승패 정정
+
+- 원래9ebdbcf의 기능8/성능9와 continuation010ada7의 성능7을 각각 원 계약/complete seal/역사적 source/설치 receipt로 검증했다. 총24성공/25시도·HTTP72, 원래 preload 실패는 제외하고 보존했다. 기존 분석 전체를 당시 코드와16개 연결 raw로 정확히 재현했고 원시/원장/기존 분석 tree는 불변이다. 새 sudo/설치/BPF/추론/재측정은0회다.
+- paired가 모든 음수를 승으로 처리한 오류를 수정했다. 처리량 H−C 양수가 승이고 시간은 음수가 승이다. Prefill ON/OFF 4승은 각각0승4패로 정정된다. Decode 집계2/2는 같지만 승리 블록 방향이 바뀐다. 영향/interaction/상태는 승패 대신 음/0/양을 출력하고 reporting_schema2에서 중립 wins/ties/losses=null이다. 평균·중앙값·CI·LOO39그룹과 HOLD 기준은 그대로다. Markdown에 빠졌던 상태 요약과 별도 호출별/ordinal별 n4/합계 표·정수ns CSV도 출력했다.
+- 측정 ON16호출·성능warmup32·기능24호출을 분리하고 모든72호출의 정확한 ns 회계/unknown0/오류0/경계clip을 검산했다. ON H−C runnable평균+99.227ms(4/4 증가), wake+132.702ms이나 전체nonexecution은−95.040ms다. RUN체류+421.876ms를 CPU/callback 비용으로 해석하지 않았다. caller한TID/전체워커아님/영향HOLD/숨은완전이벤트누락 한계 유지.
+- 14개 영향 세부조건이 모두 실패한다. block3의 이전EXIT→새START 간격29227.989초, power설정 동일/기록throttle증가0이나 실제env값·nice·시스템DSO 과거SHA·phase별주파수는 미기록이다. codex/firefox 존재 기록은 비차단·시각/visit직접binding 없음이며 인과 단정하지 않는다. block3제외는 사후 민감도만이며 주결과 대체가 아니다.
+- 실제 설치 BPF객체의 disassembly와 소스로 globalTP의 필터 전 configlookup, noncaller cookie/state조회, Decode/inactive probe, nativepoll/identity, 요청경계 snapshot/export를 확인했다. STOP/최종내보내기는 요청clock밖이다. 정적helper나 ON−OFF를 순수 비용으로 환산하지 않았다. 선택은 다: 병목 미확정으로 추가 후보/수집기/장기 실험 보류다. H/N과 정책·수집기 소스/자산을 보존했다.
+- 분석/출력 보호 회귀4개 및 기존offline군을 CI에 연결했다. 공유 보고서는 NEW_A_CALLER_ON_OFF_COMPLETED_AUDIT.ko.md와 작은 validation JSON, 비공개 산출물은 원 checkout caller-prefill-state-20261203/completed-review-20261203-report/다. 기존 봉인 계약을 새 분석 소스로 재봉인하지 않았고 향후실행은 별도계약이 필요하다. STRICT FAILED/safety FAIL/OVERHEAD REVIEW/HOLD 유지. Draft PR을 갱신하며 자동 merge하지 않는다.
+
+- 최종 새4회귀 포함 offline16개·portable22개·Python 구문/공백 검사가 PASS다. 필요한 추가정보/부담은 별도 Runtime Statistics 계약과 영향 검증, 전체 워커 identity/event 확장, collector 실제 CPU 간섭 교정이며 현재 준비/실행하지 않는다. 기존 실행기 source/HEAD 봉인을 새 분석으로 몰래 갱신하지 않았다.
