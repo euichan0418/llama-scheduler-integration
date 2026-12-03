@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "code_commit": "b4ff23b1b2afc37e1536f39a96787174f8d6c218",
+  "original_failure": {
+    "broker_sha256": "bbbf92372b99210c98ea4f2bf2d633908c018dd4cfda431881c8d7eec6740927",
+    "stage": "BEFORE_FIRST_ADMISSION",
+    "line": 122,
+    "reason": "NATIVE_PRECONDITION",
+    "errno": 0,
+    "returncode": 70,
+    "additional_admissions": 0,
+    "old_carried_admissions": 1,
+    "visits": 0
+  },
+  "old_installer_actual_native_reproduction": "PASS_EXACT_LINE_122_ERRNO_0",
+  "nonprivileged_tests": {
+    "actual_installer_native_process_cases": 5,
+    "lifecycle": 16,
+    "policy_admin_connected": 19,
+    "offline": 8,
+    "cdh": 25
+  },
+  "native_root_manifest_binding": "PASS",
+  "actual_hash_checks": "USED_IN_INSTALL_AND_LIFECYCLE_TESTS",
+  "new_manifest_sha256": "f487ac492fe52aaaa6ed078d3eb21677c57b6a76ef5c1505873211482d86e2aa",
+  "new_broker_sha256": "b378b5a51da9bffbe0570edacffd4a585153d38c2c889ba4fc1d3cff75d1d0dc",
+  "installer_sha256": "694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035",
+  "new_limit": 52,
+  "new_initial_used": 1,
+  "future_admissions": 51,
+  "prior_used_seconds": 38.833074162947014,
+  "nonprivileged_preflight": {
+    "status": "PASS",
+    "cli": 0,
+    "tee": 0,
+    "loader_started": false
+  },
+  "old_global_rule_content_sha256": "NOT_VERIFIED",
+  "current_protected_quota_lock": "NOT_VERIFIED",
+  "actual_sudo_install_verifier_attach_inference": "NOT_RUN",
+  "resume": "NEW_CAMPAIGN_REQUIRED",
+  "old_results_reused": 0,
+  "global_link_fd_inventory": "NOT_VERIFIED",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}

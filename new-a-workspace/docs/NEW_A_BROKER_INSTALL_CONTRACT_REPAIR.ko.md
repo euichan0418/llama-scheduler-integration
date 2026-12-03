@@ -94,3 +94,15 @@ bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/po
 정상 표시: 설치 시 `POLICY_RESEARCH_INSTALL_CHECK`의 PASS 후 `POLICY_RESEARCH_INSTALLED_FINITE 52 carried=1`; 연구 종결은 선별 결과에 따라 `RESEARCH_ALL_STAGES_AUDITED` 또는 후보 중단 상태와 cli0/tee0이다. 모든 단계를 수행하지 않은 상태를 전체 완료로 보고하지 않는다. 실패 시 새 ready/console, admin JSON, attempts, root installation-check.json의 실제 첫 reason/expected/observed/stdout/stderr/정리 오류를 확인한다. 실패 시 자동 재개하지 않는다.
 
 필수 실행 전 여유794820608 bytes·빌드 포함828375040 bytes, 권장2GiB 기준을 유지한다. 실제 여유는 final check의 disk.json에서 다시 기록한다. 최대51방문 약147분 추정(추가 냉각/설치에 따라 변동), 누적9시간 상한이다. 실제 관리자 갱신·새 root 입장·verifier·BPF attach·추론·성능은 **NOT_RUN**이다.
+
+## 사전검사 영수증
+
+구현 커밋 `b4ff23b1b2afc37e1536f39a96787174f8d6c218`의 clean HEAD에서 새 sealed-assets를 생성했다. ELF의 실제 root/rule/H/F/R/server/marker/kernel/boot/limit52/initial1을 manifest와 대조했다. 공식 `reviewed-preflight --check`는 `H_PREFLIGHT_PASS_NO_LOAD`, `RESEARCH_NONPRIVILEGED_PREFLIGHT_PASS`, cli0/tee0이다. 일반 Codex/Firefox는 비차단으로 관측됐다. 실제 설치/Loader/요청은 시작하지 않았다.
+
+- 새 manifest SHA256: `f487ac492fe52aaaa6ed078d3eb21677c57b6a76ef5c1505873211482d86e2aa`
+- 새 broker SHA256: `b378b5a51da9bffbe0570edacffd4a585153d38c2c889ba4fc1d3cff75d1d0dc`
+- 새 installer SHA256: `694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035`
+- 준비한 새 namespace: `/usr/local/libexec/llama-scheduler/npr-536b7792d9d9400f8e6b1dce1114cd40` (현재 미설치)
+- 준비 당시 실제 여유3670646784bytes, 부족량0; 실제 payload2829070bytes다.
+
+이 문서 영수증 커밋 후 최종 ready를 새로 봉인하고 그 HEAD로 공식 --check를 다시 수행한다. source/manifest/payload는 그대로이고 문서 영수증만 추가된다. 최종 실행 HEAD는 ready/protocol.json, 빌드 source HEAD는 manifest의 controller_head_at_build를 따른다. 기존 두 실패 계약은 수정하지 않는다.
