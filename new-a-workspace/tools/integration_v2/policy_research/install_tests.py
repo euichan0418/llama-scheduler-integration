@@ -33,7 +33,7 @@ def destination_authority(base,module):
         yield
 REAL_UID=os.getuid()
 
-def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,bad_status=False):
+def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,bad_status=False,entry=None):
     base=root.parent;(base/'rules').mkdir(exist_ok=True)
     hroot=base/('h-'+uuid.uuid4().hex);hroot.mkdir();(hroot/'engine/bin').mkdir(parents=True)
     for source,target in [(base/'engine/bin/llama-server',hroot/'engine/bin/llama-server'),(life.BUILD/'callback-double.so',hroot/'engine/bin/libllama-server-impl.so'),(life.BUILD/'full-loader-H',hroot/'loader')]:
@@ -68,9 +68,15 @@ def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,ba
         m['borrowed']['npr']=dict(root=str(replace),receipt='manifest.json',sha256=sha(replace/'manifest.json'))
         m['hardlinks']={n:str(replace/n)for n in ['F.bpf.o','R.bpf.o','loader-F','loader-R']}
     source=Path(admin.__file__);m['installer_sha256']=sha(source)
+    if entry:
+        m['sources']=assets.sources();assets.installer_entry.snapshot(stage,m)
     (stage/'sudoers').write_bytes(module.rule_text(m))
     m['files']={n:sha(stage/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}}
     (stage/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(stage/'FINAL_INPUTS.sha256');save(stage/'manifest.json',m)
+    if entry:
+        (stage/'manifest.json').chmod(0o644)
+        entry(stage,m,module)
+        return m,stage
     with destination_authority(base,module):
         # Historical mode: actual old installer prints success without running
         # status. New mode: actual installed status is mandatory before success.

@@ -77,6 +77,7 @@ def prepare(old_campaign,out):
     saved=out/'preserved-tree.json';save(saved,campaign.tree(old_campaign));m['preserved_campaign']=dict(path=str(old_campaign),protocol_sha256=sha(old_campaign/'protocol.json'),tree=str(saved),tree_sha256=sha(saved),completed_reused=0,reason='BROKER_INSTALL_BINDING_FIX_NO_NEW_VISIT',ancestors=([old['preserved_campaign']]if old.get('preserved_campaign')else[]))
     (out/'sudoers').write_bytes(admin.rule_text(m));run_logged(['/usr/sbin/visudo','-cf',str(out/'sudoers')],out/'sudoers-check.log',30)
     m['files']={n:sha(out/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}};(out/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(out/'FINAL_INPUTS.sha256')
+    assets.installer_entry.snapshot(out,m)
     save(out/'manifest.json',m)
     for n in [*m['files'],'manifest.json']:(out/n).chmod(0o755 if n in ['broker','loader-F','loader-R']else 0o644)
     assets.verify(out);return m

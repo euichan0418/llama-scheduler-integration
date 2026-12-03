@@ -11,6 +11,7 @@ def main(argv=None):
     p=argparse.ArgumentParser();ss=p.add_subparsers(dest='action',required=True)
     a=ss.add_parser('build')
     for n in ['output','installation','extension','engine','model']:a.add_argument('--'+n,type=Path,required=True)
+    a=ss.add_parser('installer-repair-build');a.add_argument('--previous-campaign',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('repair-build');a.add_argument('--previous-campaign',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('prepare');a.add_argument('--stage',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('run');a.add_argument('--protocol',type=Path,required=True);a.add_argument('--check',action='store_true');a.add_argument('--resume',action='store_true');a.add_argument('--segment',default='all')
@@ -23,6 +24,9 @@ def main(argv=None):
         a=ss.add_parser(n);a.add_argument('--checkpoint',type=Path,required=True)
     a=p.parse_args(argv);require(os.getuid()!=0,'Never run the research controller as root')
     from . import runner
+    if a.action=='installer-repair-build':
+        from .installer_entry import repair
+        print(repair(a.previous_campaign.resolve(),a.output.resolve())['install_root']);return 0
     if a.action=='repair-build':
         from .repair import prepare
         print(prepare(a.previous_campaign.resolve(),a.output.resolve())['install_root']);return 0

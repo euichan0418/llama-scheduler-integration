@@ -16,6 +16,7 @@ from . import assets,admin,native,product,tests as policy_tests
 REAL_RUN=subprocess.run
 REAL_POPEN=subprocess.Popen
 STAGE=OUT=BUILD=None
+HISTORICAL_STAGE=None
 
 
 def real_engine_header(inc,base,buildroot,server,marker):
@@ -54,9 +55,10 @@ def broker_fixture(root,variant_old=False,cap=51,initial=0,compile_only=False,ov
     real_engine_header(inc,root.parent,BUILD,Path(defs['H_SERVER_ELF']),Path(defs['H_MARKER_ELF']))
     header=(inc/'fixed.h').read_text();(inc/'fixed.h').write_text(native.rebind_header(header,root,defs['CDH_RULE'],cap,initial))
     if variant_old:
-        source=(STAGE/'broker.c').read_text().replace('st.st_uid||st.st_mode&0022','st.st_uid!=RESEARCH_ROOT_UID||st.st_mode&0022')
+        history=HISTORICAL_STAGE or STAGE
+        source=(history/'broker.c').read_text().replace('st.st_uid||st.st_mode&0022','st.st_uid!=RESEARCH_ROOT_UID||st.st_mode&0022')
         # Same source/condition at old line84, only fixed root path changes.
-        original=read(STAGE/'manifest.json')['borrowed']['cdh']['root'];source=source.replace(original,str(parent))
+        original=read(history/'manifest.json')['borrowed']['cdh']['root'];source=source.replace(original,str(parent))
     elif historical_native:
         import types
         module=types.ModuleType('policy_research.historical_native');module.__package__='policy_research'
@@ -169,8 +171,8 @@ class ReplacedNamespace(RealBrokerLifecycle):
 
 
 def main():
-    global STAGE,OUT,BUILD
-    p=argparse.ArgumentParser();p.add_argument('--old-stage',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();STAGE=a.old_stage.resolve();OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=False)
+    global STAGE,OUT,BUILD,HISTORICAL_STAGE
+    p=argparse.ArgumentParser();p.add_argument('--old-stage',type=Path,required=True);p.add_argument('--stage',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args();HISTORICAL_STAGE=a.old_stage.resolve();STAGE=(a.stage or a.old_stage).resolve();OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=False)
     require(os.getuid()!=0,'Nonprivileged tests only');os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix='lease-native-build-')as t:
         BUILD=Path(t);policy_tests.STAGE=STAGE;policy_tests.compile_fixtures(BUILD);compile_context_loaders(BUILD);oldtests.BUILD=BUILD
@@ -205,6 +207,7 @@ class ConnectedBroker(RealBrokerLifecycle):
         installed=read(root/'manifest.json');run_root=Path(installed.get('fixture_runtime',str(test.base)));comparison=installed.get('fixture_comparison',str(root));run_bin=run_root/'engine/bin'
         m['limit']=installed.get('limit',51)
         cfg=dict(worktree=str(runtime.WORKSPACE.parent),comparison_policy='C'if variant=='C'else'H',variant=variant,extension=comparison,research=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'),variant=variant,admission_index=used,required_remaining_stage=1))
+        if m.get('study'):cfg['research'].update(study=m['study'],candidate_name=product.plan.ARM_NAMES[variant])
         cfg['configuration_path']=str(config);save(config,cfg)
         hroot=Path(m['borrowed']['h']['root']);hmanifest=read(hroot/'h-manifest.json')
         class P(product.Product):

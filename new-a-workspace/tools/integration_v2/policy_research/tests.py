@@ -17,76 +17,24 @@ class Policies(unittest.TestCase):
             out=BUILD/('callbacks-'+p);out.mkdir()
             src=policies.generate(p);body=src[src.index('void BPF_STRUCT_OPS(llama_enqueue'):src.index('s32 BPF_STRUCT_OPS_SLEEPABLE(llama_init)')]
             (out/'callbacks.inc').write_text(body)
-            cmd=['cc','-O2','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-unused-parameter','-DQUANTUM=20000000ULL','-DQUEUE_MODE='+('1'if p=='F'else'2'),'-I'+str(out),str(assets.HERE/'test_callbacks.c'),'-o',str(out/'test')]
+            cmd=['cc','-O2','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-unused-parameter','-DQUANTUM=20000000ULL','-DQUEUE_MODE=2','-I'+str(out),str(assets.HERE/'test_callbacks.c'),'-o',str(out/'test')]
             REAL_RUN(cmd,check=True,capture_output=True,text=True);r=REAL_RUN([str(out/'test')],check=True,capture_output=True,text=True);(out/'result.txt').write_text(r.stdout)
     def test_actual_selectors_masks_claim_failures_empty_tiers_and_gate(self):
-        sys.path.insert(0,str(build.HERE/'tests'));from native_policy import compile_and_check
-        # Real selector bodies; both active candidates retain the parent's20ms slice.
-        # below. CPU masks, atomic claims and fallbacks use the actual policy functions.
-        for variant in 'FR':
-            here=BUILD/('select-'+variant);(here/'native').mkdir(parents=True);(here/'tests/reference').mkdir(parents=True)
-            for f in build.NATIVE.glob('*'):
-                if f.name!='h.bpf.c':(here/'native'/f.name).symlink_to(f)
-            (here/'native/h.bpf.c').write_text(policies.generate(variant))
-            for p in ['d.bpf.c','x.bpf.c']:(here/'tests/reference'/p).symlink_to(build.HERE/'tests/reference'/p)
-            template=(build.HERE/'tests/selection_harness.c').read_text()
-            template='static unsigned int research_pid,research_value,research_override,research_length,research_trace[8192];\n'+template
-            template=template.replace('policy = *topology;', 'research_pid=tid;research_length=0;policy = *topology;')
-            template=template.replace('if (cpu == previous)', 'if(research_length<8192)research_trace[research_length++]=(unsigned int)cpu;\n\tif (cpu == previous)')
-            template=template.replace('/* Generated directly', 'static unsigned int __attribute__((unused)) bpf_get_prandom_u32(void){return research_override?research_value:research_pid;}\n/* Generated directly')
-            template+='\nvoid research_random(unsigned int on,unsigned int value){research_override=on;research_value=value;}\nunsigned int research_claims(unsigned int *out){memcpy(out,research_trace,research_length*sizeof(*out));return research_length;}\n'
-            (here/'tests/selection_harness.c').write_text(template)
-            out=here/'results';out.mkdir();self.assertEqual(compile_and_check(here,out,runtime.WORKSPACE/'scheduler/include'),48000)
-            class Topology(C.Structure):
-                _fields_=[('magic',C.c_uint),('enabled',C.c_uint),('count',C.c_uint*3),('cpus',(C.c_uint*1024)*3)]
-            class Result(C.Structure):
-                _fields_=[('cpu',C.c_int)]+[(n,C.c_uint)for n in ['tier','claims','fallback','inserts','gets','puts','prev_attempts']]+[('fallback_prev',C.c_int),('fallback_flags',C.c_ulonglong)]
-            libraries={k:C.CDLL(str(out/('selector-'+k)/'select.so'))for k in ['D','X','H']}
-            for lib in libraries.values():
-                lib.run_select.restype=Result
-                lib.run_select.argtypes=[C.POINTER(Topology),*[C.POINTER(C.c_uint)]*3,*[C.c_uint]*3,C.c_int,*[C.c_uint]*3,C.c_int,C.c_uint,C.c_ulonglong]
-                lib.set_gate.argtypes=[C.c_ulonglong]
-            for lib in libraries.values():lib.set_claim_failure(0)
-            for absent in range(8):
-                t=Topology();t.magic=0x4e455741;t.enabled=1
-                for tier,values in enumerate([[0,2],[8,9],[1,3]]):
-                    if not absent&(1<<tier):
-                        t.count[tier]=len(values)
-                        for i,cpu in enumerate(values):t.cpus[tier][i]=cpu
-                mask=(C.c_uint*6)(0,2,8,9,1,3)
-                for gate,ref in [(0,'D'),(3,'X'),((1<<63)|3,'D')]:
-                    libraries['H'].set_gate(gate)
-                    args=[C.byref(t),mask,mask,mask,6,6,6,8,42,0,0,0,1,123]
-                    a=libraries['H'].run_select(*args);b=libraries[ref].run_select(*args)
-                    self.assertEqual([getattr(a,f)for f,_ in Result._fields_],[getattr(b,f)for f,_ in Result._fields_])
-            if variant=='R':
-                # Arbitrary random starts compared to the unchanged parent loop
-                # with the same starting scalar. Actual kernel idle helper is a
-                # double; every attempted CPU, not only success, is compared.
-                for seed in [0,1,2,7,8,31,0xffffffff]:
-                    t=Topology();t.magic=0x4e455741;t.enabled=1
-                    for tier,values in enumerate([[0,2],[8,9],[1,3]]):
-                        t.count[tier]=len(values)
-                        for i,cpu in enumerate(values):t.cpus[tier][i]=cpu
-                    allowed=(C.c_uint*6)(0,2,8,9,1,3);no_idle=(C.c_uint*0)()
-                    for gate,ref in [(0,'D'),(3,'X')]:
-                        libraries['H'].set_gate(gate);libraries['H'].research_random(1,C.c_uint(seed))
-                        a=libraries['H'].run_select(C.byref(t),allowed,allowed,no_idle,6,6,0,8,42,0,0,0,0,123)
-                        b=libraries[ref].run_select(C.byref(t),allowed,allowed,no_idle,6,6,0,8,seed,0,0,0,0,123)
-                        self.assertEqual([getattr(a,f)for f,_ in Result._fields_],[getattr(b,f)for f,_ in Result._fields_])
-                        left=(C.c_uint*8192)();right=(C.c_uint*8192)();ln=libraries['H'].research_claims(left);rn=libraries[ref].research_claims(right)
-                        self.assertEqual(list(left)[:ln],list(right)[:rn])
-
+        from .selection_tests import run
+        self.assertEqual(run(BUILD/'prefill-selectors'),48000)
 
     def test_exact_independent_delta_and_static_sections(self):
-        parent=policies.generate('H');f=policies.generate('F');s=policies.generate('R')
-        self.assertEqual(f.replace('scx_bpf_dsq_insert(p, SHARED_DSQ, SCX_SLICE_DFL, enq_flags);','scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, SCX_SLICE_DFL, vtime, enq_flags);'),parent)
-        self.assertEqual(s.replace('start = bpf_get_prandom_u32() % count;','start = (u32)p->pid % count;'),parent)
+        parent=policies.generate('H');f=policies.generate('F');r=policies.generate('R')
+        begin=parent.index('static __always_inline s32 pick_idle_from_list');end=parent.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')
+        for candidate in [f,r]:
+            self.assertEqual(candidate[:candidate.index('static __always_inline s32 pick_idle_from_list')],parent[:begin])
+            self.assertEqual(candidate[candidate.index('\nvoid BPF_STRUCT_OPS(llama_enqueue'):],parent[end:])
+        self.assertEqual(f.count('bpf_get_prandom_u32()'),1);self.assertNotIn('bpf_get_prandom_u32()',r)
         self.assertIn('BLOCKED_KERNEL_REFILL_CONTRACT',policies.ARCHIVED['S']['status'])
         with self.assertRaisesRegex(RuntimeError,'blocked'):policies.generate('S')
         self.assertEqual(policies.generate_archived_slice().count('5000000ULL'),3)
         m=read(STAGE/'manifest.json')
-        self.assertEqual(m['static']['F']['changed_sections'],['struct_ops/llama_enqueue'])
+        self.assertEqual(m['static']['F']['changed_sections'],['struct_ops/llama_select_cpu'])
         self.assertEqual(set(m['static']['R']['changed_sections']),{'struct_ops/llama_select_cpu'})
         for v in 'FR':self.assertEqual(m['static'][v]['programs'],12)
 
@@ -109,13 +57,23 @@ class Planning(unittest.TestCase):
     def test_selection_rejects_mixed_uncertain_decode_regression_and_no_cherry_pick(self):
         self.assertIsNone(plan.select(self.rows())['winner'])
         self.assertEqual(plan.select(self.rows(change={'F':-10,'R':-20}))['winner'],'R')
-        self.assertEqual(plan.select(self.rows(change={'F':-10,'R':-10}))['winner'],'R')
+        self.assertEqual(plan.select(self.rows(change={'F':-10,'R':-10}))['winner'],'F')
         r=self.rows(change={'F':-10});r[2]['request_with_policy_control_ms']+=100
         self.assertIsNone(plan.select(r)['winner'])
         r=self.rows(change={'F':-10})
         for v in r:
             if v['variant']=='F':v['decode_ms']+=100
         self.assertIsNone(plan.select(r)['winner'])
+    def test_prefill_only_win_never_overrides_completion_loss(self):
+        rows=self.rows(change={'F':-10})
+        for row in rows:
+            if row['variant']=='F':row['request_with_policy_control_ms']+=30
+        self.assertIsNone(plan.select(rows)['winner'])
+        rows=self.rows(change={'F':-10})
+        for row in rows:
+            if row['variant']=='F':row['prefill_ms']+=10
+        self.assertIsNone(plan.select(rows)['winner'])
+        self.assertEqual(plan.ARM_NAMES['F'],'P: Prefill Random');self.assertEqual(plan.ARM_NAMES['R'],'T: Prefill Lifetime Hash')
     def test_time_throughput_direction_ci_and_no_equivalence(self):
         for values in [[-1,-2,-3,-4],[1,2,3,4],[0,0,0,0]]:
             lo=analysis.paired(values);hi=analysis.paired(values,True)
@@ -281,20 +239,35 @@ class AdministratorEnvironment(unittest.TestCase):
         # Development builds predate later controller additions but installer
         # input seal and native payload are unchanged; source-current verification
         # is performed in official --check against the final fresh build.
-        installer=assets.HERE/'admin.py';code="""import hashlib,sys
-p,h,stage,manifest=sys.argv[1:]
-b=open(p,'rb').read()
-assert hashlib.sha256(b).hexdigest()==h
-scope={'__name__':'isolated_validation_only','__file__':p}
-exec(compile(b,p,'exec'),scope)
-m,raw,payload=scope['validate'](scope['Path'](stage),manifest,h)
-assert m['limit']==51+m.get('initial_used',0) and len(payload)==8
-print('ISOLATED_HELD_PAYLOAD_ADMIN_VALIDATION_PASS_NO_INSTALL')
-"""
-        r=REAL_RUN(['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',code,str(installer),sha(installer),str(STAGE),sha(STAGE/'manifest.json')],capture_output=True,text=True,timeout=30)
-        self.assertEqual(r.returncode,0,r.stderr);(EVIDENCE/'administrator-clean-environment.txt').write_text(r.stdout)
+        from . import installer_entry
+        m=read(STAGE/'manifest.json');c=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'))
+        cmd=installer_entry.command(c,m,'check',False)
+        self.assertEqual(cmd[:7],['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c'])
+        self.assertEqual(cmd[8],str(STAGE/'installer.py'))
+        self.assertNotEqual(cmd[8],str(assets.HERE/'admin.py'))
+        r=REAL_RUN(cmd,capture_output=True,text=True,timeout=30)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('RESEARCH_INSTALLER_CHECK_PASS',r.stdout)
+        (EVIDENCE/'administrator-clean-environment.txt').write_text(r.stdout)
 
 
+
+
+class StudyBinding(unittest.TestCase):
+    def test_real_metadata_rejects_old_study_or_candidate_name(self):
+        m=read(STAGE/'manifest.json')
+        with tempfile.TemporaryDirectory()as t:
+            root=Path(t);config=root/'configuration.json'
+            b=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'),variant='F',study=m['study'],candidate_name=plan.ARM_NAMES['F'])
+            def emit():
+                save(config,dict(research=b));save(root/'research.json',b)
+                save(root/'comparison.json',dict(research=b,research_configuration=str(config),research_configuration_sha256=sha(config)))
+            with patch.object(assets,'verify',return_value=m),patch.object(admin,'receipt'):
+                emit();self.assertEqual(product.metadata(root)[0],b)
+                b['candidate_name']='H_SHARED_FIFO';emit()
+                with self.assertRaisesRegex(RuntimeError,'Study/candidate'):product.metadata(root)
+                b['candidate_name']=plan.ARM_NAMES['F'];b['study']='old-full-R';emit()
+                with self.assertRaisesRegex(RuntimeError,'Study/candidate'):product.metadata(root)
 
 class ReadyRouting(unittest.TestCase):
     def test_actual_Product_ready_routes_bound_object_and_rejects_parent_substitution(self):

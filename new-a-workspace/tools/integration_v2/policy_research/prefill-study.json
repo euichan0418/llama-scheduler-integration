@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "study": "prefill-selection-v1",
+  "parent_h_source_sha256": "137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696",
+  "previous_commit": "77381b23ed9086a4114f8ac5cdab4bca2fe83d07",
+  "previous_protocol_sha256": "f9195b4cad2de0cc72914118d51399b8ddb6cf420e24803cc1fad36a607d9449",
+  "previous_raw_revalidated_visits": 24,
+  "previous_functional": 8,
+  "previous_exploration": 16,
+  "previous_winner": null,
+  "previous_means": {
+    "C": {
+      "request_with_policy_control_ms": 17123.3699855,
+      "prefill_ms": 11198.865249999999,
+      "decode_ms": 5917.545
+    },
+    "F": {
+      "request_with_policy_control_ms": 17757.0338545,
+      "prefill_ms": 11576.7505,
+      "decode_ms": 6171.153
+    },
+    "H": {
+      "request_with_policy_control_ms": 17728.65027425,
+      "prefill_ms": 11564.90825,
+      "decode_ms": 6153.04975
+    },
+    "R": {
+      "request_with_policy_control_ms": 17880.909432,
+      "prefill_ms": 11496.38175,
+      "decode_ms": 6375.30875
+    }
+  },
+  "previous_R_minus_H": {
+    "request_with_policy_control_ms": {
+      "n": 4,
+      "by_block": [
+        33.50959900000089,
+        179.13755400000082,
+        326.611488999999,
+        69.77798900000198
+      ],
+      "mean": 152.25915775000067,
+      "median": 124.4577715000014,
+      "sd": 131.6887548970002,
+      "ci95": [
+        -57.28703798472091,
+        361.8053534847222
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        191.8423440000006,
+        143.29969233333395,
+        94.14171400000123,
+        179.7528806666669
+      ],
+      "direction": "lower"
+    },
+    "http_ms": {
+      "n": 4,
+      "by_block": [
+        33.56822500000271,
+        179.16611600000033,
+        333.24993000000177,
+        69.42753000000084
+      ],
+      "mean": 153.8529502500014,
+      "median": 124.29682300000059,
+      "sd": 134.68494028233178,
+      "ci95": [
+        -60.460845039467756,
+        368.1667455394706
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        193.94785866666766,
+        145.4152283333351,
+        94.05395700000129,
+        181.9947570000016
+      ],
+      "direction": "lower"
+    },
+    "prefill_ms": {
+      "n": 4,
+      "by_block": [
+        -56.05400000000009,
+        -61.77099999999882,
+        -116.40999999999985,
+        -39.871000000001004
+      ],
+      "mean": -68.52649999999994,
+      "median": -58.912499999999454,
+      "sd": 33.24237902136339,
+      "ci95": [
+        -121.42254314769845,
+        -15.630456852301435
+      ],
+      "wins": 4,
+      "ties": 0,
+      "losses": 0,
+      "leave_one_out_means": [
+        -72.6839999999999,
+        -70.77833333333365,
+        -52.56533333333331,
+        -78.07833333333292
+      ],
+      "direction": "lower"
+    },
+    "decode_ms": {
+      "n": 4,
+      "by_block": [
+        89.58899999999994,
+        240.84900000000016,
+        449.34699999999975,
+        109.2510000000002
+      ],
+      "mean": 222.25900000000001,
+      "median": 175.05000000000018,
+      "sd": 165.6167109201241,
+      "ci95": [
+        -41.27414488054035,
+        485.7921448805404
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        266.4823333333334,
+        216.0623333333333,
+        146.5630000000001,
+        259.9283333333333
+      ],
+      "direction": "lower"
+    },
+    "prefill_tps": {
+      "n": 4,
+      "by_block": [
+        0.39202689124952883,
+        0.42405145729233595,
+        0.7974478980693931,
+        0.2779576415947673
+      ],
+      "mean": 0.4728709720515063,
+      "median": 0.4080391742709324,
+      "sd": 0.2252853728903234,
+      "ci95": [
+        0.11439167075680773,
+        0.8313502733462048
+      ],
+      "wins": 4,
+      "ties": 0,
+      "losses": 0,
+      "leave_one_out_means": [
+        0.4998189989854988,
+        0.48914414363789643,
+        0.3646786633788774,
+        0.5378420822037526
+      ],
+      "direction": "higher"
+    },
+    "decode_tps": {
+      "n": 4,
+      "by_block": [
+        -0.28929348158714063,
+        -0.7638255843640422,
+        -1.4601506262668735,
+        -0.3726389244773749
+      ],
+      "mean": -0.7214771541738578,
+      "median": -0.5682322544207086,
+      "sd": 0.5341356648086836,
+      "ci95": [
+        -1.571406190669332,
+        0.12845188232161642
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        -0.8655383783694303,
+        -0.7073610107771297,
+        -0.47525266347618594,
+        -0.8377565640726855
+      ],
+      "direction": "higher"
+    },
+    "http_generated_tps": {
+      "n": 4,
+      "by_block": [
+        -0.013604344709295724,
+        -0.07128265709150661,
+        -0.13350779130103962,
+        -0.028623430739539657
+      ],
+      "mean": -0.0617545559603454,
+      "median": -0.04995304391552313,
+      "sd": 0.05371351721537794,
+      "ci95": [
+        -0.1472247481632965,
+        0.023715636242605684
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        -0.07780462637736196,
+        -0.05857852224995833,
+        -0.037836810846780665,
+        -0.07279826436728065
+      ],
+      "direction": "higher"
+    },
+    "control_generated_tps": {
+      "n": 4,
+      "by_block": [
+        -0.013576135703744718,
+        -0.07124746566015805,
+        -0.13075689364336895,
+        -0.028758849577640966
+      ],
+      "mean": -0.06108483614622817,
+      "median": -0.05000315761889951,
+      "sd": 0.05247069232720426,
+      "ci95": [
+        -0.14457741661243745,
+        0.02240774431998109
+      ],
+      "wins": 0,
+      "ties": 0,
+      "losses": 4,
+      "leave_one_out_means": [
+        -0.07692106962705599,
+        -0.05769729297491821,
+        -0.03786081698051458,
+        -0.07186016500242391
+      ],
+      "direction": "higher"
+    }
+  },
+  "candidate_samples": 0,
+  "source_role": "Rationale only. No prior sample in new campaign.",
+  "helper_B": {
+    "status": "BLOCKED_MATCHING_IMPLEMENTATION_NOT_VERIFIED",
+    "btf_function": "scx_bpf_select_cpu_dfl",
+    "kernel": "7.0.0-44-generic",
+    "reason": "Related Ubuntu7.0.0-44.44 ext_idle.c was retrieved, but the running linux-hwe-7.0 7.0.0-44.44~24.04.1 implementation identity is not verified",
+    "related_source": {
+      "url": "https://git.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/resolute/plain/kernel/sched/ext_idle.c?h=Ubuntu-7.0.0-44.44",
+      "sha256": "9c35f13652f1195a6c1ceffe887161f2923e5efff58f8bccc7920f208723d50b",
+      "function_start_line": 1011,
+      "matching_hwe_provenance": "NOT_VERIFIED",
+      "facts": [
+        "Positive internal result sets is_idle=true; WAKE_SYNC waker path can return without an explicit idle test-and-clear, so the flag alone does not prove an atomic idle claim on every path",
+        "Non-idle/error selection yields is_idle false and prev_cpu, except no-scheduler ENODEV",
+        "No DSQ insertion in this helper; select_cpu caller handles local dispatch",
+        "Internal affinity and migration handling, RCU/task-lock checks and atomic idle claims are present",
+        "Wake-sync can choose a waker CPU; this is not Linux CFS/EEVDF policy"
+      ]
+    }
+  },
+  "limitations": [
+    "H already has stable PID modulo starts; T is an exploratory alternate mapping, not a proved fix",
+    "P and T preserve previous-E X precedence",
+    "No synthetic sum of R Prefill and H Decode predicts candidate performance"
+  ],
+  "previous_names": {
+    "C": "Linux",
+    "H": "H",
+    "F": "H_SHARED_FIFO",
+    "R": "H_RANDOM_TIER_START_ALL_PHASE"
+  }
+}

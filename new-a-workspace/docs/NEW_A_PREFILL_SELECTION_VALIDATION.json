@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-03T15:44:51.966216+00:00",
+  "purpose": "Nonprivileged preparation receipt, not a kernel or performance result",
+  "source_commit": "6540fd4fe0f40ddadd3f08270d379c2aeb63b1f5",
+  "parent_commit": "77381b23ed9086a4114f8ac5cdab4bca2fe83d07",
+  "study": "prefill-selection-v1",
+  "arm_aliases": {
+    "C": "C",
+    "H": "H",
+    "F": "P",
+    "R": "T"
+  },
+  "manifest_sha256": "a56de564609e2590281118259e21df8cb0007653b266340760e7ffbb5769c35f",
+  "candidate_static": {
+    "F": {
+      "name": "H_PREFILL_RANDOM_TIER_START",
+      "object_sha256": "611ea152d972cff78c27e52e9c0ef70fa5db95f9827c23f52de8f1de782ab1b8",
+      "source_sha256": "ac3490ad87219203bdc617625900802523ca8c04766e26f3d985f789c287881f",
+      "loader_sha256": "adc47c75e44d556813b69966945445ce6d7425478e28361b9ddfed0030c2a16e",
+      "changed_sections": [
+        "struct_ops/llama_select_cpu"
+      ],
+      "unchanged_state_control": true,
+      "programs": 12,
+      "ops_flags": 8,
+      "libbpf_open": "OPEN_ONLY_NO_LOAD: programs=12 h_state_bytes=400 mmapable=1",
+      "verifier": "NOT_RUN"
+    },
+    "R": {
+      "name": "H_PREFILL_LIFETIME_HASH_START",
+      "object_sha256": "e9ea2ab8e3116f741a4ba926fec689fa166a706af08cec701587a71a4c695763",
+      "source_sha256": "75c15da0372d8fbac943da36f9a239b1db558e4de4749d7622e70bf1a4b6aadf",
+      "loader_sha256": "3d835b42f21208bcb0aabb0c8490587d7ec7a366817fa6819e864d01ed9d0288",
+      "changed_sections": [
+        "struct_ops/llama_select_cpu"
+      ],
+      "unchanged_state_control": true,
+      "programs": 12,
+      "ops_flags": 8,
+      "libbpf_open": "OPEN_ONLY_NO_LOAD: programs=12 h_state_bytes=400 mmapable=1",
+      "verifier": "NOT_RUN"
+    }
+  },
+  "disassembly_summary": {
+    "H": {
+      "object_sha256": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+      "selector_slots": 377,
+      "conditional_branch_sites": 55,
+      "regular_helper_static_sites": {
+        "1": 3,
+        "113": 3
+      }
+    },
+    "P": {
+      "object_sha256": "611ea152d972cff78c27e52e9c0ef70fa5db95f9827c23f52de8f1de782ab1b8",
+      "selector_slots": 422,
+      "conditional_branch_sites": 58,
+      "regular_helper_static_sites": {
+        "1": 3,
+        "113": 3,
+        "7": 3
+      }
+    },
+    "T": {
+      "object_sha256": "e9ea2ab8e3116f741a4ba926fec689fa166a706af08cec701587a71a4c695763",
+      "selector_slots": 480,
+      "conditional_branch_sites": 66,
+      "regular_helper_static_sites": {
+        "1": 3,
+        "113": 4
+      }
+    }
+  },
+  "loaders": {
+    "loader-F": "adc47c75e44d556813b69966945445ce6d7425478e28361b9ddfed0030c2a16e",
+    "loader-R": "3d835b42f21208bcb0aabb0c8490587d7ec7a366817fa6819e864d01ed9d0288",
+    "broker": "e7f17a578ea753b807f064bcd1176027642c7c39912b2dedea561883863231dc"
+  },
+  "installer_sha256": "694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035",
+  "borrowed_server_files": {
+    "engine/bin/libggml-base.so.0.18.0": "ac4054a6f78ab44621a9077b4902f50c138680a6dea4c80540234f18d3eb9d1d",
+    "engine/bin/libggml-cpu.so.0.18.0": "5fe5fa9902080b899e18d1826e835b2d642bfb5270ed493fe45422ba3fd3b517",
+    "engine/bin/libggml.so.0.18.0": "6abc456327fea792b0c008e450eae13a7d80df7aabebf4bf22255f4263b56c05",
+    "engine/bin/libllama-common.so.0.0.20": "d367dc00b8dcf62c1bcca37f7c20c09c73cb38bd8385eef7f51f7ef073dd1abd",
+    "engine/bin/libllama-server-impl.so": "13a475dfd4c9ea0b11a5c7d8e42787db666545578399c7ba23aec51bfa053a3a",
+    "engine/bin/libllama.so.0.0.20": "5fc0a050e20d683a59f5ea5791ea78d1b3251e7bf12c22a87dcb6f948c30cf3c",
+    "engine/bin/libmtmd.so.0.0.20": "8cd2836fb4c7dc5b17779e2b187f5617b43b1e30df442fcfdbd4ef7369447d3b",
+    "engine/bin/llama-server": "b3273d5d66a827f5d9ba4ae3567979e01da05f1e6bdb50137497c0260ef59293"
+  },
+  "baseline_H_object_sha256": "b6f34b9517b24bf8309409f8632177970f239ae7f643313c7553d13d22b210b6",
+  "baseline_H_loader_sha256": "ae84f3870db182f05b27d40c3e452c3b81358c8e802adbdf4c190722a202434a",
+  "model_sha256": "f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840",
+  "tests": {
+    "selection": {
+      "status": "PASS",
+      "cases": 48000,
+      "actual_selectors": true,
+      "actual_state": true,
+      "full_R_source_sha256": "c88b7c8885b506118361c891995b40c437cba750005f623ba46daf2e3f5c0d23",
+      "kernel_helpers": "DOUBLE",
+      "verifier": "NOT_RUN",
+      "limitations": "Gate snapshot permits in-flight selection after concurrent close, as H; does not prove all kernel concurrency"
+    },
+    "regression": {
+      "status": "PASS",
+      "tests": 21,
+      "actual_full_loader": true,
+      "kernel": "DOUBLE_NOT_VERIFIED",
+      "attach": "NOT_RUN",
+      "inference": "NOT_RUN",
+      "sudo": "NOT_RUN"
+    },
+    "lifecycle": {
+      "status": "PASS",
+      "tests": 16,
+      "real_broker": true,
+      "real_flock": true,
+      "actual_privilege": "NOT_RUN",
+      "kernel": "DOUBLE_NOT_VERIFIED",
+      "inference": "NOT_RUN"
+    },
+    "installer": {
+      "status": "PASS",
+      "actual_admin_install": true,
+      "actual_native_broker": true,
+      "actual_hash_checks": true,
+      "privileged_destinations": "PRIVATE_UID_TEMP_DOUBLE",
+      "kernel": "DOUBLE",
+      "inference": "DOUBLE",
+      "sudo": "NOT_RUN"
+    }
+  },
+  "other_regressions": {
+    "portable_tests": 9,
+    "common_cdh_tests": 25,
+    "status": "PASS"
+  },
+  "official_preflight": {
+    "status": "NONPRIVILEGED_PREFLIGHT_PASS",
+    "admin": "NOT_RUN",
+    "admission": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "preflight_artifact_sha256": "b020cd90af60d4a3e18ac31dfe94bad28d427248221a45ff6fa3238dc8a3733f",
+  "disk": {
+    "actual_free_bytes": 3499819008,
+    "install_payload_bytes": 2825273,
+    "rounded_install_file_bytes": 2846720,
+    "install_budget_bytes": 16777216,
+    "maximum_user_results_allowance_bytes": 134217728,
+    "root_diagnostics_allowance_bytes": 106954752,
+    "reserve_bytes": 536870912,
+    "scratch_bytes": 33554432,
+    "minimum_before_run_bytes": 794820608,
+    "recommended_free_bytes": 2147483648,
+    "shortfall_bytes": 0,
+    "server_copies": 0,
+    "model_copies": 0
+  },
+  "quota": {
+    "new_namespace": true,
+    "total": 51,
+    "initial_used": 0,
+    "old_counter": "UNTOUCHED_NOT_VERIFIED",
+    "failed_retry_allowance": 0
+  },
+  "budgets": {
+    "prior_completed": 24,
+    "closed_segment_seconds": 4068.9266613129876,
+    "seconds_per_visit": 169.53861088804115,
+    "functional8_seconds": 1356.3088871043292,
+    "explore16_seconds": 2712.6177742086584,
+    "expand9_seconds": 1525.8474979923703,
+    "confirm18_seconds": 3051.6949959847407,
+    "maximum51_seconds": 8646.469155290099,
+    "worker": 600,
+    "cleanup": 390,
+    "per_visit_reserve": 990,
+    "segment": 5400,
+    "cumulative": 32400,
+    "max_segments": 20,
+    "new_quota": 51,
+    "new_initial_used": 0,
+    "old_quota": "UNCHANGED_LIVE_COUNTER_NOT_READ"
+  },
+  "kernel": {
+    "release": "7.0.0-44-generic",
+    "btf_sha256": "b46a7adb3d4d3738fce0038feb494055ca43ed398cad4148c52954d3e68e7825",
+    "helper_dfl_candidate": "BLOCKED_EXACT_HWE_IMPLEMENTATION_MATCH_NOT_VERIFIED"
+  },
+  "not_run": [
+    "sudo",
+    "administrator destination writes",
+    "candidate BPF verifier",
+    "BPF load/attach",
+    "LLM inference",
+    "performance",
+    "candidate real worker scheduling verification"
+  ],
+  "historical_verdicts": {
+    "STRICT_ACCEPTANCE": "FAILED",
+    "safety_verdict": "FAIL",
+    "OVERHEAD_REVIEW_REQUIRED": true
+  }
+}
