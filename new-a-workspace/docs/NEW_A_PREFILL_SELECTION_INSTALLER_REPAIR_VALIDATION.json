@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "source_commit": "a96f2a0650055ab4f6b11212f516089708c59974",
+  "old_execution_commit": "576773d325daa46cf001672733d8c4e8b186c66f",
+  "cause": {
+    "expected_sha256": "694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035",
+    "actual_sha256": "694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035",
+    "size": 14847,
+    "mode": "0o664",
+    "failed_predicate": "st_mode & 0022 == 0020",
+    "byte_drift": false,
+    "old_clean_environment_returncode": 1
+  },
+  "installer_entry": {
+    "schema": 1,
+    "filename": "installer.py",
+    "sha256": "694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035",
+    "uid": 1000,
+    "mode": 420,
+    "bootstrap_sha256": "36193d2108ea5e3da1ea4b4f66936cbd3fe202128db3690c609e32b61bb7f6d1"
+  },
+  "manifest_sha256": "2bc20cc8088d845eb0e153ac46e3676616f08a2c6716a2963987985b1e576465",
+  "namespace_reused_only_because_uninstalled": true,
+  "native_payload_identical_to_failed_preparation": true,
+  "native_files": {
+    "broker": "e7f17a578ea753b807f064bcd1176027642c7c39912b2dedea561883863231dc",
+    "sudoers": "1843f304a4ce6dd38c6f2fd9420c5f6f2de10b3dc8bee3ff86e3847976c4269d",
+    "topology.bin": "2171698c125427eb726a8931d31fe9f4f7c3b32cdcedc1cdf02b414cf1cc38c3",
+    "loader-R": "3d835b42f21208bcb0aabb0c8490587d7ec7a366817fa6819e864d01ed9d0288",
+    "F.bpf.o": "611ea152d972cff78c27e52e9c0ef70fa5db95f9827c23f52de8f1de782ab1b8",
+    "R.bpf.o": "e9ea2ab8e3116f741a4ba926fec689fa166a706af08cec701587a71a4c695763",
+    "loader-F": "adc47c75e44d556813b69966945445ce6d7425478e28361b9ddfed0030c2a16e",
+    "FINAL_INPUTS.sha256": "6ae2631fc35b0d88ae5d1d5e370a7a93451c9f2bdc36364d8d8d00e378a1cf35"
+  },
+  "two_generations": {
+    "installer_bytes_identical": true,
+    "entry_identical": true,
+    "native_payload_identical": true,
+    "different_manifest_fields": [
+      "preserved_campaign"
+    ],
+    "reason": "unique preserved evidence path binding"
+  },
+  "prior_failure": {
+    "root_exists": false,
+    "rule_exists": false,
+    "attempts": 0,
+    "successes": 0,
+    "quota_file": "ABSENT",
+    "active_lock_file": "ABSENT",
+    "old_evidence_files_unchanged": 23
+  },
+  "tests": {
+    "installer_entry": {
+      "status": "PASS",
+      "tests": 5,
+      "actual_runner_command": true,
+      "actual_bootstrap": true,
+      "actual_clean_environment": true,
+      "actual_installer": true,
+      "actual_native_status": true,
+      "privileged_destinations": "UID_TEMP_DOUBLE",
+      "kernel": "DOUBLE",
+      "LLM": "DOUBLE",
+      "sudo": "NOT_RUN"
+    },
+    "policy_regression": {
+      "status": "PASS",
+      "tests": 21,
+      "actual_full_loader": true,
+      "kernel": "DOUBLE_NOT_VERIFIED",
+      "attach": "NOT_RUN",
+      "inference": "NOT_RUN",
+      "sudo": "NOT_RUN"
+    },
+    "installer_regression": {
+      "status": "PASS",
+      "actual_admin_install": true,
+      "actual_native_broker": true,
+      "actual_hash_checks": true,
+      "privileged_destinations": "PRIVATE_UID_TEMP_DOUBLE",
+      "kernel": "DOUBLE",
+      "inference": "DOUBLE",
+      "sudo": "NOT_RUN"
+    },
+    "lifecycle_regression": {
+      "status": "PASS",
+      "tests": 16,
+      "real_broker": true,
+      "real_flock": true,
+      "actual_privilege": "NOT_RUN",
+      "kernel": "DOUBLE_NOT_VERIFIED",
+      "inference": "NOT_RUN"
+    }
+  },
+  "portable_regressions": {
+    "tests": 9,
+    "status": "PASS"
+  },
+  "official_preflight": {
+    "status": "NONPRIVILEGED_PREFLIGHT_PASS",
+    "admin": "NOT_RUN",
+    "admission": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "actual_clean_environment_installer_check": {
+    "returncode": 0,
+    "stdout": "RESEARCH_INSTALLER_CHECK_PASS {\"administrator_writes\": \"NOT_RUN\", \"files\": 8, \"initial_used\": 0, \"installer_sha256\": \"694b72c6aa61a2a9c93f4558382067f71c07c5e59108e78e66b6652567411035\", \"limit\": 51, \"manifest_sha256\": \"2bc20cc8088d845eb0e153ac46e3676616f08a2c6716a2963987985b1e576465\"}\n",
+    "stderr": ""
+  },
+  "quota": {
+    "limit": 51,
+    "initial_used": 0,
+    "retries": 0,
+    "counters_modified": false
+  },
+  "disk": {
+    "actual_free_bytes": 3471425536,
+    "install_payload_bytes": 2826496,
+    "rounded_install_file_bytes": 2850816,
+    "install_budget_bytes": 16777216,
+    "maximum_user_results_allowance_bytes": 134217728,
+    "root_diagnostics_allowance_bytes": 106954752,
+    "reserve_bytes": 536870912,
+    "scratch_bytes": 33554432,
+    "minimum_before_run_bytes": 794820608,
+    "recommended_free_bytes": 2147483648,
+    "shortfall_bytes": 0,
+    "server_copies": 0,
+    "model_copies": 0
+  },
+  "not_run": [
+    "sudo",
+    "real root install",
+    "real installed admission",
+    "verifier",
+    "BPF load/attach",
+    "LLM inference",
+    "performance"
+  ],
+  "historical_verdict": {
+    "STRICT_ACCEPTANCE": "FAILED",
+    "safety_verdict": "FAIL",
+    "OVERHEAD_REVIEW_REQUIRED": true
+  }
+}

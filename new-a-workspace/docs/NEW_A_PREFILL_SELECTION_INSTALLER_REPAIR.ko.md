@@ -61,3 +61,11 @@ bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/po
 한 터미널에서 공식 사전검사/실제 installer check → 필요한 전경 sudo → 설치·실제 status → 기능8 → 탐색16 → 조건부 확대9/독립확인18 → 분석/Cleanup을 관리한다. 요청 자동 재시도는0이다. 성공/후보 탈락/실패 표시는 기존 계약과 같다. 실패 시 새 ready/console·installer-precheck·admin 영수증과 ledger/attempt를 보존한다.
 
 실제 sudo/root 설치·실제 admission·verifier·BPF load/attach·추론·성능은 NOT_RUN이다. 기존 STRICT_ACCEPTANCE=FAILED / safety_verdict=FAIL / OVERHEAD_REVIEW_REQUIRED를 유지하며 어떤 성능 주장도 추가하지 않는다.
+
+## 최종 검증 영수증
+
+소스 commit `a96f2a0650055ab4f6b11212f516089708c59974`에서 실제 정식 installer-repair-build를 두 번 수행했다. installer 바이트·entry SHA/참조·native payload는 동일하고 manifest 차이는 별도 보존 경로의 `preserved_campaign`뿐이었다. 최종 봉인 자산의 실제 관리자 진입 연결5개와 정책/Loader21개 회귀, 설치기/native5개·lifecycle16개·portable9개 회귀를 통과했다. root 쓰기/커널/LLM은 대역 범위다.
+
+공식 --check는 NONPRIVILEGED_PREFLIGHT_PASS·cli0/tee0이며 같은 실제 부트스트랩/설치기 validate의 clean-env 검사도 rc0이다. 원래 실패 ready의23파일 SHA가 모두 그대로다. `NEW_A_PREFILL_SELECTION_INSTALLER_REPAIR_VALIDATION.json`에 source/installer/bootstrap/manifest/native SHA와 검증 결과를 저장했다. 이 뒤 문서 변경만 commit하고 최종 HEAD의 새 ready를 봉인한다.
+
+확인 여유 3471425536bytes, 실행 필수 794820608bytes, 부족량0이다. 관리자 설치 payload 2826496bytes이고 model/server 복사0이다. 실제 커널·특권 검증은 수행하지 않았다.
