@@ -156,3 +156,5 @@ bash new-a-workspace/scripts/new-a-policy-research.sh --protocol "$NEW_DIR/campa
 정식 실행은 마지막 `--check`를 제거한 한 명령이다. 이 개발 작업에서는 실행하지 않는다. 정상 구간 경계 재개는 같은 명령에 `--resume`을 명시한다. 실패 방문에는 적용되지 않는다. 준비 당시 commit과 실행 commit이 달라지면 검사가 차단한다. 문서만 바뀌어도 새 protocol을 만들어야 하며, native/source hash가 같은 stage는 검증 후 재사용할 수 있다.
 
 비특권 검증에서 새 후보별 전체 Loader/CLI 연결 18개 사례, 실제 selector 차등 96000개 입력, enqueue/quantum 회계 48000개 입력을 확인했다. 부모 H 전체 회귀 116개(기존 selector48000 포함), CDH 회귀25개와 portable/CI offline 검사를 통과했다. 테스트 개수는 커널·성능 성공을 뜻하지 않는다. 설치 권한과 실제51회 admission은 사용자 실행 때 검사하며 지금은 NOT_RUN이다.
+
+구현 커밋 `8089f8ec8b2593a90cb376a94f0ec8d3ee6d595f`에서 새 F/R 실행 자산을 빌드했고 전체 비특권18회귀를 다시 통과했다. 이 커밋의 공식 `--check`는 `H_PREFLIGHT_PASS_NO_LOAD`와 `RESEARCH_NONPRIVILEGED_PREFLIGHT_PASS`, `cli=0 tee=0`으로 끝났다. 일반 Codex/Firefox가 관측됐지만 차단하지 않았다. 실제 설치·캐시 없는 admission·verifier·attach·추론은 실행하지 않았다. 문서 후속 커밋으로 재봉인한 최종 protocol도 같은 코드/자산을 사용하며 최종 전달의 단일 명령으로 찾을 수 있다.
