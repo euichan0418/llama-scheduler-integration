@@ -5,7 +5,7 @@ from intel_experiment import read,save,sha,require
 import runtime
 from hybrid import session as h
 from cdh import assets as old_assets,campaign,cli as old_cli,session
-from . import assets,admin,plan,product,analysis
+from . import assets,admin,plan,product,analysis,installer_entry
 
 @contextlib.contextmanager
 def locks():
@@ -49,16 +49,17 @@ def check(path,full=False):
         args=argparse.ArgumentParser();runtime.add_configuration(args);args.set_defaults(relaxed_host_checks=False,action='h-prepare')
         a=args.parse_args(['--resources','intel-hybrid-auto','--profile','unified-conservative','--policy','phase-fixed','--pool','roles','--transport','scalar']);a.installation=Path(m['borrowed']['h']['root']);a.model=Path(c['model']);a.owner_pid=os.getpid();a.output=d/'checkpoint'
         with (d/'shared-prepare.log').open('x')as log,contextlib.redirect_stdout(log):h.prepare(a)
-        h.preflight(a.output);save(d/'disk.json',assets.disk(Path(c['stage']),path.parent));save(d/'check.json',dict(status='NONPRIVILEGED_PREFLIGHT_PASS',admin='NOT_RUN',admission='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN'))
+        h.preflight(a.output);installer_entry.check(c,m,d/'installer-entry.json');save(d/'disk.json',assets.disk(Path(c['stage']),path.parent));save(d/'check.json',dict(status='NONPRIVILEGED_PREFLIGHT_PASS',admin='NOT_RUN',admission='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN'))
     return c,m
 
 def install(c,m,out):
     root=Path(m['install_root']);stage=Path(c['stage'])
     if root.exists():
         assets.verify(root,True);require(sha(root/'manifest.json')==c['manifest_sha256'],'Installed contract differs');return
-    cmd=['/usr/bin/sudo','/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',assets.BOOTSTRAP,str(assets.HERE/'admin.py'),m['installer_sha256'],'--stage',str(stage),'--manifest-sha256',c['manifest_sha256'],'--installer-sha256',m['installer_sha256']]
+    installer_entry.check(c,m,out/('installer-precheck-'+uuid.uuid4().hex+'.json'))
+    cmd=installer_entry.command(c,m)
     print('ADMIN_CHECKPOINT: foreground sudo; finite total='+str(m['limit'])+' carried='+str(m.get('initial_used',0))+' new admissions=51; old counters unchanged.',flush=True)
-    r=subprocess.run(cmd);save(out/('admin-'+uuid.uuid4().hex+'.json'),dict(returncode=r.returncode,manifest=c['manifest_sha256']))
+    r=subprocess.run(cmd);save(out/('admin-'+uuid.uuid4().hex+'.json'),dict(returncode=r.returncode,manifest=c['manifest_sha256'],argv=cmd))
     require(r.returncode==0,'Administrator preparation failed; no request started');assets.verify(root,True)
 
 def raw_validate(actual,c,v):

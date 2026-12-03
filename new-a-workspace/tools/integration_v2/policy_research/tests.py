@@ -239,18 +239,17 @@ class AdministratorEnvironment(unittest.TestCase):
         # Development builds predate later controller additions but installer
         # input seal and native payload are unchanged; source-current verification
         # is performed in official --check against the final fresh build.
-        installer=assets.HERE/'admin.py';code="""import hashlib,sys
-p,h,stage,manifest=sys.argv[1:]
-b=open(p,'rb').read()
-assert hashlib.sha256(b).hexdigest()==h
-scope={'__name__':'isolated_validation_only','__file__':p}
-exec(compile(b,p,'exec'),scope)
-m,raw,payload=scope['validate'](scope['Path'](stage),manifest,h)
-assert m['limit']==51+m.get('initial_used',0) and len(payload)==8
-print('ISOLATED_HELD_PAYLOAD_ADMIN_VALIDATION_PASS_NO_INSTALL')
-"""
-        r=REAL_RUN(['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c',code,str(installer),sha(installer),str(STAGE),sha(STAGE/'manifest.json')],capture_output=True,text=True,timeout=30)
-        self.assertEqual(r.returncode,0,r.stderr);(EVIDENCE/'administrator-clean-environment.txt').write_text(r.stdout)
+        from . import installer_entry
+        m=read(STAGE/'manifest.json');c=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'))
+        cmd=installer_entry.command(c,m,'check',False)
+        self.assertEqual(cmd[:7],['/usr/bin/env','-i','PATH=/usr/bin:/bin','/usr/bin/python3','-I','-B','-c'])
+        self.assertEqual(cmd[8],str(STAGE/'installer.py'))
+        self.assertNotEqual(cmd[8],str(assets.HERE/'admin.py'))
+        r=REAL_RUN(cmd,capture_output=True,text=True,timeout=30)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('RESEARCH_INSTALLER_CHECK_PASS',r.stdout)
+        (EVIDENCE/'administrator-clean-environment.txt').write_text(r.stdout)
+
 
 
 

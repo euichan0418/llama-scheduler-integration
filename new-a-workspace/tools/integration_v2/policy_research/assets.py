@@ -7,16 +7,8 @@ from hybrid.static import elf
 from cdh import assets as cdh
 # Isolated administrator code is part of this sealed source set; no collector
 # or external research package is an execution dependency.
-BOOTSTRAP = """import hashlib,os,stat,sys
-p,h=sys.argv[1:3]
-fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
-with os.fdopen(fd,'rb')as f:
- s=os.fstat(f.fileno());b=f.read(1048577)
- if not stat.S_ISREG(s.st_mode) or s.st_mode&0o022 or len(b)>1048576 or hashlib.sha256(b).hexdigest()!=h:raise SystemExit('Administrator installer bytes changed')
-sys.argv=[p,*sys.argv[3:]]
-exec(compile(b,p,'exec'),{'__name__':'__main__','__file__':p,'VERIFIED_INSTALLER_SHA256':h})
-"""
-from . import admin,native,policies,plan
+from .installer_entry import BOOTSTRAP
+from . import admin,native,policies,plan,installer_entry
 HERE=pathlib.Path(__file__).resolve().parent
 RESERVE=512*2**20
 RESULTS=128*2**20
@@ -32,6 +24,7 @@ def verify(stage,installed=False):
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
     require(m['schema']in [1,2,3] and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
     require(m['schema']<3 or m.get('compiled_contract')==1,'Compiled native contract required')
+    installer_entry.verify(stage,m,installed)
     require(m.get('study')==policies.STUDY and m.get('arm_aliases')==policies.ALIASES,'Wrong study/slot aliases')
     require(all(m['static'][v]['name']==policies.CANDIDATES[v]['name']for v in 'FR'),'Wrong candidate definition')
     require(set(m['files'])==admin.FILES and m['limit']==plan.LIMITS['admissions']+m.get('initial_used',0),'File set/admission contract differs')
@@ -96,6 +89,7 @@ def compile(output,hroot,extension,engine,model):
     m['files']={n:sha(output/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}}
     (output/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(output/'FINAL_INPUTS.sha256')
     require(inputs==sources(),'Source changed while building')
+    installer_entry.snapshot(output,m)
     save(output/'manifest.json',m)
     for n in [*m['files'],'manifest.json']:(output/n).chmod(0o755 if n in ['broker','loader-F','loader-R']else 0o644)
     verify(output);return m

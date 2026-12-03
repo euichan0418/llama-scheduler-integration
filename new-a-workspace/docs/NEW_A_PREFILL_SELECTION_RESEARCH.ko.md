@@ -1,5 +1,7 @@
 # NEW_A 유효 Prefill 선택 원리 비교 — P / T
 
+관리자 설치 진입의0664 권한 오류를 수정했다. 최초 준비 기록은 보존하며 최신 실행 경로·근거는 `NEW_A_PREFILL_SELECTION_INSTALLER_REPAIR.ko.md`를 따른다.
+
 이번 산출물은 **새 성능 개선 결과가 아니라 검증된 실행 준비물**이다. 실제 sudo·관리자 설치·BPF load/attach·추론·성능 측정은 실행하지 않았다. 기준 H를 교체하지 않는다. 작업 설명의 A/B/C는 과거 산술 A, Linux B, NEW_A E 등의 실험 이름이 아니다.
 
 ## 출발점·기존 결과 재검증
@@ -117,7 +119,7 @@ map lookup의 일반 helper 지점은 모두3개다. 이는 source/helper static
 코드 commit `6540fd4fe0f40ddadd3f08270d379c2aeb63b1f5`에서 새 sealed-assets를 빌드했다. 공식 --check는 NONPRIVILEGED_PREFLIGHT_PASS·cli0/tee0이었다. 최종 문서 receipt를 commit한 HEAD에서 별도 ready를 다시 봉인한다. 이전 F/R ready는 변경하지 않는다. 일반 앱은 비차단 관측/안내만 하며, 실제 캠페인/server/Loader/socket 충돌·sched_ext·전원·온도70°C/냉각·identity·권한·시간 기준은 유지한다.
 
 ```bash
-bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/worktree/new-a-workspace/scripts/new-a-policy-research.sh --protocol /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/ready/protocol.json
+bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/worktree/new-a-workspace/scripts/new-a-policy-research.sh --protocol /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/installer-entry-repair-20261204/ready/protocol.json
 ```
 
 이 한 명령이 사전검사→필요한 전경 관리자 준비/실제 status→기능→탐색→조건부 확대/독립 확인→분석→정리를 수행한다. 검증하지 않은 새 코드를 실행 중 생성하지 않는다. 실제 요청의 자동 재시도는 없다.
