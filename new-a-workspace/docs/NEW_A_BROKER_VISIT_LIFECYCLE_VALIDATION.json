@@ -34,5 +34,23 @@
   "policies_runtime_measurement_selection": "UNCHANGED",
   "strict_acceptance": "FAILED",
   "safety_verdict": "FAIL",
-  "overhead_review": "REQUIRED"
+  "overhead_review": "REQUIRED",
+  "code_commit": "e333ff658670ae7c876220673f08ef6bb8c110b7",
+  "new_manifest_sha256": "e42e1898caeb63695f8965391ae83bb116d6767e306d4c16af43294b69bfe87e",
+  "new_broker_sha256": "bbbf92372b99210c98ea4f2bf2d633908c018dd4cfda431881c8d7eec6740927",
+  "installer_sha256": "de810f8871ae46e71ade346ae4f6720df2d67be54c33ae9176b39e409caedfa3",
+  "new_installation": "/usr/local/libexec/llama-scheduler/npr-ab11f8c5fc444ce2b035b41392d10d65",
+  "nonprivileged_preflight": {
+    "status": "PASS",
+    "code_commit": "e333ff658670ae7c876220673f08ef6bb8c110b7",
+    "cli": 0,
+    "tee": 0,
+    "loader_started": false
+  },
+  "native_reused": {
+    "F.bpf.o": "18245130b0f323123f7bf0778b3a40a82513c2d1558ed8ec262a68447474b196",
+    "R.bpf.o": "eb354d7fd33e5a7abf21a14de24a39de13ad4e20faaae8a8c110f9c87bd56659",
+    "loader-F": "e830ac559440b55e60ba7767286ebac0f143845229d868f470e729d4a78054dc",
+    "loader-R": "d4ec5c7d98e818bfa70f7f67ad499dfa42d485cc54ecd2015a12c0bd6b5fca5f"
+  }
 }

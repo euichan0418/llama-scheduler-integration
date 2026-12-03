@@ -105,3 +105,15 @@ bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/po
 실행 전 필수 여유794820608 bytes, 빌드 포함828375040 bytes, 권장2147483648 bytes다. 이번 확인 여유3709534208 bytes로 부족량0이다(최종 check에서 다시 계산). 기존 자료 기준 최대51방문 약147.3분이며 추가 냉각/설치로 늘 수 있다. 9시간 상한을 늘리지 않는다.
 
 실제 새 관리자 설치·root 환경의 live lease 확인·verifier·BPF attach·실제 추론·온도/Guard 실행은 **NOT_RUN**이다. 준비 코드/모의 검증으로 실제 실행이 실패하지 않는다고 보장하지 않는다. 새 결과가 없으므로 성능 개선 주장도 없다.
+
+## 공식 사전검사 영수증
+
+구현 커밋은 `e333ff658670ae7c876220673f08ef6bb8c110b7`이다. 해당 clean HEAD에서 새 `sealed-assets`를 빌드하고 `reviewed-preflight/protocol.json`을 봉인한 뒤 공식 실행기의 **--check만** 실행했다. 결과는 `H_PREFLIGHT_PASS_NO_LOAD`, `RESEARCH_NONPRIVILEGED_PREFLIGHT_PASS`, cli0/tee0이다. 일반 Codex/Firefox는 비차단 관측으로 기록됐다. Loader·요청은 시작하지 않았다.
+
+아래 문서 영수증 커밋 후 최종 `ready/protocol.json`은 다시 새 경로에 봉인한다. 소스/설치 payload는 그대로 재사용하며 최종 HEAD의 --check를 다시 확인한다. 문서 HEAD와 실제 빌드 소스의 차이는 문서 영수증뿐이다. 최종 protocol의 head가 실행 기준이며 설치 manifest의 controller_head_at_build는 위 구현 커밋이다.
+
+- 새 설치 namespace: `/usr/local/libexec/llama-scheduler/npr-ab11f8c5fc444ce2b035b41392d10d65`
+- Manifest SHA256: `e42e1898caeb63695f8965391ae83bb116d6767e306d4c16af43294b69bfe87e`
+- Broker SHA256: `bbbf92372b99210c98ea4f2bf2d633908c018dd4cfda431881c8d7eec6740927`
+- Installer SHA256: `de810f8871ae46e71ade346ae4f6720df2d67be54c33ae9176b39e409caedfa3`
+- 실제 관리자 검증/입장/attach/추론은 여전히 NOT_RUN이다.
