@@ -1,66 +1,68 @@
-"""Finite staged plan. No data-dependent sample extension or runner-generated policy."""
+"""First-call hash: fixed exploration and disjoint eight-block confirmation."""
 import statistics as st
 from intel_experiment import require
-from cdh.analysis import paired
 
-LIMITS=dict(admissions=51,attempts=51,segments=20,segment_seconds=5400,cumulative_seconds=32400,
+LIMITS=dict(admissions=56,attempts=56,segments=20,segment_seconds=5400,cumulative_seconds=32400,
             worker_seconds=600,emergency_cleanup_seconds=390,reserve_per_visit_seconds=990,
             session_seconds=420,loader_seconds=480)
-ARM_NAMES={'C':'Linux','H':'H','F':'P: Prefill Random','R':'T: Prefill Lifetime Hash'}
-# Each arm occupies each position once; transition carryover is not balanced.
-EXPLORE=['CHFR','HFRC','FRCH','RCHF']
-EXPAND=['CHW','HWC','WCH']
-CONFIRM=['WHC','HCW','CWH','CHW','HWC','WCH']
+ARM_NAMES={'C':'Linux 기본 스케줄러','H':'E코어 우선 혼합본 (기존 H)',
+           'R':'Prefill 고정 해시 분산 (기존 T)','F':'첫 호출 한정 Prefill 고정 해시 분산'}
+EXPLORE=['CHFR','HRCF','RFHC','FCRH']
+CONFIRM=['RFHC','CHFR','FCRH','HRCF','HCRF','FRCH','CFHR','RHFC']
+EXPAND=[]  # No redundant intermediate selection with just one new candidate.
 METRICS=['request_with_policy_control_ms','http_ms','prefill_ms','decode_ms','prefill_tps','decode_tps','http_generated_tps','control_generated_tps']
+SELECTION=dict(explore_pairs=4,min_wins=3,mean_median_negative=True,all_LOO_negative=True,
+ checks=['F-H completion','F-R completion','F-R Decode','F-H Prefill'],
+ confirm_pairs=8,confirm_min_wins=7,confirm_ci95_upper_negative=True,confirm_all_LOO_negative=True,
+ decode_noninferiority_margin=None,extra_samples=0)
 
 def visits(stage,winner=None):
-    require(stage in ['functional','explore','expand','confirm'],'Unknown stage')
+    require(stage in ['functional','explore','confirm'],'Unknown first-call study stage')
     if stage=='functional':
         return [dict(id=f'functional-{kind}-{p}',stage=stage,block=0,position=i+1,variant=p,arm=ARM_NAMES[p],observation=kind)
-                for kind in ['audit','clean'] for i,p in enumerate('CHFR')]
-    orders={'explore':EXPLORE,'expand':EXPAND,'confirm':CONFIRM}[stage]
-    if stage!='explore':require(winner in 'FR','Missing selected candidate')
-    return [dict(id=f'{stage}-{winner or "all"}-{b}-{p}',stage=stage,block=b,position=i+1,variant=p,arm=ARM_NAMES[p],observation='clean')
-            for b,order in enumerate(orders,1)for i,p in enumerate(order.replace('W',winner or 'W'))]
+                for kind in ['audit','clean']for i,p in enumerate('CHRF')]
+    orders={'explore':EXPLORE,'confirm':CONFIRM}[stage]
+    return [dict(id=f'{stage}-first-call-{b}-{p}',stage=stage,block=b,position=i+1,variant=p,arm=ARM_NAMES[p],observation='clean')
+            for b,order in enumerate(orders,1)for i,p in enumerate(order)]
 
 def validate_plan():
-    for orders,arms,times in [(EXPLORE,'CHFR',1),(EXPAND,'CHW',1),(CONFIRM,'CHW',2)]:
-        require(all(sorted(x)==sorted(arms) for x in orders),'Repeated/missing arm')
-        require(all(sum(o[i]==p for o in orders)==times for p in arms for i in range(len(arms))),'Position imbalance')
-    require(8+16+9+18==LIMITS['admissions'],'Finite admission plan changed')
-    require(4*990<=5400 and 3*990<=5400,'Complete block must fit original segment budget')
+    for orders,repetitions in [(EXPLORE,1),(CONFIRM,2)]:
+        require(all(sorted(x)==sorted('CHRF')for x in orders),'Missing/repeated arm')
+        require(all(sum(o[i]==p for o in orders)==repetitions for p in 'CHRF'for i in range(4)),'Position imbalance')
+        require(all(sum(sum(o[i:i+2]==a+b for i in range(3))for o in orders)==repetitions for a in 'CHRF'for b in 'CHRF'if a!=b),'Within-block transition imbalance')
+    require(8+16+32==LIMITS['admissions']==56,'Finite grant mismatch')
+    require(4*LIMITS['reserve_per_visit_seconds']<=LIMITS['segment_seconds'],'Block exceeds unchanged limit')
     return True
 
 def differences(rows,candidate,reference,metric):
     blocks=sorted({r['block']for r in rows})
-    return [next(r[metric]for r in rows if r['block']==b and r['variant']==candidate)-
-            next(r[metric]for r in rows if r['block']==b and r['variant']==reference) for b in blocks]
+    require(len({(r['block'],r['variant'])for r in rows})==len(rows),'Duplicate block/arm')
+    return [next(r[metric]for r in rows if r['block']==b and r['variant']==candidate)-next(r[metric]for r in rows if r['block']==b and r['variant']==reference)for b in blocks]
+
+def complete(rows,n):
+    require(len(rows)==4*n and {(r['block'],r['variant'])for r in rows}=={(b,p)for b in range(1,n+1)for p in 'CHRF'},'Incomplete first-call comparison')
 
 def select(rows):
-    require(len(rows)==16 and {(r['block'],r['variant'])for r in rows}=={(b,p)for b in range(1,5)for p in 'CHFR'},'Exploration incomplete')
-    decisions={}
-    for p in 'FR':
-        d=differences(rows,p,'H',METRICS[0]);decode=differences(rows,p,'H','decode_ms')
-        baseline=st.mean(r['decode_ms']for r in rows if r['variant']=='H')
-        # Exploratory screening, not a noninferiority/equivalence claim.
-        prefill=differences(rows,p,'H','prefill_ms')
-        prefill_pass=st.mean(prefill)<0 and st.median(prefill)<0 and sum(x<0 for x in prefill)>=3 and all(st.mean(prefill[:i]+prefill[i+1:])<0 for i in range(4))
-        eligible=prefill_pass and st.mean(d)<0 and st.median(d)<0 and sum(x<0 for x in d)>=3 and all(st.mean(d[:i]+d[i+1:])<0 for i in range(4)) and st.mean(decode)<=.02*baseline
-        decisions[p]=dict(arm=ARM_NAMES[p],prefill_screen_pass=prefill_pass,prefill_differences_ms=prefill,eligible=eligible,differences_ms=d,mean_ms=st.mean(d),decode_mean_delta_ms=st.mean(decode),decode_screen_limit_pct=2,performance_status='UNCONFIRMED_EXPLORATORY')
-    good=[p for p in 'FR' if decisions[p]['eligible']]
-    winner=min(good,key=lambda p:(decisions[p]['mean_ms'],p=='R')) if good else None
-    return dict(winner=winner,candidates=decisions,rule='fixed_four_pair_screen_no_outlier_removal',default='KEEP_H' if winner is None else 'EXPAND_SELECTED_ONLY')
+    complete(rows,4)
+    measures=[('completion_vs_h','H',METRICS[0]),('completion_vs_t','R',METRICS[0]),('decode_vs_t','R','decode_ms'),('prefill_vs_h','H','prefill_ms')]
+    screens={}
+    for key,ref,metric in measures:
+        d=differences(rows,'F',ref,metric)
+        screens[key]=dict(differences_ms=d,mean=st.mean(d),median=st.median(d),wins=sum(x<0 for x in d),leave_one_out_means=[st.mean(d[:i]+d[i+1:])for i in range(4)])
+        v=screens[key];v['passed']=v['mean']<0 and v['median']<0 and v['wins']>=3 and all(x<0 for x in v['leave_one_out_means'])
+    eligible=all(v['passed']for v in screens.values())
+    return dict(winner='F'if eligible else None,candidates={'F':dict(arm=ARM_NAMES['F'],eligible=eligible,screens=screens)},
+                rule=SELECTION,default='CONFIRM_FIRST_CALL_ONLY'if eligible else'KEEP_H_AND_T_UNCHANGED')
 
-def expand_pass(rows,winner):
-    require(len(rows)==9 and {(r['block'],r['variant'])for r in rows}=={(b,p)for b in range(1,4)for p in ['C','H',winner]},'Expansion incomplete')
-    d=differences(rows,winner,'H',METRICS[0]);base=st.mean(r['decode_ms']for r in rows if r['variant']=='H')
-    prefill=differences(rows,winner,'H','prefill_ms')
-    return st.mean(prefill)<0 and st.median(prefill)<0 and sum(x<0 for x in prefill)>=2 and st.mean(d)<0 and st.median(d)<0 and sum(x<0 for x in d)>=2 and st.mean(differences(rows,winner,'H','decode_ms'))<=.02*base
-
-def confirm(rows,winner):
-    require(len(rows)==18 and {(r['block'],r['variant'])for r in rows}=={(b,p)for b in range(1,7)for p in ['C','H',winner]},'Independent confirmation incomplete')
-    result={}
-    for ref in ['H','C']:
-        d=differences(rows,winner,ref,METRICS[0]);s=paired(d)
-        result[ref]=dict(prefill_secondary=paired(differences(rows,winner,ref,'prefill_ms')),decode_secondary=paired(differences(rows,winner,ref,'decode_ms')),statistics=s,accepted=s['mean']<0 and s['median']<0 and s['wins']>=5 and s['ci95'][1]<0 and all(x<0 for x in s['leave_one_out_means']))
-    return dict(primary=result['H'],linux_secondary=result['C'],decode_noninferiority_margin=None,historical_samples=0,shared_policy_auto_replacement=False)
+def confirm(rows,winner='F'):
+    from .analysis import paired
+    complete(rows,8);require(winner=='F','Only independently defined first-call candidate may be confirmed')
+    comparisons={ref:{metric:paired(differences(rows,'F',ref,metric),metric.endswith('_tps'))for metric in METRICS}for ref in ['H','R','C']}
+    def strong(s):return s['mean']<0 and s['median']<0 and s['wins']>=7 and s['ci95'][1]<0 and all(x<0 for x in s['leave_one_out_means'])
+    primary_h=strong(comparisons['H'][METRICS[0]]);primary_t=strong(comparisons['R'][METRICS[0]])
+    phase_checks=dict(prefill_advantage_vs_h=strong(comparisons['H']['prefill_ms']),decode_reduction_vs_t=strong(comparisons['R']['decode_ms']))
+    return dict(primary_comparison='first-call-minus-H completion, then first-call-minus-T completion',
+        completion_criteria_met=primary_h and primary_t,phase_objectives=phase_checks,
+        joint_research_objective_met=primary_h and primary_t and all(phase_checks.values()),
+        comparisons=comparisons,linux_secondary_only=True,historical_samples=0,decode_noninferiority_margin=None,
+        shared_policy_auto_replacement=False)

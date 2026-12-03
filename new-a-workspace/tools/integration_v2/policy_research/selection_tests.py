@@ -15,14 +15,15 @@ class Result(C.Structure):
 def compile_selectors(out):
     out.mkdir(parents=True,exist_ok=False)
     text=(build.HERE/'tests/selection_harness.c').read_text()
-    text=text.replace('#include "new_a.h"','#include "new_a.h"\n#include "h_state.h"\nstatic struct h_state hybrid_state;static struct h_selection_counts h_counts;static int h_choices;\nstatic unsigned rng_value,rng_calls,ntrace,trace[8192],fail_once,close_gate,last_default_pid,counts_failure;\nstatic unsigned long long process_birth=200,task_birth=300,task_tgid=42;')
+    text=text.replace('#include "new_a.h"','#include "new_a.h"\n#include "h_state.h"\nstatic struct h_state hybrid_state;static struct h_selection_counts h_counts;static int h_choices;\nstatic unsigned rng_value,rng_calls,ntrace,trace[8192],fail_once,close_gate,last_default_pid,counts_failure,nreads,read_trace[16];\nstatic unsigned long long process_birth=200,task_birth=300,task_tgid=42;')
     text=text.replace('u32 pid;','u32 pid,tgid;struct task_struct*group_leader;u64 start_boottime;')
-    text=text.replace('#define BPF_CORE_READ(p, field) ((p)->field)', '#define READ1(p,a) ((p)->a)\n#define READ2(p,a,b) ((p)->a->b)\n#define GETREAD(_1,_2,NAME,...) NAME\n#define BPF_CORE_READ(p,...) GETREAD(__VA_ARGS__,READ2,READ1)(p,__VA_ARGS__)')
+    text=text.replace('#define BPF_CORE_READ(p, field) ((p)->field)', 'static void record_read(const char*s){if(nreads<16)read_trace[nreads++]=!strcmp(s,"start_boottime")?1:!strcmp(s,"group_leader.start_boottime")?2:3;}\n#define READ1(p,a) (record_read(#a),((p)->a))\n#define READ2(p,a,b) (record_read(#a "." #b),((p)->a->b))\n#define GETREAD(_1,_2,NAME,...) NAME\n#define BPF_CORE_READ(p,...) GETREAD(__VA_ARGS__,READ2,READ1)(p,__VA_ARGS__)')
     text=text.replace('(void)map; (void)key;', '(void)key;if(map==&h_choices)return counts_failure?NULL:&h_counts;')
-    text=text.replace('policy = *topology;', 'struct task_struct leader={.start_boottime=process_birth};task.tgid=task_tgid;task.group_leader=&leader;task.start_boottime=task_birth;rng_calls=ntrace=0;policy = *topology;')
+    text=text.replace('policy = *topology;', 'struct task_struct leader={.start_boottime=process_birth};task.tgid=task_tgid;task.group_leader=&leader;task.start_boottime=task_birth;rng_calls=ntrace=nreads=0;policy = *topology;')
     text=text.replace('if (cpu == previous)', 'if(ntrace<8192)trace[ntrace++]=(u32)cpu;if(close_gate){__atomic_store_n(&hybrid_state.gate,0,__ATOMIC_RELEASE);close_gate=0;}if(fail_once&&cpu>=0&&cpu<NEW_A_MAX_CPUS){idle.bits[cpu]=false;fail_once=0;}\n\tif (cpu == previous)')
     text=text.replace('(void)p;\n\tresult.fallback++;','last_default_pid=p->pid;\n\tresult.fallback++;')
     text=text.replace('/* Generated directly', 'static unsigned __attribute__((unused)) bpf_get_prandom_u32(void){rng_calls++;return rng_value;}\n/* Generated directly')
+    text=text.replace('/* Generated directly','#include "first-enter.inc"\n/* Generated directly')
     text+=r'''
 void configure(unsigned long long gate,unsigned value,unsigned fail,unsigned close,unsigned long long birth,unsigned long long group_birth,unsigned long long tgid){
  memset(&hybrid_state,0,sizeof hybrid_state);hybrid_state.target_tgid=42;hybrid_state.process_cookie=200;hybrid_state.gate=gate;
@@ -35,21 +36,28 @@ void set_counts_failure(unsigned v){counts_failure=v;}
 unsigned long long get_error(void){return hybrid_state.first_error;}
 unsigned long long get_gate(void){return hybrid_state.gate;}
 static struct h_actor actor={42,55,300,200};
-void state_reset(void){memset(&hybrid_state,0,sizeof hybrid_state);}
+unsigned get_reads(unsigned*out){memcpy(out,read_trace,nreads*sizeof*read_trace);return nreads;}
+void state_actor(unsigned long long tid,unsigned long long cookie){actor.tid=tid;actor.task_cookie=cookie;}
+unsigned long long get_prefills(void){return hybrid_state.request_prefill_enters;}
+void state_counts(unsigned long long n){hybrid_state.request_prefill_enters=n;}
+void state_generation(unsigned long long n){hybrid_state.generation=n;}
+void state_lock(void){hybrid_state.lock=1;}
+void state_reset(void){memset(&hybrid_state,0,sizeof hybrid_state);actor=(struct h_actor){42,55,300,200};}
 int state_event(unsigned event,unsigned long long gen,unsigned phase){
  switch(event){case 1:return h_register(&hybrid_state,42);case 2:return h_arm(&hybrid_state,gen);
- case 3:return h_marker(&hybrid_state,actor,phase);case 4:return h_enter(&hybrid_state,actor,4096);
+ case 3:return h_marker(&hybrid_state,actor,phase);case 4:return STATE_ENTER(&hybrid_state,actor,4096);
  case 5:return h_return(&hybrid_state,actor,(long)phase);case 6:return h_disarm(&hybrid_state,gen);case 7:return h_stop(&hybrid_state,gen);default:return -1;}
 }
 '''
-    sources=dict(H=policies.parent(),O=policies.once(policies.parent(),'start = (u32)p->pid % count;','start = bpf_get_prandom_u32() % count;'),F=policies.generate('F'),R=policies.generate('R'))
+    sources=dict(H=policies.parent(),F=policies.generate('F'),R=policies.generate('R'))
     libs={}
     for name,source in sources.items():
-        d=out/name;d.mkdir();(d/'selection.inc').write_text(source[source.index('static __always_inline s32 pick_idle_from_list'):source.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')]);(d/'harness.c').write_text(text)
+        d=out/name;d.mkdir();(d/'first-enter.inc').write_text((policies.first_enter_definition()if name=='F'else '')+'\n#define STATE_ENTER '+('h_first_prefill_enter'if name=='F'else'h_enter')+'\n');(d/'selection.inc').write_text(source[source.index('static __always_inline s32 pick_idle_from_list'):source.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')]);(d/'harness.c').write_text(text)
         p=subprocess.run(['cc','-shared','-fPIC','-O2','-Wall','-Wextra','-Werror','-Wno-unknown-pragmas','-Wno-misleading-indentation','-I'+str(d),'-I'+str(build.NATIVE),'-I'+str(runtime.WORKSPACE/'scheduler/include'),str(d/'harness.c'),'-o',str(d/'selector.so')],capture_output=True,text=True);require(p.returncode==0,p.stderr)
         lib=C.CDLL(str(d/'selector.so'));lib.run_select.restype=Result;lib.run_select.argtypes=[C.POINTER(Topology),*[C.POINTER(C.c_uint)]*3,*[C.c_uint]*3,C.c_int,*[C.c_uint]*3,C.c_int,C.c_uint,C.c_ulonglong]
         lib.get_default_pid.restype=C.c_uint
         lib.configure.argtypes=[C.c_ulonglong,C.c_uint,C.c_uint,C.c_uint,C.c_ulonglong,C.c_ulonglong,C.c_ulonglong];lib.get_gate.restype=lib.get_error.restype=C.c_ulonglong
+        lib.state_counts.argtypes=lib.state_generation.argtypes=[C.c_ulonglong];lib.state_actor.argtypes=[C.c_ulonglong,C.c_ulonglong];lib.get_prefills.restype=C.c_ulonglong
         lib.state_event.argtypes=[C.c_uint,C.c_ulonglong,C.c_uint];libs[name]=lib
     return libs,sources
 
@@ -58,83 +66,98 @@ def mix(birth,gate,pid):
     x^=x>>16;x=x*0x7feb352d&mask;x^=x>>15;x=x*0x846ca68b&mask;x^=x>>16;return x
 
 def run(out):
-    libs,src=compile_selectors(out);rng=random.Random(20261204);checks=0
-    def call(name,t,masks,prev,pid,gate,value,fail=0,close=0,birth=300,group=200,tgid=42,disabled=0,missing=0,counts_fail=0):
+    libs,src=compile_selectors(out);rng=random.Random(20261204);checks=0;tag=policies.FIRST_PREFILL_TAG
+    def call(name,t,masks,prev,pid,gate,value=0,fail=0,close=0,birth=300,group=200,tgid=42,disabled=0,missing=0,counts_fail=0):
         lib=libs[name];lib.configure(gate,value,fail,close,birth,group,tgid);lib.set_counts_failure(counts_fail)
         arrays=[(C.c_uint*len(v))(*v)for v in masks]
         result=lib.run_select(C.byref(t),*arrays,*map(len,masks),prev,pid,disabled,missing,0,1,0x1234)
-        trace=(C.c_uint*8192)();n=lib.get_trace(trace)
-        require(result.claims<=1 and result.inserts<=1 and result.gets==result.puts,'Claim/DSQ/cpumask ownership violated')
-        require(not result.fallback or result.claims==0,'Default helper after a custom idle claim')
-        require(not result.fallback or lib.get_default_pid()==pid,'Default helper task identity changed')
-        return tuple(getattr(result,k)for k,_ in Result._fields_),list(trace[:n]),lib.get_rng(),lib.get_error()
+        trace=(C.c_uint*8192)();n=lib.get_trace(trace);reads=(C.c_uint*16)();nr=lib.get_reads(reads)
+        require(result.claims<=1 and result.inserts<=1 and result.gets==result.puts,'Claim/DSQ/mask reference ownership')
+        require(not result.fallback or result.claims==0,'Default helper called after custom idle claim')
+        require(not result.fallback or lib.get_default_pid()==pid,'Default helper changed task identity')
+        return tuple(getattr(result,k)for k,_ in Result._fields_),list(trace[:n]),list(reads[:nr]),lib.get_error()
     for i in range(6000):
         t=Topology();t.magic=0x4e455741;t.enabled=i%31!=0
         tiers=[[0,2,4,6],[8,9,10,11],[1,3,5,7]]if i%2 else[[17,65],[31,127],[18,66]]
-        for n,cpuids in enumerate(tiers):
-            if i%17==n:cpuids=[]
-            if i%29==n:cpuids=cpuids[:1]
-            t.count[n]=len(cpuids)
-            for k,c in enumerate(cpuids):t.cpus[n][k]=c
-        allcpus=sum(tiers,[]);masks=[[c for c in allcpus if rng.randrange(4)]for _ in range(3)]
+        for tier,cpus in enumerate(tiers):
+            if i%17==tier:cpus=[]
+            if i%29==tier:cpus=cpus[:1]
+            t.count[tier]=len(cpus)
+            for j,cpu in enumerate(cpus):t.cpus[tier][j]=cpu
+        cpus=sum(tiers,[]);masks=[[c for c in cpus if rng.randrange(4)]for _ in range(3)]
         if i%13==0:masks[2]=[]
-        prev=rng.choice(allcpus+[-1,1024]);pid=rng.choice([0,1,55,0xffffffff]);value=rng.choice([0,1,2,7,1023,0xffffffff])
-        fail=int(i%7==0);close=int(i%11==0);birth=rng.choice([1,300,1<<32,(1<<64)-1]);disabled=int(i%23==0);missing=int(i%37==0)
-        for gate in [0,3,5,(1<<63)|3]:
-            common=dict(fail=fail,close=close,birth=birth,disabled=disabled,missing=missing)
-            p=call('F',t,masks,prev,pid,gate,value,**common);ref=call('O'if gate in [3,5]else'H',t,masks,prev,pid,gate,value,**common)
-            require(p[:2]==ref[:2],'Prefill random reference CPU/claim trace differs')
-            # Active P matches original full-R's helper invocation too. OFF P
-            # matches H's entire effects and never executes PRNG.
-            require(p[2]==ref[2]if gate in [3,5]else p[2]==0,'PRNG scope/count differs')
-            actual=call('R',t,masks,prev,pid,gate,value,**common)
-            reference_pid=mix(birth,gate,pid)if gate in [3,5]else pid
-            expected=call('H',t,masks,prev,reference_pid,gate,value,**common)
-            require(actual[:2]==expected[:2]and actual[2]==0,'Stable hash rule/claim/DSQ/default effects differ')
-            checks+=2
-        # Group identity mismatch and helper/aux task outside TGID must retain H
-        # rejection/fallback; a zero per-task identity poisons T, never guesses.
-        if i<100:
-            for group,tgid in [(201,42),(200,43)]:
-                for n in ['F','R']:
-                    a=call(n,t,masks,prev,pid,3,value,group=group,tgid=tgid);b=call('H',t,masks,prev,pid,3,value,group=group,tgid=tgid)
-                    require(a[:2]==b[:2]and a[2]==0,'Identity/auxiliary target scope differs')
+        prev=rng.choice(cpus+[-1,1024]);pid=rng.choice([0,1,55,0xffffffff]);birth=rng.choice([1,300,1<<32,(1<<64)-1])
+        common=dict(fail=int(i%7==0),close=int(i%11==0),birth=birth,disabled=int(i%23==0),missing=int(i%37==0))
+        for gate in [0,3,tag|3,tag|5,(1<<63)|tag|3]:
+            actual=call('F',t,masks,prev,pid,gate,**common)
+            active=bool(gate&tag and not gate&(1<<63));ref='R'if active else'H'
+            expected=call(ref,t,masks,prev,pid,gate&~tag,**common)
+            require(actual==expected,'First-call CPU/idle/helper read order/fallback/DSQ/error mismatch')
+            if gate in [0,3]:require(1 not in actual[2],'Later/Decode/inactive executed hash lifetime read')
+            # The parent T must also skip hash-specific reads in Decode/inactive;
+            # no behavior-preserving gate-motion candidate is justified.
+            if gate==0:require(call('R',t,masks,prev,pid,0,**common)==call('H',t,masks,prev,pid,0,**common),'Parent T Decode effects/reads differ')
+            checks+=1
+    t=Topology();t.magic=0x4e455741;t.enabled=1
     for count in [0,1,1024,1025,0xffffffff]:
-        t=Topology();t.magic=0x4e455741;t.enabled=1;t.count[0]=count
-        for j in range(min(count,1024)):t.cpus[0][j]=j
-        masks=[[0,2,1023],[0,2,1023],[2]]
-        for value in [0,0xffffffff]:
-            actual=call('F',t,masks,-1,55,3,value);reference=call('O',t,masks,-1,55,3,value)
-            require(actual[:3]==reference[:3],'PRNG/count/index boundary differs')
-    t=Topology();t.magic=0x4e455741;t.enabled=1;t.count[0]=2;t.cpus[0][0]=0;t.cpus[0][1]=2
+        t.count[0]=count
+        for i in range(min(count,1024)):t.cpus[0][i]=i
+        for pid in [0,0xffffffff]:
+            a=call('F',t,[[0,2,1023],[0,2,1023],[2]],-1,pid,tag|3)
+            b=call('R',t,[[0,2,1023],[0,2,1023],[2]],-1,pid,3);require(a==b,'Index/count boundary')
+    t.count[0]=1;t.cpus[0][0]=2
     for name in ['F','R']:
-        actual=call(name,t,[[0,2],[0,2],[0,2]],-1,55,3,0xffffffff,counts_fail=1)
-        reference=call('H',t,[[0,2],[0,2],[0,2]],-1,55,3,0xffffffff,counts_fail=1)
-        require(actual[:2]==reference[:2]and actual[2]==0 and actual[3]!=0,'Known map fault used candidate or hid error')
-    # Real H state transitions: no marker means inactive, repeated Prefill uses
-    # call boundaries, Decode closes gate; new ARM clears stale phase.
-    for name in ['F','R']:
-        lib=libs[name];lib.state_reset()
-        for e,g,p in [(1,0,0),(2,1,0),(3,0,1),(4,0,0)]:require(lib.state_event(e,g,p)==0,'State setup failed')
-        require(lib.get_gate()==3,'Valid Prefill gate missing')
-        require(lib.state_event(5,0,0)==0 and lib.get_gate()==0,'Return did not close gate')
-        require(lib.state_event(4,0,0)==0 and lib.get_gate()==3,'Markerless consecutive Prefill lost')
-        for e,g,p in [(5,0,0),(3,0,2),(4,0,0),(5,0,0),(6,1,0)]:require(lib.state_event(e,g,p)==0,'Decode/disarm failed')
-        require(lib.get_gate()==0,'Decode/disarm left Prefill enabled');require(lib.state_event(2,2,0)==0,'New generation refused')
-        require(lib.get_gate()==0,'New ARM kept old Prefill')
-        for e,g,p in [(3,0,1),(4,0,0),(5,0,0),(3,0,2),(4,0,0),(5,0,0),(6,2,0),(7,2,0)]:require(lib.state_event(e,g,p)==0,'Generation2/STOP failed')
-        require(lib.get_gate()==0,'STOP left feature enabled')
-        lib.state_reset()
-        for e,g,p in [(1,0,0),(2,1,0)]:require(lib.state_event(e,g,p)==0,'Reset failed')
-        require(lib.get_gate()==0,'Old phase survives ARM');require(lib.state_event(4,0,0)!=0 and lib.get_error()!=0,'Missing marker silently accepted')
-    # Missing task-lifetime metadata fails closed only when the T tier branch
-    # would execute; X success remains exactly H and needs no T lifetime read.
-    t=Topology();t.magic=0x4e455741;t.enabled=1;t.count[0]=1;t.cpus[0][0]=2
-    result=call('R',t,[[2],[2],[2]],-1,55,3,0,birth=0)
-    require(result[3]!=0 and libs['R'].get_gate()&(1<<63),'T guessed a missing lifetime')
-    for invalid in [0,3]:
-        for name in ['F','R']:
-            lib=libs[name];lib.state_reset();require(lib.state_event(1,0,0)==0 and lib.state_event(2,1,0)==0,'Invalid-state setup')
-            require(lib.state_event(3,0,invalid)!=0 and lib.get_error()!=0 and not(lib.get_gate()&1),'UNKNOWN/MIXED accepted')
-    save(out/'validation.json',dict(status='PASS',cases=checks,actual_selectors=True,actual_state=True,full_R_source_sha256=sha256(src['O'].encode()).hexdigest(),kernel_helpers='DOUBLE',verifier='NOT_RUN',limitations='Gate snapshot permits in-flight selection after concurrent close, as H; does not prove all kernel concurrency'))
+        gate=tag|3 if name=='F'else 3
+        result=call(name,t,[[2],[2],[2]],-1,55,gate,birth=0);require(result[3]!=0,'Missing lifetime accepted on hash path')
+    for gate in [0,3]:
+        a=call('F',t,[[2],[2],[2]],-1,55,gate,birth=0);b=call('H',t,[[2],[2],[2]],-1,55,gate,birth=0);require(a==b,'Non-hash path incorrectly reads task lifetime')
+    for group,tgid in [(201,42),(200,43)]:
+        a=call('F',t,[[2],[2],[2]],-1,55,tag|3,group=group,tgid=tgid)
+        b=call('R',t,[[2],[2],[2]],-1,55,3,group=group,tgid=tgid);require(a==b,'Identity/TGID scope changed')
+    a=call('F',t,[[2],[2],[2]],-1,55,tag|3,counts_fail=1)
+    b=call('R',t,[[2],[2],[2]],-1,55,3,counts_fail=1)
+    require(a==b and a[3]!=0,'Map failure changed fallback or hid error')
+    f=libs['F']
+    def event(e,g=0,p=0,ok=True):
+        value=f.state_event(e,g,p);require((value==0)==ok,'Unexpected actual state return '+str((e,g,p,value)))
+    def begin(gen=1):
+        if gen==1:f.state_reset();event(1)
+        event(2,gen);require(f.get_gate()==0 and f.get_prefills()==0,'ARM did not clear prior scope');event(3,p=1)
+    f.state_reset();event(1);event(4);require(f.get_gate()==0,'Inactive call enabled first-call hash');event(5)
+    for calls in [1,2,7]:
+        begin()
+        for generation in [1,2]:
+            if generation==2:begin(2)
+            for ordinal in range(1,calls+1):
+                event(4);expected=(generation<<1)|1|(tag if ordinal==1 else 0)
+                require(f.get_gate()==expected and f.get_prefills()==ordinal,'Call ordinal gate publication wrong')
+                event(5);require(f.get_gate()==0,'Return leaked first-call scope')
+            event(3,p=2);event(4);require(f.get_gate()==0,'Decode enabled hash');event(5);event(6,generation)
+        event(7,2);require(f.get_gate()==0,'STOP enabled hash')
+    # Actual invalid transitions; first-error, poison and outstanding semantics
+    # are retained. No reset/retry inside a failed request.
+    for fault in ['missing','repeat-marker','mixed','nested','cookie','tid-reuse','return-cookie','error-return','cancel','lock','overflow']:
+        begin()
+        if fault=='missing':
+            f.state_reset();event(1);event(2,1);event(4,ok=False)
+        elif fault=='repeat-marker':event(3,p=1,ok=False)
+        elif fault=='mixed':event(3,p=3,ok=False)
+        elif fault=='nested':event(4);event(4,ok=False)
+        elif fault in ['cookie','tid-reuse']:
+            f.state_actor(55 if fault=='cookie'else 56,301);event(4,ok=False)
+        elif fault=='return-cookie':event(4);f.state_actor(55,301);event(5,ok=False)
+        elif fault=='error-return':event(4);event(5,p=1,ok=False)
+        elif fault=='cancel':event(4);event(6,1,ok=False)
+        elif fault=='lock':f.state_lock();event(4,ok=False)
+        else:f.state_counts((1<<64)-1);event(4,ok=False)
+        first=f.get_error();require(first and f.get_gate()&(1<<63),'Fault not poisoned/preserved')
+        event(2,2,ok=False);require(f.get_error()==first,'First error overwritten')
+    begin();event(4);event(5);event(3,p=2);event(4);event(5);event(6,1)
+    f.state_generation((1<<61)-2);event(2,(1<<61)-1);event(3,p=1);event(4)
+    require(f.get_gate()==(((1<<61)-1)<<1)|1|tag,'Maximum generation overlaps first-call flag')
+    event(5);require(f.get_gate()==0,'Maximum-generation return left a flag')
+    save(out/'validation.json',dict(status='PASS',cases=checks,actual_selectors=True,actual_state=True,
+        parent_T_source_sha256=sha256(src['R'].encode()).hexdigest(),first_call_state_source_sha256=sha256(policies.first_enter_definition().encode()).hexdigest(),
+        compiler_read_trace='source-level logical CO-RE read order, not a kernel timing measurement',kernel_helpers='DOUBLE',verifier='NOT_RUN',
+        limitations='Atomic gate snapshot may finish selection after return/close as H; does not prove all kernel concurrency'))
     return checks

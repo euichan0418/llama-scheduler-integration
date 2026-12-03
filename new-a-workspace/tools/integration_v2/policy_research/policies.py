@@ -4,13 +4,13 @@ from intel_experiment import require
 from hybrid.build import NATIVE
 
 PARENT = '137df2edd674a60fe7fcc74bd5e40744abb69e7f2742dfee96896c36a7292696'
-STUDY = 'prefill-selection-v1'
+STUDY = 'first-prefill-hash-v1'
 # F/R are the existing fixed broker *slots*, not the old FIFO/full-random
 # policies. Names and object hashes bind this new study at every layer.
-ALIASES = {'C':'C','H':'H','F':'P','R':'T'}
+ALIASES = {'C':'LINUX','H':'E_CORE_HYBRID','F':'FIRST_PREFILL_FIXED_HASH','R':'PREFILL_FIXED_HASH'}
 CANDIDATES = {
- 'F': dict(name='H_PREFILL_RANDOM_TIER_START',arm='P',principle='fresh PRNG only inside validated Prefill',stage='valid Prefill D fallback tiers only',risk='RNG cost and carryover; X still precedes tier scan'),
- 'R': dict(name='H_PREFILL_LIFETIME_HASH_START',arm='T',principle='stateless request/task-lifetime stable start',stage='valid Prefill D fallback tiers only',risk='Hash collisions, locality/carryover; no measured benefit'),
+ 'F': dict(name='H_FIRST_PREFILL_FIXED_HASH',arm='첫 호출 한정 Prefill 고정 해시 분산',role='candidate',principle='Parent fixed hash only on first valid Prefill call',stage='first valid Prefill compute call only; H otherwise',gate_encoding='first-call-bit62-v1',risk='Prefill benefit may disappear; Decode carryover unproven'),
+ 'R': dict(name='H_PREFILL_LIFETIME_HASH_START',arm='Prefill 고정 해시 분산 (기존 T)',role='reference',principle='unchanged parent task-lifetime hash',stage='all valid Prefill calls',gate_encoding='H1',risk='Observed Decode regression; no equivalence claim'),
 }
 
 ARCHIVED = {'S':dict(name='H_QUANTUM_5MS',status='BLOCKED_KERNEL_REFILL_CONTRACT',reason='Kernel may refill SCX_SLICE_DFL=20ms; 5ms remaining-slice accounting not proven')}
@@ -24,7 +24,7 @@ def parent(source=None):
     require(sha256(source.encode()).hexdigest()==PARENT,'Parent H source changed; review required')
     return source
 
-def generate(variant,source=None):
+def generate_previous_prefill(variant,source=None):
     source=parent(source)
     if variant=='H':return source
     require(variant in CANDIDATES,'Unknown or blocked independent candidate')
@@ -82,3 +82,43 @@ def generate_archived_slice(source=None):
         ('(SCX_SLICE_DFL - p->scx.slice) * 100 / p->scx.weight','(5000000ULL - p->scx.slice) * 100 / p->scx.weight')]:
         source=once(source,old,new)
     return source
+
+
+H_STATE_PARENT = 'b782d3534725867246cf64da0c157dc1cf6183a2f677118e2e2c2787c02a017e'
+FIRST_PREFILL_TAG = 1 << 62
+
+def first_enter_definition():
+    """Derive the actual validated enter body, only publication scope changes.
+
+    Existing request_prefill_enters is read under the existing state lock. The
+    first-call bit is published in the SAME atomic gate CAS, not a racing load
+    of that counter in select_cpu. Struct/wire ABI and max generation stay H1.
+    """
+    text=(NATIVE/'h_state.h').read_text()
+    require(sha256(text.encode()).hexdigest()==H_STATE_PARENT,'H state parent changed; review required')
+    body=text[text.index('H_INLINE int h_enter('):text.index('\nH_INLINE int h_return(')]
+    body=once(body,'h_enter(', 'h_first_prefill_enter(')
+    body=once(body,'   __u64 expected=H_LOAD(&s->gate);',
+        '   if(s->request_prefill_enters==~0ULL) { ret=h_fail(s,H_PROTOCOL,H_ENTER_EVENT,a,context); goto out; }\n   __u64 expected=H_LOAD(&s->gate);')
+    body=once(body,'(s->generation<<1)|1);',
+        '(s->generation<<1)|1|(s->request_prefill_enters==1 ? H_FIRST_PREFILL_TAG : 0));')
+    return '#define H_FIRST_PREFILL_TAG (1ULL << 62)\n'+ \
+        '_Static_assert(!(H_POISON & H_FIRST_PREFILL_TAG) && !(((H_MAX_GENERATION<<1)|1) & H_FIRST_PREFILL_TAG),"first-call tag overlaps H gate bits");\n'+body+'\n'
+
+def generate(variant,source=None):
+    if variant in ['H','R']:return generate_previous_prefill(variant,source)
+    require(variant=='F','Unknown or blocked independent candidate')
+    text=generate_previous_prefill('R',source)
+    text=once(text,'static __always_inline s32 pick_idle_from_list',first_enter_definition()+'\nstatic __always_inline s32 pick_idle_from_list')
+    text=once(text,'h_enter(&hybrid_state,actor,(u64)llama_context);','h_first_prefill_enter(&hybrid_state,actor,(u64)llama_context);')
+    text=once(text,'u32 selection_seed = 0;','u32 selection_seed = 0;\n        u64 hash_gate = (gate & H_FIRST_PREFILL_TAG) ? (gate & ~H_FIRST_PREFILL_TAG) : 0;')
+    text=once(text,'if (gate && cpu < 0) {','if (hash_gate && cpu < 0) {')
+    # The process-identity guard precedes hash_gate, so only the task-birth fault
+    # needs to close both snapshots. Do not alter earlier identity handling.
+    text=once(text,'h_fail(&hybrid_state,H_IDENTITY,H_ENTER_EVENT,actor,0); gate=0;\n            } else {',
+        'h_fail(&hybrid_state,H_IDENTITY,H_ENTER_EVENT,actor,0); gate=0; hash_gate=0;\n            } else {')
+    text=once(text,'(u32)gate ^ (u32)(gate >> 32) ^ (u32)p->pid;',
+        '(u32)hash_gate ^ (u32)(hash_gate >> 32) ^ (u32)p->pid;')
+    for tier in range(3):
+        text=once(text,f'topology->count[{tier}], online, gate, selection_seed)',f'topology->count[{tier}], online, hash_gate, selection_seed)')
+    return text

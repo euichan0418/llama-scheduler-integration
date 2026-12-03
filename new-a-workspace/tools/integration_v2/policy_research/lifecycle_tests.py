@@ -274,7 +274,7 @@ class ConnectedBroker(RealBrokerLifecycle):
                 prefix=['taskset','-c',','.join(map(str,test.fixture.e['cpus']))]
                 if variant!='C':prefix += [str(BUILD/'child-double'),'--phase-register-socket','@cdh-'+token,'--']
                 cmd=prefix+[str(run_bin/'llama-server'),'--port',cmd[cmd.index('--port')+1]]
-                kw['env']=kw['env']|dict(H_TEST_SCX=str(test.fixture.scx),H_TEST_MAP=str(root/'run'/token/'h-map'),CDH_POLICY='C'if variant=='C'else'H',H_TEST_FAULT='hang-http'if cancel else fault,H_TEST_CONTROLLER=str(os.getpid()))
+                kw['env']=kw['env']|dict(H_TEST_SCX=str(test.fixture.scx),H_TEST_MAP=str(root/'run'/token/'h-map'),CDH_POLICY='C'if variant=='C'else'H',H_TEST_FAULT='hang-http'if cancel else fault,H_TEST_CONTROLLER=str(os.getpid()),FIRST_PREFILL_KERNEL_DOUBLE='1'if variant=='F'else'0')
             return REAL_POPEN(cmd,**kw)
         kernel_scheduler=os.sched_getscheduler
         def scheduler(tid):
@@ -306,6 +306,9 @@ class ConnectedBroker(RealBrokerLifecycle):
                 records=[read(p)for p in (out/'checkpoint').glob('research-owned-*.json')];self.assertEqual(len(records),4)
                 self.assertTrue(all(r['returncode']==0 for r in records));self.assertEqual(int((root/'run/quota').read_text()),used+1)
                 self.assertEqual(len(read(out/'checkpoint/summary.json')['rows']),3)
+                if variant!='C':
+                    seen=[tuple(map(int,x))for x in re.findall(r'FIRST_CALL_GATE_DOUBLE: gen=(\d+) ordinal=(\d+) gate=(\d+) first=(\d+)',(out/'checkpoint/server.log').read_text())]
+                    tag=1<<62;self.assertEqual(seen,[(g,n,(g<<1)|1|(tag if variant=='F'and n==1 else 0),int(variant=='F'and n==1))for g in [1,2,3]for n in [1,2]])
             return report
         finally:
             for child in active.get('s',type('X',(),{'children':{}})()).children.values():
@@ -316,6 +319,7 @@ class ConnectedBroker(RealBrokerLifecycle):
     def test_server_failure_and_ctrl_c_reap_owned_broker(self):
         r=self.connected('F',fault='post503');self.assertIn('POST /completion',r['primary_error']['message'])
         self.connected('C',cancel=True)
+        self.connected('F',cancel=True)
     def test_actual_loader_failure_blocks_server_and_releases_admission(self):
         r=self.connected('R',loader_fail=True)
         self.assertEqual(r['primary_error']['stage'],'WAIT_READY');self.assertNotEqual(r['exit_codes']['loader'],0)

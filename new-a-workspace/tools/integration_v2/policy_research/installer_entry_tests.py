@@ -70,13 +70,13 @@ class EntryFlow(installs.InstalledFlow):
             return m
         with patch.object(runner.subprocess,'run',invoke),patch.object(assets,'verify',installed_verify):runner.install(c,m,self.base)
         check=read(self.broker/'installation-check.json')
-        self.assertTrue(check['quota_unchanged'] and check['lock_released']);self.assertEqual(check['expected'],dict(used=0,limit=51,remaining=51))
+        self.assertTrue(check['quota_unchanged'] and check['lock_released']);self.assertEqual(check['expected'],dict(used=0,limit=m['limit'],remaining=m['limit']))
         save(life.OUT/('runner-entry-'+self.broker.name+'.json'),dict(commands=self.command_records,installed_status=check,quota=(self.broker/'run/quota').read_text()))
     def run_boot(self,stage,m,*,args=None,manifest_sha=None):
         c=dict(stage=str(stage),manifest_sha256=manifest_sha or sha(stage/'manifest.json'))
         cmd=entry.command(c,m,'check',False)if args is None else args
         return translated(cmd,self.base,capture_output=True,text=True,timeout=30)
-    def make(self):return installs.install_fixture(self.broker,entry=self.callback)
+    def make(self):return installs.install_fixture(self.broker,entry=self.callback,admissions=56)
     def test_exact_runner_install_then_readonly_status_and_four_policy_lifecycles(self):
         m,stage=self.make()
         self.assertEqual([x['privileged_command']for x in self.command_records],[False,True])

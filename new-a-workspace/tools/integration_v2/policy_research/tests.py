@@ -21,21 +21,22 @@ class Policies(unittest.TestCase):
             REAL_RUN(cmd,check=True,capture_output=True,text=True);r=REAL_RUN([str(out/'test')],check=True,capture_output=True,text=True);(out/'result.txt').write_text(r.stdout)
     def test_actual_selectors_masks_claim_failures_empty_tiers_and_gate(self):
         from .selection_tests import run
-        self.assertEqual(run(BUILD/'prefill-selectors'),48000)
+        self.assertEqual(run(BUILD/'prefill-selectors'),30000)
 
     def test_exact_independent_delta_and_static_sections(self):
-        parent=policies.generate('H');f=policies.generate('F');r=policies.generate('R')
-        begin=parent.index('static __always_inline s32 pick_idle_from_list');end=parent.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')
-        for candidate in [f,r]:
-            self.assertEqual(candidate[:candidate.index('static __always_inline s32 pick_idle_from_list')],parent[:begin])
-            self.assertEqual(candidate[candidate.index('\nvoid BPF_STRUCT_OPS(llama_enqueue'):],parent[end:])
-        self.assertEqual(f.count('bpf_get_prandom_u32()'),1);self.assertNotIn('bpf_get_prandom_u32()',r)
+        parent=policies.generate('H');f=policies.generate('F');t=policies.generate('R')
+        self.assertIn(policies.first_enter_definition(),f)
+        self.assertEqual(f.count('h_first_prefill_enter(&hybrid_state,actor,(u64)llama_context);'),1)
+        self.assertIn('u64 hash_gate = (gate & H_FIRST_PREFILL_TAG)',f)
+        self.assertNotIn('bpf_get_prandom_u32()',f)
+        self.assertEqual(t,policies.generate_previous_prefill('R'))
+        self.assertEqual(f[f.index('void BPF_STRUCT_OPS(llama_enqueue'):f.index('static __always_inline struct h_actor')],t[t.index('void BPF_STRUCT_OPS(llama_enqueue'):t.index('static __always_inline struct h_actor')])
         self.assertIn('BLOCKED_KERNEL_REFILL_CONTRACT',policies.ARCHIVED['S']['status'])
         with self.assertRaisesRegex(RuntimeError,'blocked'):policies.generate('S')
         self.assertEqual(policies.generate_archived_slice().count('5000000ULL'),3)
         m=read(STAGE/'manifest.json')
-        self.assertEqual(m['static']['F']['changed_sections'],['struct_ops/llama_select_cpu'])
-        self.assertEqual(set(m['static']['R']['changed_sections']),{'struct_ops/llama_select_cpu'})
+        self.assertEqual(set(m['static']['F']['changed_functions_vs_parent_T']),{'llama_select_cpu','h_decode_enter'})
+        self.assertEqual(m['static']['R']['changed_functions_vs_parent_T'],[])
         for v in 'FR':self.assertEqual(m['static'][v]['programs'],12)
 
 class Planning(unittest.TestCase):
@@ -52,12 +53,13 @@ class Planning(unittest.TestCase):
     def rows(n=4,arms='CHFR',change=None):
         return [dict(stage='explore',block=b,position=i+1,variant=p,**{m:1000+(change or {}).get(p,0)+b for m in plan.METRICS})for b in range(1,n+1)for i,p in enumerate(arms)]
     def test_balanced_plan_finite_cost_and_no_duplicate_resume_slots(self):
-        self.assertTrue(plan.validate_plan());catalog=plan.visits('functional')+plan.visits('explore')+[v for w in 'FR'for s in ['expand','confirm']for v in plan.visits(s,w)]
-        self.assertEqual(len(catalog),len({v['id']for v in catalog}));self.assertEqual(51,8+16+9+18)
+        self.assertTrue(plan.validate_plan());catalog=plan.visits('functional')+plan.visits('explore')+plan.visits('confirm')
+        self.assertEqual(len(catalog),len({v['id']for v in catalog}));self.assertEqual(56,8+16+32)
     def test_selection_rejects_mixed_uncertain_decode_regression_and_no_cherry_pick(self):
         self.assertIsNone(plan.select(self.rows())['winner'])
-        self.assertEqual(plan.select(self.rows(change={'F':-10,'R':-20}))['winner'],'R')
-        self.assertEqual(plan.select(self.rows(change={'F':-10,'R':-10}))['winner'],'F')
+        self.assertIsNone(plan.select(self.rows(change={'F':-10,'R':-20}))['winner'])
+        self.assertEqual(plan.select(self.rows(change={'F':-20,'R':-10}))['winner'],'F')
+        self.assertIsNone(plan.select(self.rows(change={'F':-10,'R':-10}))['winner'])
         r=self.rows(change={'F':-10});r[2]['request_with_policy_control_ms']+=100
         self.assertIsNone(plan.select(r)['winner'])
         r=self.rows(change={'F':-10})
@@ -73,13 +75,13 @@ class Planning(unittest.TestCase):
         for row in rows:
             if row['variant']=='F':row['prefill_ms']+=10
         self.assertIsNone(plan.select(rows)['winner'])
-        self.assertEqual(plan.ARM_NAMES['F'],'P: Prefill Random');self.assertEqual(plan.ARM_NAMES['R'],'T: Prefill Lifetime Hash')
+        self.assertIn('첫 호출 한정',plan.ARM_NAMES['F']);self.assertIn('기존 T',plan.ARM_NAMES['R'])
     def test_time_throughput_direction_ci_and_no_equivalence(self):
-        for values in [[-1,-2,-3,-4],[1,2,3,4],[0,0,0,0]]:
+        for values in [[-1,-2,-3,-4],[1,2,3,4],[0,0,0,0],list(range(-8,0)),list(range(1,9)),[0]*8]:
             lo=analysis.paired(values);hi=analysis.paired(values,True)
             self.assertEqual(lo['ci95'],hi['ci95']);self.assertEqual(lo['wins'],hi['losses']);self.assertEqual(lo['ties'],hi['ties'])
         with self.assertRaises(RuntimeError):analysis.analyze(self.rows()[:-1])
-        self.assertEqual(plan.confirm(self.rows(6,'CHF',{'F':-20}), 'F')['primary']['accepted'],True)
+        self.assertEqual(plan.confirm(self.rows(8,'CHRF',{'F':-20}), 'F')['joint_research_objective_met'],True)
     def test_analysis_save_and_cli_schema(self):
         out=BUILD/'analysis';r=analysis.write(out,self.rows());self.assertEqual(read(out/'analysis.json'),r);self.assertEqual(r['status'],'RESEARCH_STAGE_ANALYSIS_COMPLETE');self.assertTrue((out/'blocks.csv').exists())
 
@@ -126,6 +128,7 @@ class Connected(unittest.TestCase):
         def native_popen(cmd,**kw):
             if cmd[0]==str(BUILD/'lifecycle-H'):
                 cp=base/'H';cmd=[str(BUILD/('full-loader-'+variant)),'--topology',str(base/'topology.bin'),'--diagnostics-output',str(cp/'full-diagnostics.json'),*cmd[1:]]
+            if str(fixture.bin/'llama-server') in cmd:kw['env']=kw['env']|dict(FIRST_PREFILL_KERNEL_DOUBLE='1'if variant=='F'else'0')
             return saved_popen(cmd,**kw)
         # Existing fixture checks expected stop broker; route to this visit's
         # grant, not the exhausted original CDH namespace.
@@ -147,6 +150,9 @@ class Connected(unittest.TestCase):
         try:
             with patch.object(original,'BUILD',BUILD),patch.object(original,'REAL_POPEN',side_effect=native_popen),patch.object(session,'ComparisonSession',RealSession),patch.object(common_cli,'main',side_effect=official_dispatch),patch.object(product,'metadata',return_value=(b,m)),patch.object(product,'owned_visit',return_value={'disconnected_fixture_only':True}),patch.object(product,'observer_off',side_effect=lambda root,out:save(out/'research-observer-off.json',dict(returncode=0,stdout='[]',stderr='',kernel_double=True))):
                 out=fixture.one('C'if variant=='C'else'H',fault)
+            if variant!='C':
+                seen=[tuple(map(int,x))for x in re.findall(r'FIRST_CALL_GATE_DOUBLE: gen=(\d+) ordinal=(\d+) gate=(\d+) first=(\d+)',(out/'server.log').read_text())]
+                self.assertEqual(seen,[(g,n,(g<<1)|1|(policies.FIRST_PREFILL_TAG if variant=='F'and n==1 else 0),int(variant=='F'and n==1))for g in [1,2,3]for n in [1,2]])
             summary=read(out/'summary.json');self.assertEqual(summary['status'],'CDH_SESSION_PASS');self.assertEqual(len(summary['rows']),3)
             if variant!='C':
                 log=(out/'loader.log').read_text();ids=json.loads(re.findall(r'^TOPOLOGY_DIRECT_OBJECT_IDENTITY: (.+)$',log,re.M)[0]);self.assertEqual(ids['object_sha256'],sha(STAGE/(variant+'.bpf.o')) if variant!='H'else sha((Path(read(STAGE/'manifest.json')['borrowed']['h']['root'])/'h.bpf.o')))
@@ -164,6 +170,13 @@ class Connected(unittest.TestCase):
 
 def compile_fixtures(out):
     original.compile_fixtures(out)
+    callback=(build.HERE/'tests/callback_kernel_double.c').read_text()
+    callback=callback.replace('#include "h_identity.h"','#include "h_identity.h"\n#include <stdlib.h>\n'+policies.first_enter_definition())
+    callback=callback.replace('int e=h_enter(state,actor(),context);','int e=(getenv("FIRST_PREFILL_KERNEL_DOUBLE") && atoi(getenv("FIRST_PREFILL_KERNEL_DOUBLE")) ? h_first_prefill_enter : h_enter)(state,actor(),context);')
+    callback=callback.replace('return h_enter(state,actor(),4096)||h_return', 'return (getenv("FIRST_PREFILL_KERNEL_DOUBLE") && atoi(getenv("FIRST_PREFILL_KERNEL_DOUBLE")) ? h_first_prefill_enter : h_enter)(state,actor(),4096)||h_return')
+    callback=callback.replace('if(e)return e;return h_return', 'if(e)return e;if(state->call_phase==1)fprintf(stderr,"FIRST_CALL_GATE_DOUBLE: gen=%llu ordinal=%llu gate=%llu first=%u\\n",state->generation,state->request_prefill_enters,state->gate,(unsigned)!!(state->gate&H_FIRST_PREFILL_TAG));return h_return')
+    (out/'first-callback.c').write_text(callback)
+    REAL_RUN(['cc','-O2','-g','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-misleading-indentation','-std=gnu11','-shared','-fPIC','-I'+str(build.NATIVE),str(out/'first-callback.c'),'-o',str(out/'callback-double.so')],check=True,capture_output=True,text=True)
     deps=runtime.SOURCE/'examples/gguf-hash/deps/sha256';inc=out/'full';inc.mkdir()
     (inc/'monitor.h').write_text((out/'monitor-kernel-double.h').read_text())
     # Include production loader from native, not generated D loader in out.
@@ -213,8 +226,8 @@ class CampaignFlow(unittest.TestCase):
             def rows(c,state,stage,winner=None):
                 return [dict(stage=stage,block=v['block'],position=v['position'],variant=v['variant'],**{metric:1000+v['block']+(-30 if v['variant']=='F'else 0)for metric in plan.METRICS})for v in plan.visits(stage,winner)]
             def gate(c,state):require(all(v['id']in state['successes']for v in plan.visits('functional')),'Functional barrier missing')
-            for obj,key,value in [(runner,'check',lambda *a,**k:(c,m)),(runner,'install',lambda *a:None),(runner.product,'admission',lambda *a,**k:dict(used=len(read(out/'ledger.json')['attempts']),limit=51,remaining=51-len(read(out/'ledger.json')['attempts']))),(runner,'execute_visit',visit),(runner,'function_gate',gate),(runner,'rows_for',rows),(runner,'finish',lambda c,s,status:dict(status=status)),(runner,'raw_validate',lambda *a:None)]:stack.enter_context(patch.object(obj,key,value))
-            result=runner.run(path);self.assertEqual(result['status'],'RESEARCH_ALL_STAGES_AUDITED');self.assertEqual(len(calls),51)
+            for obj,key,value in [(runner,'check',lambda *a,**k:(c,m)),(runner,'install',lambda *a:None),(runner.product,'admission',lambda *a,**k:dict(used=len(read(out/'ledger.json')['attempts']),limit=56,remaining=56-len(read(out/'ledger.json')['attempts']))),(runner,'execute_visit',visit),(runner,'function_gate',gate),(runner,'rows_for',rows),(runner,'finish',lambda c,s,status:dict(status=status)),(runner,'raw_validate',lambda *a:None)]:stack.enter_context(patch.object(obj,key,value))
+            result=runner.run(path);self.assertEqual(result['status'],'FIRST_PREFILL_STUDY_AUDITED');self.assertEqual(len(calls),56)
             saved=list(calls);runner.run(path,resume=True);self.assertEqual(calls,saved)
             state=read(out/'ledger.json');state['attempts']['failed-visit']='PRESERVED';campaign.atomic(out/'ledger.json',state)
             with self.assertRaisesRegex(RuntimeError,'Failed/unfinished'):runner.run(path,resume=True)
