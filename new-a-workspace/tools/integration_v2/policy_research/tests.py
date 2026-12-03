@@ -91,6 +91,15 @@ class Policies(unittest.TestCase):
         for v in 'FR':self.assertEqual(m['static'][v]['programs'],12)
 
 class Planning(unittest.TestCase):
+    def test_root_rule_and_finite_origin_rebind_independently(self):
+        # A full install-root substring is absent from the sudoers path. The
+        # old replacement left the rule behind; exercise the real generator.
+        source='#define CDH_ROOT "/usr/local/libexec/llama-scheduler/npr-old"\n#define CDH_RULE "/etc/sudoers.d/llama-npr-old"\n#define RESEARCH_LIMIT 51\n'
+        for initial,limit in [(0,51),(1,52)]:
+            value=native.rebind_header(source,Path('/usr/local/libexec/llama-scheduler/npr-new'),Path('/etc/sudoers.d/llama-npr-new'),limit,initial)
+            self.assertIn('#define CDH_RULE "/etc/sudoers.d/llama-npr-new"',value);self.assertNotIn('npr-old',value)
+            self.assertIn('#define RESEARCH_LIMIT '+str(limit)+'\n',value);self.assertIn('#define RESEARCH_INITIAL_USED '+str(initial)+'\n',value)
+        with self.assertRaisesRegex(RuntimeError,'missing/duplicate'):native.rebind_header(source.replace('#define CDH_RULE','#define MISSING'),Path('/new'),Path('/new-rule'),52,1)
     @staticmethod
     def rows(n=4,arms='CHFR',change=None):
         return [dict(stage='explore',block=b,position=i+1,variant=p,**{m:1000+(change or {}).get(p,0)+b for m in plan.METRICS})for b in range(1,n+1)for i,p in enumerate(arms)]

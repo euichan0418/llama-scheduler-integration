@@ -18,26 +18,56 @@ REAL_POPEN=subprocess.Popen
 STAGE=OUT=BUILD=None
 
 
-def broker_fixture(root,variant_old=False,cap=51,initial=0):
-    root.mkdir();(root/'run').mkdir(mode=0o700)
+def real_engine_header(inc,base,buildroot,server,marker):
+    # Only protected root-destination ownership is mapped to private UID-owned
+    # temp roots. Actual SHA256, held-file reads and h_engine_guard stay real.
+    source=(build.NATIVE/'engine_guard.h').read_text().replace('static int h_root_chain(', 'static int h_original_root_chain(')
+    wrapper=r"""
+static int h_root_chain(const char *path){
+ const char* roots[]={ROOT_A,ROOT_B};struct stat st;char copy[PATH_MAX];
+ for(unsigned i=0;i<2;i++){
+  size_t n=strlen(roots[i]);if(strncmp(path,roots[i],n)||path[n]!='/')continue;
+  if(strlen(path)>=sizeof copy)return -1;strcpy(copy,path);
+  for(char*p=copy+n;;p++){if(*p!='/'&&*p)continue;char c=*p;*p=0;
+   if(lstat(copy,&st)||st.st_uid!=RESEARCH_ROOT_UID||(st.st_mode&0022)||(c?!S_ISDIR(st.st_mode):!S_ISREG(st.st_mode)))return -1;
+   *p=c;if(!c)return 0;
+  }
+ }return h_original_root_chain(path);
+}
+""".replace('ROOT_A',json.dumps(str(base))).replace('ROOT_B',json.dumps(str(buildroot)))
+    source=source.replace('static int h_digest_matches(',wrapper+'\nstatic int h_digest_matches(')
+    (inc/'engine_guard.h').write_text(source)
+    (inc/'engine-seal.h').write_text('#define H_SERVER_ELF '+json.dumps(str(server))+'\n#define H_MARKER_ELF '+json.dumps(str(marker))+'\nstatic const struct {const char*path,*sha256;} h_engine_assets[]={'+','.join('{'+json.dumps(str(p))+','+json.dumps(sha(p))+'}'for p in [server,marker])+'};\n')
+
+def broker_fixture(root,variant_old=False,cap=51,initial=0,compile_only=False,overrides=None,historical_native=False):
+    root.mkdir()
+    if not compile_only:(root/'run').mkdir(mode=0o700)
     for n,value in [('active.lock',''),('quota',str(initial)+'\n')]:
-        (root/'run'/n).write_text(value);(root/'run'/n).chmod(0o600)
+        if not compile_only:(root/'run'/n).write_text(value);(root/'run'/n).chmod(0o600)
     shutil.copyfile(root.parent/'topology.bin',root/'topology.bin')
-    inc=root/'include';inc.mkdir();(inc/'lease.h').write_bytes((assets.HERE/'lease.h').read_bytes())
+    inc=root/'include';inc.mkdir();(inc/'lease.h').write_bytes((assets.HERE/'lease.h').read_bytes());(inc/'install_checks.h').write_bytes((assets.HERE/'install_checks.h').read_bytes())
     server=root.parent/'engine/bin/llama-server';state=root.parent/'scx'
     defs=dict(CDH_ROOT=str(root),CDH_RULE=str(root/'sudoers'),CDH_H_LOADER=str(BUILD/'full-loader-H'),RESEARCH_F_LOADER=str(BUILD/'full-loader-F'),RESEARCH_R_LOADER=str(BUILD/'full-loader-R'),CDH_D_LOADER='/NOT_RUN',CDH_BPFTOOL='/NOT_RUN',CDH_KERNEL=os.uname().release,CDH_BOOT_ID=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),H_SERVER_ELF=str(server),H_MARKER_ELF=str(BUILD/'callback-double.so'),TEST_SCX_FILE=str(state))
-    selected=sorted(os.sched_getaffinity(0));parent=root.parent/'parent';(parent/'run').mkdir(parents=True,exist_ok=True);(parent/'run/active.lock').touch()
+    if overrides:defs.update(overrides)
+    selected=sorted(os.sched_getaffinity(0));parent=Path(defs.pop('COMPARISON_PARENT',str(root.parent/'parent')));(parent/'run').mkdir(parents=True,exist_ok=True);(parent/'run/active.lock').touch()
     (inc/'fixed.h').write_text('#pragma once\n'+'\n'.join('#define '+k+' '+json.dumps(v)for k,v in defs.items())+f'\n#define CDH_UID {os.getuid()}\n#define CDH_HOUSEKEEPING {selected[-1]}\n#define RESEARCH_LIMIT {cap}\nstatic const unsigned char cdh_selected[1024]={{'+','.join(str(int(i in selected))for i in range(1024))+'};\nstatic const unsigned char cdh_allowed[1024]={'+','.join(str(int(i in selected))for i in range(1024))+'};\n')
-    (inc/'engine_guard.h').write_text('static int h_root_chain(const char*p){struct stat s;return lstat(p,&s)||S_ISLNK(s.st_mode)||s.st_uid!=RESEARCH_ROOT_UID||(s.st_mode&0022);}\nstatic int h_digest_matches(const char*p,const char*h){(void)p;(void)h;return 0;}\nstatic int h_engine_guard(const char*s,const char*m){return access(s,R_OK)||access(m,R_OK);}\n')
+    real_engine_header(inc,root.parent,BUILD,Path(defs['H_SERVER_ELF']),Path(defs['H_MARKER_ELF']))
+    header=(inc/'fixed.h').read_text();(inc/'fixed.h').write_text(native.rebind_header(header,root,defs['CDH_RULE'],cap,initial))
     if variant_old:
         source=(STAGE/'broker.c').read_text().replace('st.st_uid||st.st_mode&0022','st.st_uid!=RESEARCH_ROOT_UID||st.st_mode&0022')
         # Same source/condition at old line84, only fixed root path changes.
         original=read(STAGE/'manifest.json')['borrowed']['cdh']['root'];source=source.replace(original,str(parent))
+    elif historical_native:
+        import types
+        module=types.ModuleType('policy_research.historical_native');module.__package__='policy_research'
+        text=REAL_RUN(['git','show','f689641:new-a-workspace/tools/integration_v2/policy_research/native.py'],capture_output=True,text=True,check=True).stdout;exec(compile(text,'<historical-native>','exec'),module.__dict__)
+        source=module.generate((assets.cdh.HERE/'broker.c').read_text(),str(parent))
     else:source=native.generate((assets.cdh.HERE/'broker.c').read_text(),str(parent))
     (root/'broker.c').write_text('#define _GNU_SOURCE\n#include "fixed.h"\n#include "'+str(assets.HERE/'test_broker_kernel.h')+'"\n#line 1 "sealed-broker.c"\n'+source.replace('#define _GNU_SOURCE\n','\n'))
     deps=runtime.SOURCE/'examples/gguf-hash/deps/sha256'
-    cmd=['cc','-std=gnu11','-O2','-g','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-DRESEARCH_ROOT_UID='+str(os.getuid()),*['-I'+str(p)for p in [inc,build.NATIVE,scx.CODE,scx.SCHEDULER_HEADERS,deps,deps.parent]],str(root/'broker.c'),'-o',str(root/'broker')]
+    cmd=['cc','-std=gnu11','-O2','-g','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-DRESEARCH_ROOT_UID='+str(os.getuid()),*['-I'+str(p)for p in [inc,build.NATIVE,scx.CODE,scx.SCHEDULER_HEADERS,deps,deps.parent]],str(root/'broker.c'),str(deps/'sha256.c'),'-o',str(root/'broker')]
     r=REAL_RUN(cmd,capture_output=True,text=True);require(r.returncode==0,r.stderr)
+    if compile_only:return root
     (root/'sudoers').write_text('TEST_NO_SUDO_RULE_INSTALLED\n');(root/'sudoers').chmod(0o600);(root/'FINAL_INPUTS.sha256').write_text(sha(root/'broker')+'\n'+sha(root/'sudoers')+'\n');(root/'FINAL_INPUTS.sha256').chmod(0o600)
     hm=read(Path(read(STAGE/'manifest.json')['borrowed']['h']['root'])/'h-manifest.json');hr=read(STAGE/'manifest.json')['borrowed']['h']['root']
     save(root/'manifest.json',dict(install_root=str(root),h_installation=hr,files=read(STAGE/'manifest.json')['files'],borrowed={hr+'/h.bpf.o':hm['files']['h.bpf.o']}))
@@ -172,7 +202,9 @@ class ConnectedBroker(RealBrokerLifecycle):
         if loader_fail:(root/'topology.bin').write_bytes(b'INVALID_TOPOLOGY_TEST_ONLY')
         used=int((root/'run/quota').read_text());out=self.base/('connected-'+variant+'-'+uuid.uuid4().hex);config=out.with_suffix('.json')
         active={};m=read(STAGE/'manifest.json')|dict(install_root=str(root),effective=self.fixture.e)
-        cfg=dict(worktree=str(runtime.WORKSPACE.parent),comparison_policy='C'if variant=='C'else'H',variant=variant,extension=str(root),research=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'),variant=variant,admission_index=used,required_remaining_stage=1))
+        installed=read(root/'manifest.json');run_root=Path(installed.get('fixture_runtime',str(test.base)));comparison=installed.get('fixture_comparison',str(root));run_bin=run_root/'engine/bin'
+        m['limit']=installed.get('limit',51)
+        cfg=dict(worktree=str(runtime.WORKSPACE.parent),comparison_policy='C'if variant=='C'else'H',variant=variant,extension=comparison,research=dict(stage=str(STAGE),manifest_sha256=sha(STAGE/'manifest.json'),variant=variant,admission_index=used,required_remaining_stage=1))
         cfg['configuration_path']=str(config);save(config,cfg)
         hroot=Path(m['borrowed']['h']['root']);hmanifest=read(hroot/'h-manifest.json')
         class P(product.Product):
@@ -184,8 +216,8 @@ class ConnectedBroker(RealBrokerLifecycle):
                 self.manifest=hmanifest;self.pending_update=False;cp=out/'checkpoint';cp.mkdir()
                 shutil.copyfile(test.base/'guard.bin',cp/'guard-domain.bin');shutil.copyfile(test.base/'guard.bin',cp/'guard.bin')
                 e=test.fixture.e|dict(scheduler='SCHED_OTHER'if self.policy=='C'else'SCHED_EXT')
-                save(cp/'checkpoint.json',dict(policy=self.policy,installation=str(test.base),effective=e,model='/NO_LLM',socket='@cdh-'+self.token,owner_pid=os.getpid(),owner_start=scx.proc_start(os.getpid()),uid=os.getuid(),host={}))
-                save(cp/'research.json',self.c['research']);save(cp/'comparison.json',dict(extension=str(root),token=self.token,policy=self.policy,research=self.c['research']))
+                save(cp/'checkpoint.json',dict(policy=self.policy,installation=str(run_root),effective=e,model='/NO_LLM',socket='@cdh-'+self.token,owner_pid=os.getpid(),owner_start=scx.proc_start(os.getpid()),uid=os.getuid(),host={}))
+                save(cp/'research.json',self.c['research']);save(cp/'comparison.json',dict(extension=comparison,token=self.token,policy=self.policy,research=self.c['research']))
             def check_prepared(self,out):test.assertTrue((out/'checkpoint/checkpoint.json').exists())
             def prepare_command(self,*a):return ['/usr/bin/true']
             def preflight_command(self,*a):return ['/usr/bin/true']
@@ -238,7 +270,7 @@ class ConnectedBroker(RealBrokerLifecycle):
                 cp=active['s'].out/'checkpoint';token=active['s'].b.token
                 prefix=['taskset','-c',','.join(map(str,test.fixture.e['cpus']))]
                 if variant!='C':prefix += [str(BUILD/'child-double'),'--phase-register-socket','@cdh-'+token,'--']
-                cmd=prefix+[str(test.fixture.bin/'llama-server'),'--port',cmd[cmd.index('--port')+1]]
+                cmd=prefix+[str(run_bin/'llama-server'),'--port',cmd[cmd.index('--port')+1]]
                 kw['env']=kw['env']|dict(H_TEST_SCX=str(test.fixture.scx),H_TEST_MAP=str(root/'run'/token/'h-map'),CDH_POLICY='C'if variant=='C'else'H',H_TEST_FAULT='hang-http'if cancel else fault,H_TEST_CONTROLLER=str(os.getpid()))
             return REAL_POPEN(cmd,**kw)
         kernel_scheduler=os.sched_getscheduler
@@ -246,7 +278,7 @@ class ConnectedBroker(RealBrokerLifecycle):
             # Only the registered mock server's kernel SCHED_EXT property is
             # doubled; owner/Guard C code still checks real SCHED_OTHER.
             try:
-                if variant!='C'and Path('/proc',str(tid),'exe').resolve()==test.fixture.bin/'llama-server':return 7
+                if variant!='C'and Path('/proc',str(tid),'exe').resolve()==run_bin/'llama-server':return 7
             except FileNotFoundError:pass
             return kernel_scheduler(tid)
         def sampler(path,*args):Path(path).write_text('{"ready":true}\n') # time/host seam only

@@ -30,7 +30,8 @@ def sources():
 
 def verify(stage,installed=False):
     stage=pathlib.Path(stage);m=read(stage/'manifest.json')
-    require(m['schema']in [1,2] and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
+    require(m['schema']in [1,2,3] and m['sources']==sources(),'Research source/receipt changed; new sealed preparation required')
+    require(m['schema']<3 or m.get('compiled_contract')==1,'Compiled native contract required')
     require(set(m['files'])==admin.FILES and m['limit']==plan.LIMITS['admissions']+m.get('initial_used',0),'File set/admission contract differs')
     root=pathlib.Path(m['install_root']);require(root.parent==build.INSTALL_BASE and re.fullmatch('npr-[0-9a-f]{32}',root.name),'Unsafe research root')
     require(m['rule']=='/etc/sudoers.d/llama-'+root.name and m['installer_sha256']==sha(HERE/'admin.py'),'Rule/installer changed')
@@ -40,6 +41,8 @@ def verify(stage,installed=False):
     for item in m['borrowed'].values():admin.receipt(pathlib.Path(item['root']),item['receipt'],item['sha256'])
     for n,d in m['files'].items():require(not (stage/n).is_symlink()and sha(stage/n)==d,'Research payload differs: '+n)
     require((stage/'sudoers').read_bytes()==admin.rule_text(m)and (stage/'FINAL_INPUTS.sha256').read_text()==m['files']['broker']+'\n'+m['files']['sudoers']+'\n','Final receipt/rule differs')
+    if m.get('compiled_contract')==1:admin.verify_binding(m,(stage/'broker').read_bytes())
+    if installed and m.get('compiled_contract')==1:admin.verify_installed_check(stage,m)
     if installed:admin.receipt(stage,'manifest.json',sha(stage/'manifest.json'));admin.protected(pathlib.Path(m['install_root'])/'admission.json');require(read(stage/'admission.json')==admin.admission_receipt(m),'Partial/unreviewed installation')
     return m
 
@@ -47,7 +50,7 @@ def compile(output,hroot,extension,engine,model):
     plan.validate_plan();session.safe_boundary();h=build.verify_bundle(hroot);old=cdh.verify(extension,True);build.server_contract(engine)
     require(old['h_installation']==str(hroot)and sha(model)==MODEL_SHA,'Borrowed engine/model differs')
     require(shutil.disk_usage(output.parent).free>=RESERVE+RESULTS+ROOT_RESULTS+SCRATCH+INSTALL,'Insufficient 790MiB build budget')
-    inputs=sources();output.mkdir(parents=True,mode=0o700,exist_ok=False);inc=output/'include';inc.mkdir();shutil.copyfile(HERE/'lease.h',inc/'lease.h')
+    inputs=sources();output.mkdir(parents=True,mode=0o700,exist_ok=False);inc=output/'include';inc.mkdir();shutil.copyfile(HERE/'lease.h',inc/'lease.h');shutil.copyfile(HERE/'install_checks.h',inc/'install_checks.h')
     root=build.INSTALL_BASE/('npr-'+uuid.uuid4().hex)
     with (inc/'vmlinux.h').open('x')as f:subprocess.run(['bpftool','btf','dump','file',str(scx.BTF),'format','c'],stdout=f,check=True,timeout=30)
     multi=subprocess.check_output(['cc','-dumpmachine'],text=True).strip();include=['-I'+str(p)for p in [inc,build.NATIVE,scx.CODE,scx.SCHEDULER_HEADERS,pathlib.Path('/usr/include')/multi]]
@@ -86,7 +89,7 @@ def compile(output,hroot,extension,engine,model):
     (inc/'fixed.h').write_text('\n'.join('#define '+k+' '+json.dumps(v)for k,v in definitions.items())+f'\n#define CDH_UID {os.getuid()}\n#define CDH_HOUSEKEEPING {house[-1]}\n#define RESEARCH_LIMIT 51\nstatic const unsigned char cdh_selected[1024]={{'+','.join(str(int(c in cpus))for c in range(1024))+'};\nstatic const unsigned char cdh_allowed[1024]={'+','.join(str(int(c in allowed))for c in range(1024))+'};\n')
     src=output/'broker.c';src.write_text(native.generate((cdh.HERE/'broker.c').read_text(),str(extension)))
     run_logged([*common,str(src),str(deps/'sha256.c'),'-o',str(output/'broker')],output/'broker-build.log',120)
-    m=dict(schema=1,controller_head_at_build=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),uid=os.getuid(),install_root=str(root),rule='/etc/sudoers.d/llama-'+root.name,limit=51,kernel=os.uname().release,boot=definitions['CDH_BOOT_ID'],btf=sha(scx.BTF),allowed=allowed,installer_sha256=sha(HERE/'admin.py'),visudo_sha256=sha(pathlib.Path('/usr/sbin/visudo')),borrowed={'h':dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),'cdh':dict(root=str(extension),receipt='manifest.json',sha256=sha(extension/'manifest.json'))},engine=str(engine),model=str(model),model_sha256=MODEL_SHA,effective=old['effective'],host=session.host(cpus),static=static,sources=inputs,scope='CPU controlled sequential parallel1 only; native H control ABI; variant bound by object SHA256',verifier='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN')
+    m=dict(schema=3,compiled_contract=1,controller_head_at_build=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),uid=os.getuid(),install_root=str(root),rule='/etc/sudoers.d/llama-'+root.name,limit=51,kernel=os.uname().release,boot=definitions['CDH_BOOT_ID'],btf=sha(scx.BTF),allowed=allowed,installer_sha256=sha(HERE/'admin.py'),visudo_sha256=sha(pathlib.Path('/usr/sbin/visudo')),borrowed={'h':dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),'cdh':dict(root=str(extension),receipt='manifest.json',sha256=sha(extension/'manifest.json'))},engine=str(engine),model=str(model),model_sha256=MODEL_SHA,effective=old['effective'],host=session.host(cpus),static=static,sources=inputs,scope='CPU controlled sequential parallel1 only; native H control ABI; variant bound by object SHA256',verifier='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN')
     (output/'sudoers').write_bytes(admin.rule_text(m));run_logged(['/usr/sbin/visudo','-cf',str(output/'sudoers')],output/'sudoers-check.log',30)
     m['files']={n:sha(output/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}}
     (output/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(output/'FINAL_INPUTS.sha256')

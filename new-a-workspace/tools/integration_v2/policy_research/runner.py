@@ -35,7 +35,8 @@ def check(path,full=False):
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Worktree dirty')
     require(c['limits']==plan.LIMITS and c['source_identity']==assets.sources(),'Code/budget changed')
     if c.get('supersedes'):
-        prior=c['supersedes'];require(campaign.tree(Path(prior['path']))==read(Path(prior['tree'])) and sha(Path(prior['tree']))==prior['tree_sha256'],'Preserved failure evidence changed')
+        prior=c['supersedes']
+        for item in [prior,*prior.get('ancestors',[])]:require(campaign.tree(Path(item['path']))==read(Path(item['tree'])) and sha(Path(item['tree']))==item['tree_sha256'],'Preserved failure evidence changed')
     m=assets.verify(Path(c['stage']));require(sha(Path(c['stage'])/'manifest.json')==c['manifest_sha256'],'Stage changed')
     require(c['boot']==m['boot'],'Boot binding differs');h.safe_boundary();h.check_host(h.host(c['effective']['cpus']),c['host'])
     require(sha(Path(c['model']))==m['model_sha256'],'Model changed');assets.build.server_contract(Path(c['engine']))
