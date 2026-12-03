@@ -119,3 +119,15 @@ bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/po
 - 실패: RESEARCH_FIRST_FAILURE, 실제 정책 이름/visit/primary/product/cleanup/exit/evidence와 nonzero. 다음 요청 자동 재시도 없음.
 
 원시 결과는 새 ready/attempts·ledger·console·analysis-*에 저장하며 이전 결과를 덮어쓰지 않는다. 전 시스템 link/FD 부재는 NOT_VERIFIED이며 sched_ext disabled만으로 전 시스템 cleanup을 선언하지 않는다. 모델/거대 raw/개인 sudoers·인증정보는 Git에 올리지 않고 별도 Draft PR로 공유한다.
+
+## 최종 비특권 검증 영수증
+
+실행 코드 commit `ac4228a137fd196e3afc9f2ebf435dd5afe8d994`에서 최종 BPF/Loader/broker를 빌드하고 공식 --check와 실제 isolated installer validate를 통과했다(cli0/tee0). 최종 자산의 selector/state30000차등·Loader/CLI21·실제 관리자 진입5 및 관련 설치5/lifecycle16/portable9·공통 H116/CDH25 회귀를 통과했다. 명시한 kernel/root/LLM 대역 범위를 실제 특권 검증으로 취급하지 않는다.
+
+`NEW_A_FIRST_PREFILL_FIXED_HASH_VALIDATION.json`에 code·정책/Loader·server/DSO·model·BTF SHA와 ABI/함수/재배치·실제 검사 영수증을 기록했다. 최종 자산 manifest SHA는 `5f9056cf9bb375b724d49dc5d56e26f2a8ac7d889a9fa5d74b762c029fce89d4`다. 이후 문서 commit만 추가하고 그 HEAD에서 별도 최종 ready를 봉인한다.
+
+부모와 kernel/boot/allowed mask/effective 및 고정 전원 settings/throttle은 일치했다. AC연결, powersave governor, Turbo OFF(no_turbo=1), EPP/power profile performance, P 최대1.7GHz/E 최대1.2GHz를 변경하지 않았다. 순간 주파수·온도 snapshot은 달랐으며 같은 순간 실행 상태라고 주장하지 않는다. 준비 snapshot 최고온도47°C였다. 새 방문마다 기존 환경/냉각 검사를 다시 수행한다.
+
+확인 루트 여유 3275235328bytes / 실행 필수 805306368bytes / 부족0이다. 최종 설치 payload 2836084bytes(반올림 2859008bytes), 권장 여유2GiB다. 이전 root quota는 읽거나 수정하지 않았으며 신규56 연구 자산은 실제 설치하지 않았다.
+
+검증 재현은 이 worktree에서 `PYTHONPATH=new-a-workspace/tools:new-a-workspace/tools/integration_v2`로 policy_research.tests/installer_entry_tests/install_tests/lifecycle_tests를 실행한다. --stage는 `../sealed-assets`, --output은 매번 고유 경로이며 lifecycle의 --old-stage는 기존 policy-directions-20261203/approved-assets다. common H는 `python3 -m hybrid.tests.run <새 JSON 경로>`, common CDH는 `cdh.tests.run(Path(새 JSON 경로))`다. `python -m cdh.tests`는 실행 함수 호출이 없어 검사 성공으로 세지 않았다. CDH 첫 실행의 ignored state 디렉터리 부재 오류도 로그로 보존했고 정상 state 준비 후25개를 통과했다.
