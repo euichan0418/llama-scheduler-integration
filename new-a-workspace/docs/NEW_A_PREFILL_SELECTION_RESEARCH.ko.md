@@ -74,7 +74,7 @@ H도 이미 PID modulo로 시작점을 유지한다. 따라서 “H에는 안정
 
 48000개 직접 차등 사례 외에 count0/1/1024/1025/UINT_MAX, PRNG0/UINT_MAX, 빈 등급·제한된 mask·offline·idle 실패/경쟁·process/TGID 불일치·task lifetime0·map 실패를 확인했다. 기본 helper에 원래 task identity/prev/wake flags를 전달하고, 기존 claim 뒤에 default helper를 다시 부르지 않으며, mask get/put·local insert/claim이 중복되지 않음을 검증했다. gate가 claim 중 닫히는 순서를 주입하여 기존 H처럼 이미 시작한 선택은 취소하지 않는 snapshot 한계를 확인했다.
 
-실제 H 상태 함수로 연속 Prefill·return 경계·첫 Decode·새 요청 세대·stale phase·UNKNOWN/MIXED·정상 STOP을 검사했다. 실제 Loader/제어 socket/공식 CLI/Supervisor 경로의21회귀·16 lifecycle·5 설치 연결과 공통 CDH25를 실행한다. kernel/kmsg/권한 목적지·LLM은 대역이며, 실제 파일/SHA/lease/flock/quota/IPC는 구현을 사용한다. root 설치기가 만든 파일을 실제 native broker가 읽으며 이상적 상태를 별도로 만들어 성공시키지 않는다. EOF/ACK/서버 실패/Ctrl+C/마감·정리 경쟁·최초/후속 오류 보존 회귀도 유지한다.
+실제 H 상태 함수로 연속 Prefill·return 경계·첫 Decode·새 요청 세대·stale phase·UNKNOWN/MIXED·정상 STOP을 검사했다. 실제 Loader/제어 socket/공식 CLI/Supervisor 경로의21회귀·16 lifecycle·5 설치 연결과 공통 CDH25를 실행해 통과했다. kernel/kmsg/권한 목적지·LLM은 대역이며, 실제 파일/SHA/lease/flock/quota/IPC는 구현을 사용한다. root 설치기가 만든 파일을 실제 native broker가 읽으며 이상적 상태를 별도로 만들어 성공시키지 않는다. EOF/ACK/서버 실패/Ctrl+C/마감·정리 경쟁·최초/후속 오류 보존 회귀도 유지한다.
 
 과거 자기 잠금 충돌의 재현은 **별도 historical stage**로, 실제 새 P/T Loader 객체는 **current stage**로 분리했다. 과거 객체로 새 후보 연결 검증을 대신하지 않는다. ROOT/RULE 혼합·ELF/manifest 불일치·설치 후 status 실패·인증과 admission 구분·quota 소진·정책별 객체/program 목록을 계속 검증한다. 모의 성능 결과는 실제 raw 재개에서 거부된다.
 
@@ -114,7 +114,7 @@ map lookup의 일반 helper 지점은 모두3개다. 이는 source/helper static
 
 ## 단일 터미널 실행과 증거
 
-코드 commit 후 새 sealed-assets와 ready를 생성해 공식 --check를 수행한다. 이전 F/R ready는 변경하지 않는다. 일반 앱은 비차단 관측/안내만 하며, 실제 캠페인/server/Loader/socket 충돌·sched_ext·전원·온도70°C/냉각·identity·권한·시간 기준은 유지한다.
+코드 commit `6540fd4fe0f40ddadd3f08270d379c2aeb63b1f5`에서 새 sealed-assets를 빌드했다. 공식 --check는 NONPRIVILEGED_PREFLIGHT_PASS·cli0/tee0이었다. 최종 문서 receipt를 commit한 HEAD에서 별도 ready를 다시 봉인한다. 이전 F/R ready는 변경하지 않는다. 일반 앱은 비차단 관측/안내만 하며, 실제 캠페인/server/Loader/socket 충돌·sched_ext·전원·온도70°C/냉각·identity·권한·시간 기준은 유지한다.
 
 ```bash
 bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/worktree/new-a-workspace/scripts/new-a-policy-research.sh --protocol /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/prefill-selection-20261204/ready/protocol.json
@@ -130,3 +130,21 @@ bash /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/po
 실제 verifier/attach·권한 실행·추론·성능·현재 kernel의 후보 기능은 **NOT_RUN**이다. 단일 함수/프로세스 대역 PASS를 실제 커널 성공으로 표현하지 않는다. 전 시스템 link/FD 부재와 현재 보호된 과거 quota는 NOT_VERIFIED다. STRICT_ACCEPTANCE=FAILED / safety_verdict=FAIL / OVERHEAD_REVIEW_REQUIRED를 유지한다.
 
 공유한 작은 근거는 `policy_research/prefill-study.json`이다. 비공개 근거는 새 state의 prior-audit.json/prior-tree.json/kernel-helper-audit.json/static-review.json/time-budget.json/selection-complete·regression-final·installed-final·lifecycle-reviewed 및 최종 ready/checks다. 삭제된 미통합본은 실행 의존성이 아니다.
+
+## 최종 비특권 검증 영수증
+
+`NEW_A_PREFILL_SELECTION_VALIDATION.json`에 실제 생성 object/Loader/broker·server/DSO·model SHA, 프로그램/section 검증, 실제 테스트 출력 및 공식 사전검사 영수증을 저장했다. 새 실행 root는 manifest가 지정하는 독립 namespace이며 현재 설치하지 않았다. 빌드 commit과 최종 문서 commit의 차이는 문서뿐이며 실행 소스 해시는 동일해야 한다.
+
+최종 payload는 2825273bytes(파일시스템 반올림 2846720bytes), 확인 시 루트 여유 3499819008bytes다. 필수 794820608bytes 대비 부족량0이다. 설치 실제 목적지·sudo 권한·verifier/attach는 NOT_RUN이며, 사용자 실행 중 관리자 관문에서 다시 검증한다.
+
+검증 재현은 이 branch의 worktree에서 다음처럼 수행한다. `--old-stage`는 과거 실패 재현용이고 새 후보 검증은 `--stage`를 사용한다. 해당 로컬 stage 경로는 Git에 포함되지 않는다.
+
+```bash
+export PYTHONPATH=new-a-workspace/tools:new-a-workspace/tools/integration_v2
+python3 -m policy_research.offline_tests
+python3 -m policy_research.tests --stage ../sealed-assets --output ../review-tests-UNIQUE_ID
+python3 -m policy_research.lifecycle_tests --stage ../sealed-assets --old-stage /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/policy-directions-20261203/approved-assets --output ../review-lifecycle-UNIQUE_ID
+python3 -m policy_research.install_tests --stage ../sealed-assets --output ../review-install-UNIQUE_ID
+```
+
+48000차등 검증은 `policy_research.selection_tests.run(Path(고유 출력경로))`를 호출한다. 위 테스트가 연결하는 실제 native/Loader/IPC는 사용자 공간이며 특권 kernel·권한 목적지·LLM은 명시적인 대역이다.
