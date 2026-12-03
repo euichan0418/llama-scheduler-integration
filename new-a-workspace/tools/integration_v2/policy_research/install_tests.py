@@ -33,7 +33,7 @@ def destination_authority(base,module):
         yield
 REAL_UID=os.getuid()
 
-def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,bad_status=False,entry=None):
+def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,bad_status=False,entry=None,admissions=51):
     base=root.parent;(base/'rules').mkdir(exist_ok=True)
     hroot=base/('h-'+uuid.uuid4().hex);hroot.mkdir();(hroot/'engine/bin').mkdir(parents=True)
     for source,target in [(base/'engine/bin/llama-server',hroot/'engine/bin/llama-server'),(life.BUILD/'callback-double.so',hroot/'engine/bin/libllama-server-impl.so'),(life.BUILD/'full-loader-H',hroot/'loader')]:
@@ -47,14 +47,15 @@ def install_fixture(root,*,initial=0,replace=None,old=False,bad_binding=False,ba
     rule=base/'rules'/('llama-'+root.name);wrong=base/'rules'/('llama-old-'+root.name)
     wrong.write_bytes((life.STAGE/'sudoers').read_bytes());wrong.chmod(0o440)
     defs=dict(CDH_RULE=str(wrong if bad_binding else rule),CDH_H_LOADER=str(hroot/'loader'),RESEARCH_F_LOADER=str(root/'loader-F'),RESEARCH_R_LOADER=str(root/'loader-R'),H_SERVER_ELF=str(hroot/'engine/bin/llama-server'),H_MARKER_ELF=str(hroot/'engine/bin/libllama-server-impl.so'),COMPARISON_PARENT=str(parent))
-    life.broker_fixture(root,cap=51+initial,initial=initial,compile_only=True,overrides=defs,historical_native=old)
+    life.broker_fixture(root,cap=admissions+initial,initial=initial,compile_only=True,overrides=defs,historical_native=old)
     stage=base/('payload-'+uuid.uuid4().hex);root.rename(stage)
     # Staging contains no installed run/active.lock/quota. Only admin.install
     # creates those files at the final root. No successful state is synthesized.
     require(not (stage/'run').exists(),'Fixture constructed installed state')
     for v in 'FR':
         shutil.copyfile(life.STAGE/(v+'.bpf.o'),stage/(v+'.bpf.o'));shutil.copyfile(life.BUILD/('full-loader-'+v),stage/('loader-'+v));(stage/('loader-'+v)).chmod(0o755)
-    m=dict(schema=2 if old else 3,compiled_contract=0 if old else 1,uid=REAL_UID,install_root=str(root),rule=str(rule),limit=51+initial,initial_used=initial,kernel=os.uname().release,boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),btf=sha(Path('/sys/kernel/btf/vmlinux')),visudo_sha256=sha(Path('/usr/sbin/visudo')),borrowed=dict(h=dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),cdh=dict(root=str(parent),receipt='manifest.json',sha256=sha(parent/'manifest.json'))),fixture_runtime=str(hroot),fixture_comparison=str(parent))
+    m=dict(schema=2 if old else 3,compiled_contract=0 if old else 1,uid=REAL_UID,install_root=str(root),rule=str(rule),limit=admissions+initial,initial_used=initial,kernel=os.uname().release,boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),btf=sha(Path('/sys/kernel/btf/vmlinux')),visudo_sha256=sha(Path('/usr/sbin/visudo')),borrowed=dict(h=dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),cdh=dict(root=str(parent),receipt='manifest.json',sha256=sha(parent/'manifest.json'))),fixture_runtime=str(hroot),fixture_comparison=str(parent))
+    if admissions==56:m['study']='first-prefill-hash-v1'
     module=admin
     if old:
         module=types.ModuleType('historical_admin');text=REAL_RUN(['git','show','f689641:new-a-workspace/tools/integration_v2/policy_research/admin.py'],capture_output=True,text=True,check=True).stdout

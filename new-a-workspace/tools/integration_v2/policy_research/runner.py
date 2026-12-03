@@ -24,8 +24,8 @@ def prepare(stage,out):
     plan.validate_plan();m=assets.verify(stage);h.safe_boundary();h.check_host(h.host(m['effective']['cpus']),m['host'])
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Commit reviewed research sources before sealing a runnable protocol')
     out.mkdir(parents=True,mode=0o700,exist_ok=False)
-    c=dict(schema=1,path=str(out/'protocol.json'),worktree=str(runtime.WORKSPACE.parent),head=head(),branch=branch(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),source_identity=assets.sources(),limits=plan.LIMITS,orders=dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM),host=m['host'],effective=m['effective'],model=m['model'],engine=m['engine'],boot=m['boot'],measurement=dict(primary='monotonic_ns before real H-family ARM or Linux HTTP operation through validated/persisted HTTP response and real DISARM; excludes subsequent snapshots, STOP, startup, cooling',http='POST until full JSON response, before validation/persistence',phase='server response timings',warmup=2,measured=1,prompt=920,generated=128,cache=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),external_collector='OFF',runtime_statistics='OFF',cpu_cost='NOT_AVAILABLE',migrations='NOT_AVAILABLE'),selection=dict(prefill_exploration=dict(mean_median_negative=True,min_wins=3,all_LOO_negative=True),prefill_expansion=dict(mean_median_negative=True,min_wins=2),exploration_pairs=4,min_wins=3,mean_median_negative=True,all_LOO_negative=True,decode_mean_increase_screen_pct=2,rank='lowest mean candidate-minus-H completion; tie P(slot F) before T(slot R)',expansion_pairs=3,expansion_min_wins=2,confirm_pairs=6,confirm_min_wins=5,confirm_ci95_upper_negative=True,confirm_all_LOO_negative=True,decode_noninferiority_margin=None),historical_samples=0,strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
-    c['candidate_definitions']=assets.policies.CANDIDATES;c['study']=m.get('study');c['arm_aliases']=m.get('arm_aliases');c['quota_origin']=m.get('initial_used',0);c['history']=m.get('history',{});c['supersedes']=m.get('preserved_campaign');save(out/'schedules.json',dict(functional=plan.visits('functional'),explore=plan.visits('explore'),**{w:{s:plan.visits(s,w)for s in ['expand','confirm']}for w in 'FR'}));c['schedules_sha256']=sha(out/'schedules.json')
+    c=dict(schema=1,path=str(out/'protocol.json'),worktree=str(runtime.WORKSPACE.parent),head=head(),branch=branch(),stage=str(stage),manifest_sha256=sha(stage/'manifest.json'),source_identity=assets.sources(),limits=plan.LIMITS,orders=dict(explore=plan.EXPLORE,confirm=plan.CONFIRM),host=m['host'],effective=m['effective'],model=m['model'],engine=m['engine'],boot=m['boot'],measurement=dict(primary='monotonic_ns before real H-family ARM or Linux HTTP operation through validated/persisted HTTP response and real DISARM; excludes subsequent snapshots, STOP, startup, cooling',http='POST until full JSON response, before validation/persistence',phase='server response timings',warmup=2,measured=1,prompt=920,generated=128,cache=0,fixture_sha256=sha(assets.build.HERE/'frozen-request.json'),external_collector='OFF',runtime_statistics='OFF',cpu_cost='NOT_AVAILABLE',migrations='NOT_AVAILABLE'),selection=plan.SELECTION,historical_samples=0,strict_acceptance='FAILED',safety_verdict='FAIL',overhead_review='REQUIRED')
+    c['candidate_definitions']=assets.policies.CANDIDATES;c['study']=m.get('study');c['arm_aliases']=m.get('arm_aliases');c['quota_origin']=m.get('initial_used',0);c['history']=m.get('history',{});c['supersedes']=m.get('preserved_campaign');save(out/'schedules.json',dict(functional=plan.visits('functional'),explore=plan.visits('explore'),confirm=plan.visits('confirm')));c['schedules_sha256']=sha(out/'schedules.json')
     save(out/'protocol.json',c);save(out/'protocol.sha256.json',dict(sha256=sha(out/'protocol.json')))
     return c
 
@@ -34,7 +34,7 @@ def check(path,full=False):
     require(c['head']==head()and c['branch']==branch()and c['worktree']==str(runtime.WORKSPACE.parent),'Sealed code/branch differs')
     require(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],text=True).strip()=='','Worktree dirty')
     require(c['limits']==plan.LIMITS and c['source_identity']==assets.sources(),'Code/budget changed')
-    require(c['orders']==dict(explore=plan.EXPLORE,expand=plan.EXPAND,confirm=plan.CONFIRM)and sha(path.parent/'schedules.json')==c['schedules_sha256'],'Schedule/order seal differs')
+    require(c['orders']==dict(explore=plan.EXPLORE,confirm=plan.CONFIRM)and sha(path.parent/'schedules.json')==c['schedules_sha256'],'Schedule/order seal differs')
     if c.get('supersedes'):
         prior=c['supersedes']
         for item in [prior,*prior.get('ancestors',[])]:require(campaign.tree(Path(item['path']))==read(Path(item['tree'])) and sha(Path(item['tree']))==item['tree_sha256'],'Preserved failure evidence changed')
@@ -58,7 +58,7 @@ def install(c,m,out):
         assets.verify(root,True);require(sha(root/'manifest.json')==c['manifest_sha256'],'Installed contract differs');return
     installer_entry.check(c,m,out/('installer-precheck-'+uuid.uuid4().hex+'.json'))
     cmd=installer_entry.command(c,m)
-    print('ADMIN_CHECKPOINT: foreground sudo; finite total='+str(m['limit'])+' carried='+str(m.get('initial_used',0))+' new admissions=51; old counters unchanged.',flush=True)
+    print('ADMIN_CHECKPOINT: foreground sudo; finite total='+str(m['limit'])+' carried='+str(m.get('initial_used',0))+' new admissions='+str(plan.LIMITS['admissions'])+'; old counters unchanged.',flush=True)
     r=subprocess.run(cmd);save(out/('admin-'+uuid.uuid4().hex+'.json'),dict(returncode=r.returncode,manifest=c['manifest_sha256'],argv=cmd))
     require(r.returncode==0,'Administrator preparation failed; no request started');assets.verify(root,True)
 
@@ -81,7 +81,7 @@ def configuration(c,m,v,actual,index,remaining):
 def execute_visit(c,m,v,state,out,remaining):
     require(v['id']not in state['attempts'],'Failed/unfinished visit exists: preserve and review; no automatic replay')
     campaign.observe_background_and_reject_conflicts(out);h.safe_boundary();h.check_host(h.host(m['effective']['cpus']),c['host'])
-    require(len(state['attempts'])<51,'Attempt cap exhausted')
+    require(len(state['attempts'])<plan.LIMITS['attempts'],'Attempt cap exhausted')
     slot=out/'attempts'/v['id']/uuid.uuid4().hex;slot.mkdir(parents=True,mode=0o700);actual=slot/'execution'
     cfg=configuration(c,m,v,actual,len(state['attempts']),remaining);cfg['configuration_path']=str(slot/'configuration.json');save(slot/'configuration.json',cfg)
     # Confirm actual finite admission, not merely authentication, before slot commit.
@@ -125,29 +125,25 @@ def run(path,resume=False,segment='all'):
         require(not resume,'No campaign to resume');state=dict(attempts={},successes={},segments=[],used_seconds=0,active=False,decisions={});state['used_seconds']=c.get('history',{}).get('used_seconds',0);state['segments']=c.get('history',{}).get('segments',[]);state['prior_attempts']=m.get('initial_used',0);save(ledger,state)
     require(not state['active'],'Unclean interruption: explicit safety/identity audit required; no automatic resume')
     # Every completed visit is rechecked before installation/admission or skip.
-    catalog=plan.visits('functional')+plan.visits('explore')+[v for w in 'FR' for s in ['expand','confirm'] for v in plan.visits(s,w)]
+    catalog=plan.visits('functional')+plan.visits('explore')+plan.visits('confirm')
     for vid,actual in state['successes'].items():
         matches=[v for v in catalog if v['id']==vid];require(len(matches)==1,'Unknown/repeated success slot');raw_validate(Path(actual),c,matches[0])
     require(set(state['attempts'])==set(state['successes']),'Failed/unfinished visit prevents automatic resume; completed results preserved')
     install(c,m,out)
     setup_elapsed=time.monotonic()-setup_start;state['used_seconds']+=setup_elapsed;state.setdefault('setup_history',[]).append(dict(elapsed=setup_elapsed,includes_foreground_auth=True));campaign.atomic(ledger,state)
     require(state['used_seconds']<=32400,'Cumulative budget exhausted during setup; no visit started')
-    for stage in ['functional','explore','expand','confirm']:
+    for stage in ['functional','explore','confirm']:
         if stage!='functional':function_gate(c,state)
         winner=None
-        if stage in ['expand','confirm']:
+        if stage=='confirm':
             exploration=rows_for(c,state,'explore');decision=plan.select(exploration)
             if 'selection'in state['decisions']:require(state['decisions']['selection']==decision,'Selection evidence changed')
             else:state['decisions']['selection']=decision;campaign.atomic(ledger,state)
             winner=decision['winner']
-            if winner is None:return finish(c,state,'NO_CANDIDATE_PASSED_EXPLORATION_KEEP_H')
-        if stage=='confirm':
-            expanded=rows_for(c,state,'expand',winner);passed=plan.expand_pass(expanded,winner)
-            state['decisions']['expansion']=dict(passed=passed,winner=winner);campaign.atomic(ledger,state)
-            if not passed:return finish(c,state,'CANDIDATE_FAILED_EXPANSION_KEEP_H')
+            if winner is None:return finish(c,state,'FIRST_PREFILL_CANDIDATE_NOT_SELECTED_KEEP_H_T')
         vv=plan.visits(stage,winner)
         # Complete blocks only (functional Audit and Clean each four visits).
-        groups=[vv[i:i+(4 if stage in ['functional','explore']else 3)]for i in range(0,len(vv),4 if stage in ['functional','explore']else 3)]
+        groups=[vv[i:i+4]for i in range(0,len(vv),4)]
         for group in groups:
             label=stage+'-'+(group[0].get('observation')if stage=='functional'else str(group[0]['block']))
             todo=[v for v in group if v['id']not in state['successes']]
@@ -155,7 +151,7 @@ def run(path,resume=False,segment='all'):
             if segment!='all'and segment!=label:continue
             require(len(state['segments'])<20,'Finite segment budget exhausted')
             require(state['used_seconds']+990*len(todo)<=32400,'Original cumulative32400s reserve exhausted; stop at boundary')
-            a=product.admission(Path(m['install_root']),out/('stage-admission-'+uuid.uuid4().hex+'.json'),expected_limit=m.get('limit',51))
+            a=product.admission(Path(m['install_root']),out/('stage-admission-'+uuid.uuid4().hex+'.json'),expected_limit=m.get('limit',plan.LIMITS['admissions']))
             remaining_stage=sum(v['id']not in state['successes']for v in vv)
             require(a['used']==m.get('initial_used',0)+len(state['attempts'])and a['remaining']>=remaining_stage,'Finite stage quota unavailable')
             start=time.monotonic();state['active']=True;campaign.atomic(ledger,state)
@@ -166,7 +162,7 @@ def run(path,resume=False,segment='all'):
                     try:execute_visit(c,m,v,state,out,sum(x['id']not in state['successes']for x in vv))
                     except BaseException as error:
                         actual=Path(state['attempts'].get(v['id'],out/'NO_ATTEMPT_STARTED'));report=read(actual/'supervisor-result.json')if (actual/'supervisor-result.json').exists()else {}
-                        detail=dict(visit=v['id'],variant=v['variant'],first_error=report.get('primary_error',repr(error)),product_failure=report.get('product_failure'),cleanup_errors=report.get('cleanup_errors'),exit_codes=report.get('exit_codes'),evidence=str(actual),next_visit='NOT_STARTED_NO_AUTOMATIC_RETRY')
+                        detail=dict(visit=v['id'],variant=v['variant'],candidate_name=plan.ARM_NAMES[v['variant']],first_error=report.get('primary_error',repr(error)),product_failure=report.get('product_failure'),cleanup_errors=report.get('cleanup_errors'),exit_codes=report.get('exit_codes'),evidence=str(actual),next_visit='NOT_STARTED_NO_AUTOMATIC_RETRY')
                         save(out/('failure-'+uuid.uuid4().hex+'.json'),detail);print('RESEARCH_FIRST_FAILURE '+json.dumps(detail,ensure_ascii=False),flush=True);raise
             finally:
                 elapsed=time.monotonic()-start;state['used_seconds']+=elapsed;state['segments'].append(dict(segment=label,elapsed=elapsed,completed=[v['id']for v in group if v['id']in state['successes']]));state['active']=False;campaign.atomic(ledger,state)
@@ -174,7 +170,7 @@ def run(path,resume=False,segment='all'):
         require(all(v['id']in state['successes']for v in vv),'Selected segment does not resolve stage; explicit correct boundary required')
         if stage!='functional':analysis.write(out/('analysis-'+stage+'-'+uuid.uuid4().hex),rows_for(c,state,stage,winner))
     winner=state['decisions']['selection']['winner'];result=plan.confirm(rows_for(c,state,'confirm',winner),winner);state['decisions']['confirmation']=result;campaign.atomic(ledger,state)
-    return finish(c,state,'RESEARCH_ALL_STAGES_AUDITED')
+    return finish(c,state,'FIRST_PREFILL_STUDY_AUDITED')
 
 def finish(c,state,status):
     h.safe_boundary();out=Path(c['path']).parent
@@ -184,7 +180,7 @@ def finish(c,state,status):
 
 def analyze_saved(path):
     c,m=check(path);state=read(path.parent/'ledger.json');results={}
-    for stage in ['explore','expand','confirm']:
+    for stage in ['explore','confirm']:
         winner=state['decisions'].get('selection',{}).get('winner')
         if stage!='explore'and winner is None:continue
         vv=plan.visits(stage,winner)

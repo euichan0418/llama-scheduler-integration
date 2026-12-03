@@ -81,7 +81,7 @@ def validate(stage,expected,installer):
     require(m['schema']in [1,2,3] and m['uid']==stage.stat().st_uid and m['installer_sha256']==installer,'Stage/installer binding differs')
     require(root.parent==BASE and re.fullmatch('npr-[0-9a-f]{32}',root.name) and m['rule']==str(RULE_BASE/('llama-'+root.name)),'Unsafe install namespace')
     require(m['schema']<3 or m.get('compiled_contract')==1,'Missing compiled contract requirement')
-    require(m['limit']==51+m.get('initial_used',0) and m.get('initial_used',0)in [0,1] and set(m['files'])==FILES,'Unreviewed finite budget/file set')
+    require(m['limit']==({'first-prefill-hash-v1':56,'prefill-selection-v1':51}.get(m.get('study'),51))+m.get('initial_used',0) and m.get('initial_used',0)in [0,1] and set(m['files'])==FILES,'Unreviewed finite budget/file set')
     require(m['kernel']==os.uname().release and m['boot']==Path('/proc/sys/kernel/random/boot_id').read_text().strip() and m['btf']==digest(Path('/sys/kernel/btf/vmlinux').read_bytes()),'Kernel/boot/BTF changed')
     for kind,item in m['borrowed'].items():
         p=Path(item['root']);require(kind in ['h','cdh','npr'] and p.parent==BASE and re.fullmatch(kind+'-[0-9a-f]{32}',p.name),'Untrusted borrowed namespace')
