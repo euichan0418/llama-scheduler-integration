@@ -20,7 +20,7 @@ def visits(stage,winner=None):
     require(stage in ['functional','explore','confirm'],'Unknown first-call study stage')
     if stage=='functional':
         return [dict(id=f'functional-{kind}-{p}',stage=stage,block=0,position=i+1,variant=p,arm=ARM_NAMES[p],observation=kind)
-                for kind in ['audit','clean']for i,p in enumerate('CHRF')]
+                for kind in ['audit','clean']for i,p in enumerate('FCHR'if kind=='audit'else'CHRF')]
     orders={'explore':EXPLORE,'confirm':CONFIRM}[stage]
     return [dict(id=f'{stage}-first-call-{b}-{p}',stage=stage,block=b,position=i+1,variant=p,arm=ARM_NAMES[p],observation='clean')
             for b,order in enumerate(orders,1)for i,p in enumerate(order)]

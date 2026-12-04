@@ -35,9 +35,25 @@ class Policies(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'blocked'):policies.generate('S')
         self.assertEqual(policies.generate_archived_slice().count('5000000ULL'),3)
         m=read(STAGE/'manifest.json')
-        self.assertEqual(set(m['static']['F']['changed_functions_vs_parent_T']),{'llama_select_cpu','h_decode_enter'})
+        self.assertEqual(set(m['static']['F']['changed_functions_vs_parent_T']),{'llama_select_cpu','h_decode_enter','scan_idle_ring'})
         self.assertEqual(m['static']['R']['changed_functions_vs_parent_T'],[])
         for v in 'FR':self.assertEqual(m['static'][v]['programs'],12)
+
+    def test_scan_structure_and_actual_ELF_boundary(self):
+        import struct
+        from . import object_review
+        f=policies.generate('F');start=f.index('static __attribute__((noinline)) s32 scan_idle_ring');end=f.index('static __always_inline s32 pick_idle_from_list',start)
+        body=f[start:end]
+        self.assertNotIn('selection_gate',body);self.assertNotIn('selection_seed',body)
+        self.assertEqual(body.count('for (u32 index'),2);self.assertNotIn('start + offset',body)
+        self.assertIn('index >= count',body);self.assertIn('index >= start',body)
+        functions=object_review.functions(STAGE/'F.bpf.o');scan=functions['scan_idle_ring']
+        self.assertEqual(scan['section'],'.text')
+        self.assertEqual({n for n,v in functions.items()if v['section']=='.text'},{'scan_idle_ring'})
+        instructions=[struct.unpack_from('<BBhi',bytes.fromhex(scan['bytes']),i)for i in range(0,len(bytes.fromhex(scan['bytes'])),8)]
+        self.assertFalse(any(op&7 in [4,7] and op&0xf0 in [0x30,0x90]for op,_,_,_ in instructions),'Policy remainder/division remained in scan')
+        self.assertTrue(any(op&7 in [5,6] and off<0 for op,_,off,_ in instructions),'Compiler unexpectedly unrolled the bounded scans')
+        self.assertIn(policies.first_enter_definition(),policies.generate_first_call_reference('F'))
 
 class Planning(unittest.TestCase):
     def test_root_rule_and_finite_origin_rebind_independently(self):
@@ -238,7 +254,7 @@ class CampaignFlow(unittest.TestCase):
             def fail(c,m,v,state,out,remaining):calls.append(v['id']);raise RuntimeError('FIRST_CONCRETE_FAILURE; cleanup retained')
             for obj,key,value in [(runner,'check',lambda *a,**k:(c,m)),(runner,'install',lambda *a:None),(runner.product,'admission',lambda *a,**k:dict(used=0,limit=51,remaining=51)),(runner,'execute_visit',fail)]:stack.enter_context(patch.object(obj,key,value))
             with self.assertRaisesRegex(RuntimeError,'FIRST_CONCRETE_FAILURE'):runner.run(path)
-            self.assertEqual(calls,['functional-audit-C']);self.assertEqual(read(out/'ledger.json')['segments'][0]['completed'],[])
+            self.assertEqual(calls,['functional-audit-F']);self.assertEqual(read(out/'ledger.json')['segments'][0]['completed'],[])
     def test_actual_supervisor_timeouts_first_error_and_ctrl_c(self):
         # Reuse production supervisor process suite; only privileged stop is a
         # process double. These are actual child exit/EOF/signal races.

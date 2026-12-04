@@ -46,7 +46,7 @@ def verify(stage,installed=False):
     if installed:admin.receipt(stage,'manifest.json',sha(stage/'manifest.json'));admin.protected(pathlib.Path(m['install_root'])/'admission.json');require(read(stage/'admission.json')==admin.admission_receipt(m),'Partial/unreviewed installation')
     return m
 
-def compile(output,hroot,extension,engine,model,parent_campaign=None):
+def compile(output,hroot,extension,engine,model,parent_campaign=None,failed_campaign=None):
     plan.validate_plan();session.safe_boundary();h=build.verify_bundle(hroot);old=cdh.verify(extension,True);build.server_contract(engine)
     require(old['h_installation']==str(hroot)and sha(model)==MODEL_SHA,'Borrowed engine/model differs')
     require(shutil.disk_usage(output.parent).free>=RESERVE+RESULTS+ROOT_RESULTS+SCRATCH+INSTALL,'Insufficient build budget: '+str(RESERVE+RESULTS+ROOT_RESULTS+SCRATCH+INSTALL)+' bytes required')
@@ -79,8 +79,8 @@ def compile(output,hroot,extension,engine,model,parent_campaign=None):
         if variant=='F':allowed.append('uprobe')
         changed=[n for n in baseline if (n.startswith('struct_ops/')or n in ['uprobe','uretprobe'])and(sec[n]!=baseline[n]or rel.get(n)!=br.get(n))]
         require(set(changed)<={n if n=='uprobe' else f'struct_ops/{n}'for n in allowed} and changed,'Candidate changed unrelated executable sections')
-        differences=object_review.changed(parent_t,obj)
-        require(set(differences)==({'llama_select_cpu','h_decode_enter'}if variant=='F'else set()),'Unexpected parent T function/relative relocation difference: '+str(differences))
+        differences=object_review.changed(parent_t,obj,added=('scan_idle_ring',)if variant=='F'else ())
+        require(set(differences)==({'llama_select_cpu','h_decode_enter','scan_idle_ring'}if variant=='F'else set()),'Unexpected parent T function/relative relocation difference: '+str(differences))
         raw=subprocess.check_output(['bpftool','btf','dump','file',str(obj),'format','raw'],text=True)
         ops=raw.split("STRUCT 'sched_ext_ops'",1)[1].split('\n[',1)[0];bits=int(re.search(r"'flags' type_id=\d+ bits_offset=(\d+)",ops)[1]);require(struct.unpack_from('<Q',sec['.struct_ops.link'],bits//8)[0]==8,'PARTIAL flag differs')
         # State ABI and marker/call programs byte+relocation identical to H.
@@ -92,7 +92,7 @@ def compile(output,hroot,extension,engine,model,parent_campaign=None):
         header(borrowed|{str(root/obj.name):sha(obj)})
         run_logged([*common,'-DNEW_A_DIAGNOSTICS','-DBPF_OBJECT_PATH='+json.dumps(str(root/obj.name)),'-DRUNTIME_OBJECT_SHA256='+json.dumps(sha(obj)),'-DRUNTIME_POLICY="H"','-DH_DECODE_ELF='+json.dumps(str((hroot/'engine/bin/libllama.so').resolve())),str(build.NATIVE/'loader.c'),str(deps/'sha256.c'),'-o',str(output/('loader-'+variant)),'-lbpf','-lelf','-lz'],output/(variant+'-loader-build.log'),120)
         dis=subprocess.check_output(['llvm-objdump-18','-dr',str(obj)],text=True);(output/(variant+'-disassembly.txt')).write_text(dis)
-        static[variant]=dict(name=policies.CANDIDATES[variant]['name'],object_sha256=sha(obj),source_sha256=sha(src),loader_sha256=sha(output/('loader-'+variant)),changed_sections=changed,changed_functions_vs_parent_T=differences,gate_encoding=policies.CANDIDATES[variant]['gate_encoding'],elf_and_semantic_core_relocations_checked=True,unchanged_state_struct_abi=True,programs=12,ops_flags=8,libbpf_open=opened.strip(),verifier='NOT_RUN')
+        static[variant]=dict(name=policies.CANDIDATES[variant]['name'],object_sha256=sha(obj),source_sha256=sha(src),loader_sha256=sha(output/('loader-'+variant)),changed_sections=changed,changed_functions_vs_parent_T=differences,gate_encoding=policies.CANDIDATES[variant]['gate_encoding'],function_summary=object_review.summary(obj),elf_and_semantic_core_relocations_checked=True,unchanged_state_struct_abi=True,programs=12,ops_flags=8,libbpf_open=opened.strip(),verifier='NOT_RUN')
     shutil.copyfile(extension/'topology.bin',output/'topology.bin')
     bpftool=pathlib.Path(shutil.which('bpftool')).resolve()
     held=borrowed|{str(root/n):sha(output/n)for n in ['F.bpf.o','R.bpf.o','loader-F','loader-R','topology.bin']}|{str(bpftool):sha(bpftool),str(scx.BTF):sha(scx.BTF),'/usr/bin/timeout':sha(pathlib.Path('/usr/bin/timeout'))}
@@ -103,6 +103,9 @@ def compile(output,hroot,extension,engine,model,parent_campaign=None):
     run_logged([*common,str(src),str(deps/'sha256.c'),'-o',str(output/'broker')],output/'broker-build.log',120)
     m=dict(schema=3,compiled_contract=1,study=policies.STUDY,arm_aliases=policies.ALIASES,controller_head_at_build=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),uid=os.getuid(),install_root=str(root),rule='/etc/sudoers.d/llama-'+root.name,limit=56,kernel=os.uname().release,boot=definitions['CDH_BOOT_ID'],btf=sha(scx.BTF),allowed=allowed,installer_sha256=sha(HERE/'admin.py'),visudo_sha256=sha(pathlib.Path('/usr/sbin/visudo')),borrowed={'h':dict(root=str(hroot),receipt='h-manifest.json',sha256=sha(hroot/'h-manifest.json')),'cdh':dict(root=str(extension),receipt='manifest.json',sha256=sha(extension/'manifest.json')),'npr':dict(root=pm['install_root'],receipt='manifest.json',sha256=pc['manifest_sha256'])},engine=str(engine),model=str(model),model_sha256=MODEL_SHA,effective=old['effective'],host=session.host(cpus),static=static,sources=inputs,scope='CPU controlled sequential parallel1 only; native H control ABI; variant bound by object SHA256',verifier='NOT_RUN',attach='NOT_RUN',inference='NOT_RUN')
     m['parent_T']=dict(protocol_sha256=sha(parent_campaign/'protocol.json'),head=pc['head'],manifest_sha256=pc['manifest_sha256'],source_sha256=pm['static']['R']['source_sha256'],object_sha256=pm['files']['R.bpf.o'],code_and_relocations_identical=True)
+    if failed_campaign is not None:
+        from .verifier_repair import bind
+        bind(failed_campaign,output,m)
     (output/'sudoers').write_bytes(admin.rule_text(m));run_logged(['/usr/sbin/visudo','-cf',str(output/'sudoers')],output/'sudoers-check.log',30)
     m['files']={n:sha(output/n)for n in admin.FILES-{'FINAL_INPUTS.sha256'}}
     (output/'FINAL_INPUTS.sha256').write_text(m['files']['broker']+'\n'+m['files']['sudoers']+'\n');m['files']['FINAL_INPUTS.sha256']=sha(output/'FINAL_INPUTS.sha256')

@@ -11,7 +11,7 @@ def main(argv=None):
     p=argparse.ArgumentParser();ss=p.add_subparsers(dest='action',required=True)
     a=ss.add_parser('build')
     for n in ['output','installation','extension','engine','model']:a.add_argument('--'+n,type=Path,required=True)
-    a.add_argument('--parent-campaign',type=Path,required=True)
+    a.add_argument('--parent-campaign',type=Path,required=True);a.add_argument('--failed-campaign',type=Path)
     a=ss.add_parser('installer-repair-build');a.add_argument('--previous-campaign',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('repair-build');a.add_argument('--previous-campaign',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
     a=ss.add_parser('prepare');a.add_argument('--stage',type=Path,required=True);a.add_argument('--output',type=Path,required=True)
@@ -31,7 +31,7 @@ def main(argv=None):
     if a.action=='repair-build':
         from .repair import prepare
         print(prepare(a.previous_campaign.resolve(),a.output.resolve())['install_root']);return 0
-    if a.action=='build':m=assets.compile(a.output.resolve(),a.installation.resolve(),a.extension.resolve(),a.engine.resolve(),a.model.resolve(),a.parent_campaign.resolve());print('RESEARCH_BUILD_STATIC_PASS_NOT_LOADED '+m['install_root']);return 0
+    if a.action=='build':m=assets.compile(a.output.resolve(),a.installation.resolve(),a.extension.resolve(),a.engine.resolve(),a.model.resolve(),a.parent_campaign.resolve(),a.failed_campaign.resolve()if a.failed_campaign else None);print('RESEARCH_BUILD_STATIC_PASS_NOT_LOADED '+m['install_root']);return 0
     if a.action=='prepare':runner.prepare(a.stage.resolve(),a.output.resolve());print('RESEARCH_PREREGISTERED_NO_LOAD');return 0
     if a.action=='run':
         with runner.locks():
