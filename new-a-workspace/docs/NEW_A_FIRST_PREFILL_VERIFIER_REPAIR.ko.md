@@ -68,6 +68,8 @@ Shared/Local DSQ, slice 20ms, weighted-vtime, FULL Guard, 요청 ACK·identity·
 | h_state ABI 크기 | 400 bytes | 400 bytes |
 | ops.flags | 8(PARTIAL) | 8(PARTIAL) |
 
+부모 T의 selector는 480 슬롯·66개 조건 분기 지점이고 실제 기존 기능 Audit에 성공했다. 첫 호출 F는 510 슬롯·64개 분기 지점인데도 거부됐다. 분기 지점 수만으로 verifier의 누적 복잡도를 예측할 수 없음을 보여준다.
+
 수정 F는 selector에서 scan을 세 지점에서 호출한다. scan의 두 반복에는 나눗셈·나머지·gate 선택이 없다. mask/idle kfunc는 두 구간에 각각 남아 있으며 동적 시도 순서는 같다. scanner를 포함한 고유 정적 슬롯 458을 verifier 누적 검사량이라고 부르지 않는다. 정적 helper 호출 지점과 실제 호출 횟수도 구분한다.
 
 실패 F 대비 바뀐 실행 함수는 `llama_select_cpu`와 추가한 `scan_idle_ring`뿐이다. T 대비 추가로 다른 `h_decode_enter`는 기존 F의 첫 호출 표식 구현이며 이번에 바꾸지 않았다. 나머지 실행 함수·상대 재배치·의미상 CO-RE 경로를 검사한다. T 실행 함수는 그대로다. 정적 코드와 debug 경로가 달라 전체 ELF 해시가 달라지는 것은 최종 manifest에 따로 기록한다.
@@ -115,3 +117,5 @@ cd /home/chan/projects/llama-scheduler/new-a-workspace/state/integration-v2/poli
 정상 연구 완료 표시는 `FIRST_PREFILL_STUDY_AUDITED`, 후보 탈락 정상 종료는 `FIRST_PREFILL_CANDIDATE_NOT_SELECTED_KEEP_H_T`, 실패는 `RESEARCH_FIRST_FAILURE`와 `RESEARCH_FAILED_NO_AUTOMATIC_RETRY`다. `ready/console`, `ready/attempts`, `ready/failure-*.json`, `ready/ledger.json`에 증거가 남는다. 실패 시 다음 방문은 시작하지 않고 자동 재측정도 하지 않는다. 성공한 구간 경계에서만 동일 계약의 공식 `--resume`을 검토할 수 있고, 실패한 방문이 있으면 그대로 재개하지 않는다.
 
 이번 준비의 공식 `--check` PASS는 실제 설치 입장·verifier 성공을 보장하지 않는다. 새 실제 로드의 verifier 로그를 반드시 확인해야 한다.
+
+최종 빌드·공식 비특권 사전검사는 코드 커밋 `2f2e8b8e1dd9ffea6cbce7854dc372e695499189`에서 PASS(cli0/tee0)다. F ELF SHA256은 `a8461786208091b4bf25138663bf7c064258e2a32e3414f60114a7d4141a1d50`, manifest SHA256은 `9a0b2d1fb5cb13ffd9880724a52c98ea1c864c4d77251590c3321164b4442f2a`다. 검토 시 실제 루트 여유는 3147337728 bytes, 필수량 대비 부족량0, 설치 payload 2844712 bytes였다. 문서 커밋 이후 최종 HEAD와 실행 경로는 별도 `ready/protocol.json`으로 봉인한다.

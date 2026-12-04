@@ -1,0 +1,376 @@
+{
+  "schema": 1,
+  "status": "BUILT_NONPRIVILEGED_VALIDATED_KERNEL_NOT_RUN",
+  "source_commit": "2f2e8b8e1dd9ffea6cbce7854dc372e695499189",
+  "baseline_head": "a28f1fc05ee9e168a536775a2783ad541515419c",
+  "kernel": "7.0.0-44-generic",
+  "btf_sha256": "b46a7adb3d4d3738fce0038feb494055ca43ed398cad4148c52954d3e68e7825",
+  "manifest_sha256": "9a0b2d1fb5cb13ffd9880724a52c98ea1c864c4d77251590c3321164b4442f2a",
+  "files": {
+    "topology.bin": "2171698c125427eb726a8931d31fe9f4f7c3b32cdcedc1cdf02b414cf1cc38c3",
+    "loader-R": "bb221f9bad2157459ef3b59be67bfc809cdd73c1171656476e5110bd0cde6af6",
+    "loader-F": "c7a0b6e0160becf7332bbc9226cf2a76f222d145d1f5527e065e50b20abfc388",
+    "R.bpf.o": "bfdd122150ca06874cf6b3f8ba6f2df754dadb70d4843236aef6f723a30227e8",
+    "F.bpf.o": "a8461786208091b4bf25138663bf7c064258e2a32e3414f60114a7d4141a1d50",
+    "broker": "ff150cae799e6c1ca37050fa6bccfc8d4359a8486103b6878db406a5449ebc8d",
+    "sudoers": "0c608b32022dd0f8aaef2725795ad25cbd40c640189d7f8eb22d3f501c2571ff",
+    "FINAL_INPUTS.sha256": "d2bd825391753cf62046212e072ec888a615412af5f6a6634d91668557662493"
+  },
+  "policy_source_sha256": {
+    "F": "25edc50a73577a468e8c25bd67886252e574b34d1d836b845dd72edbfbf10f1c",
+    "R": "75c15da0372d8fbac943da36f9a239b1db558e4de4749d7622e70bf1a4b6aadf"
+  },
+  "function_summary": {
+    "F": {
+      "scan_idle_ring": {
+        "section": ".text",
+        "slots": 88,
+        "conditional_branches": 17,
+        "static_helpers": {}
+      },
+      "new_a_set_cpumask": {
+        "section": "struct_ops/new_a_set_cpumask",
+        "slots": 856,
+        "conditional_branches": 105,
+        "static_helpers": {
+          "113": 57,
+          "1": 3,
+          "5": 1,
+          "14": 1,
+          "8": 1
+        }
+      },
+      "llama_select_cpu": {
+        "section": "struct_ops/llama_select_cpu",
+        "slots": 370,
+        "conditional_branches": 43,
+        "static_helpers": {
+          "1": 3,
+          "113": 4
+        }
+      },
+      "llama_enqueue": {
+        "section": "struct_ops/llama_enqueue",
+        "slots": 17,
+        "conditional_branches": 1,
+        "static_helpers": {}
+      },
+      "llama_dispatch": {
+        "section": "struct_ops/llama_dispatch",
+        "slots": 3,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_running": {
+        "section": "struct_ops/llama_running",
+        "slots": 1305,
+        "conditional_branches": 146,
+        "static_helpers": {
+          "8": 3,
+          "1": 5,
+          "5": 1,
+          "156": 1,
+          "14": 2,
+          "113": 80
+        }
+      },
+      "llama_stopping": {
+        "section": "struct_ops/llama_stopping",
+        "slots": 650,
+        "conditional_branches": 73,
+        "static_helpers": {
+          "8": 2,
+          "1": 3,
+          "5": 1,
+          "156": 1,
+          "14": 1,
+          "113": 40
+        }
+      },
+      "llama_enable": {
+        "section": "struct_ops/llama_enable",
+        "slots": 6,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_init": {
+        "section": "struct_ops.s/llama_init",
+        "slots": 5,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_exit": {
+        "section": "struct_ops/llama_exit",
+        "slots": 6,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "h_decode_enter": {
+        "section": "uprobe",
+        "slots": 306,
+        "conditional_branches": 45,
+        "static_helpers": {
+          "158": 1,
+          "14": 1,
+          "113": 3
+        }
+      },
+      "h_decode_return": {
+        "section": "uretprobe",
+        "slots": 195,
+        "conditional_branches": 20,
+        "static_helpers": {
+          "158": 1,
+          "14": 1,
+          "113": 3
+        }
+      },
+      "llama_phase": {
+        "section": "uprobe",
+        "slots": 268,
+        "conditional_branches": 39,
+        "static_helpers": {
+          "14": 2,
+          "158": 1,
+          "113": 3,
+          "1": 1
+        }
+      }
+    },
+    "R": {
+      "new_a_set_cpumask": {
+        "section": "struct_ops/new_a_set_cpumask",
+        "slots": 856,
+        "conditional_branches": 105,
+        "static_helpers": {
+          "113": 57,
+          "1": 3,
+          "5": 1,
+          "14": 1,
+          "8": 1
+        }
+      },
+      "llama_select_cpu": {
+        "section": "struct_ops/llama_select_cpu",
+        "slots": 480,
+        "conditional_branches": 66,
+        "static_helpers": {
+          "1": 3,
+          "113": 4
+        }
+      },
+      "llama_enqueue": {
+        "section": "struct_ops/llama_enqueue",
+        "slots": 17,
+        "conditional_branches": 1,
+        "static_helpers": {}
+      },
+      "llama_dispatch": {
+        "section": "struct_ops/llama_dispatch",
+        "slots": 3,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_running": {
+        "section": "struct_ops/llama_running",
+        "slots": 1305,
+        "conditional_branches": 146,
+        "static_helpers": {
+          "8": 3,
+          "1": 5,
+          "5": 1,
+          "156": 1,
+          "14": 2,
+          "113": 80
+        }
+      },
+      "llama_stopping": {
+        "section": "struct_ops/llama_stopping",
+        "slots": 650,
+        "conditional_branches": 73,
+        "static_helpers": {
+          "8": 2,
+          "1": 3,
+          "5": 1,
+          "156": 1,
+          "14": 1,
+          "113": 40
+        }
+      },
+      "llama_enable": {
+        "section": "struct_ops/llama_enable",
+        "slots": 6,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_init": {
+        "section": "struct_ops.s/llama_init",
+        "slots": 5,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "llama_exit": {
+        "section": "struct_ops/llama_exit",
+        "slots": 6,
+        "conditional_branches": 0,
+        "static_helpers": {}
+      },
+      "h_decode_enter": {
+        "section": "uprobe",
+        "slots": 285,
+        "conditional_branches": 41,
+        "static_helpers": {
+          "158": 1,
+          "14": 1,
+          "113": 3
+        }
+      },
+      "h_decode_return": {
+        "section": "uretprobe",
+        "slots": 195,
+        "conditional_branches": 20,
+        "static_helpers": {
+          "158": 1,
+          "14": 1,
+          "113": 3
+        }
+      },
+      "llama_phase": {
+        "section": "uprobe",
+        "slots": 268,
+        "conditional_branches": 39,
+        "static_helpers": {
+          "14": 2,
+          "158": 1,
+          "113": 3,
+          "1": 1
+        }
+      }
+    }
+  },
+  "delta": {
+    "failed_object_sha256": "d361535ead1746c73a25ab0badaf02ccf959c7ada90ad79fd29a5fdec948c41c",
+    "failed_source_sha256": "928b4ee4e000cff88437945c85e336476ab2dd826d002001a19145d36684f4c1",
+    "failed_verifier": "FAIL_E2BIG_PROCESSED_1000001",
+    "preserved_successes": [
+      {
+        "id": "functional-audit-C",
+        "rows": 3
+      },
+      {
+        "id": "functional-audit-H",
+        "rows": 3
+      },
+      {
+        "id": "functional-audit-R",
+        "rows": 3
+      }
+    ],
+    "performance_samples": 0,
+    "changed_functions": [
+      "llama_select_cpu",
+      "scan_idle_ring"
+    ],
+    "old_used_before_failure": 3,
+    "old_used_inferred_after_entry": 4,
+    "old_remaining_inferred": 52,
+    "old_live_quota": "NOT_VERIFIED_ROOT_PROTECTED",
+    "new_grant": 56,
+    "new_initial_used": 0,
+    "combined_maximum_admissions_including_old_inferred": 60,
+    "actual_verifier": "NOT_RUN"
+  },
+  "tests": {
+    "connected": {
+      "status": "PASS",
+      "tests": 22,
+      "receipt_sha256": "4d5f46e09cb123f244acfd263f34a8218dc9056b2f274731cc0fc75cf144d3bc",
+      "evidence": "sealed-connected/tests.json"
+    },
+    "isolated_installer_entry": {
+      "status": "PASS",
+      "tests": 5,
+      "receipt_sha256": "81182257405a6550a8711d0a6d883b60cb93f3cc061f812df72d4d8a336be842",
+      "evidence": "sealed-entry/validation.json"
+    },
+    "lifecycle": {
+      "status": "PASS",
+      "tests": 16,
+      "receipt_sha256": "4196bf12b5440d5d1ddf20c9999ed914f7bdb4a619f1f429850449bf3c24f4b1",
+      "evidence": "tests-lifecycle/tests.json"
+    },
+    "installer": {
+      "status": "PASS",
+      "tests": 5,
+      "receipt_sha256": "3f5018a1c1e0de19240f4dc5a984eefe095088645aac5a0ac4fece0fff2ae8a9",
+      "evidence": "tests-install/validation.json"
+    },
+    "common_h": {
+      "status": "PASS",
+      "tests": 116,
+      "receipt_sha256": "4c0c776176baba2e7ddc80a3d833d3326471997ac2e824f9cdaea93033a10fd1",
+      "evidence": "common-h-tests.json"
+    },
+    "common_cdh": {
+      "status": "PASS",
+      "tests": 25,
+      "receipt_sha256": "047af20d7281279626261ead8066a89453b2a2388a2ed4fc5bb76aa79f75d0e8",
+      "evidence": "common-cdh-tests.json"
+    },
+    "portable": {
+      "status": "PASS",
+      "tests": 9,
+      "log_sha256": "cfe8528fee2b80cdb5bfbb15479b77093ff2adb9b402f97542e0bb692a903fae"
+    }
+  },
+  "selector_validation": {
+    "status": "PASS",
+    "cases": 30000,
+    "actual_selectors": true,
+    "actual_state": true,
+    "failed_F_source_sha256": "928b4ee4e000cff88437945c85e336476ab2dd826d002001a19145d36684f4c1",
+    "repaired_F_source_sha256": "25edc50a73577a468e8c25bd67886252e574b34d1d836b845dd72edbfbf10f1c",
+    "parent_T_source_sha256": "75c15da0372d8fbac943da36f9a239b1db558e4de4749d7622e70bf1a4b6aadf",
+    "first_call_state_source_sha256": "1828cf711cd8a57229891d0feae57e7a6f9eb91fc418234ee705479e251703d2",
+    "compiler_read_trace": "source-level logical CO-RE read order, not a kernel timing measurement",
+    "kernel_helpers": "DOUBLE",
+    "verifier": "NOT_RUN",
+    "limitations": "Atomic gate snapshot may finish selection after return/close as H; does not prove all kernel concurrency"
+  },
+  "official_nonprivileged_preflight": {
+    "status": "NONPRIVILEGED_PREFLIGHT_PASS",
+    "admin": "NOT_RUN",
+    "admission": "NOT_RUN",
+    "attach": "NOT_RUN",
+    "inference": "NOT_RUN"
+  },
+  "official_log_sha256": "d86c38b8a40bec583ac763ad3706d2455f40c8148340d5ea9c6c674a118a7159",
+  "disk": {
+    "actual_free_bytes": 3147337728,
+    "install_payload_bytes": 2844712,
+    "rounded_install_file_bytes": 2871296,
+    "install_budget_bytes": 16777216,
+    "maximum_user_results_allowance_bytes": 134217728,
+    "root_diagnostics_allowance_bytes": 117440512,
+    "reserve_bytes": 536870912,
+    "scratch_bytes": 33554432,
+    "minimum_before_run_bytes": 805306368,
+    "recommended_free_bytes": 2147483648,
+    "shortfall_bytes": 0,
+    "server_copies": 0,
+    "model_copies": 0
+  },
+  "preserved_old_tree_sha256": "edfd8f9e1f4455040d4263f40b67fc7e1927048a3fc350fab1899b28669e3344",
+  "server_sha256": "b3273d5d66a827f5d9ba4ae3567979e01da05f1e6bdb50137497c0260ef59293",
+  "model_sha256": "f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840",
+  "actual_install": "NOT_RUN",
+  "actual_verifier": "NOT_RUN",
+  "actual_attach": "NOT_RUN",
+  "actual_inference": "NOT_RUN",
+  "global_links": "NOT_VERIFIED",
+  "global_fds": "NOT_VERIFIED",
+  "old_live_quota": "NOT_VERIFIED_ROOT_PROTECTED",
+  "strict_acceptance": "FAILED",
+  "safety_verdict": "FAIL",
+  "overhead_review": "REQUIRED"
+}
