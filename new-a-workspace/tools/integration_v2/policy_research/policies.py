@@ -105,7 +105,7 @@ def first_enter_definition():
     return '#define H_FIRST_PREFILL_TAG (1ULL << 62)\n'+ \
         '_Static_assert(!(H_POISON & H_FIRST_PREFILL_TAG) && !(((H_MAX_GENERATION<<1)|1) & H_FIRST_PREFILL_TAG),"first-call tag overlaps H gate bits");\n'+body+'\n'
 
-def generate(variant,source=None):
+def generate_first_call_reference(variant,source=None):
     if variant in ['H','R']:return generate_previous_prefill(variant,source)
     require(variant=='F','Unknown or blocked independent candidate')
     text=generate_previous_prefill('R',source)
@@ -122,3 +122,62 @@ def generate(variant,source=None):
     for tier in range(3):
         text=once(text,f'topology->count[{tier}], online, gate, selection_seed)',f'topology->count[{tier}], online, hash_gate, selection_seed)')
     return text
+
+
+def generate(variant,source=None):
+    """Same first-call policy; isolate the scan from gate/seed control flow.
+
+    One dividend selection and remainder per nonempty tier, as before. The
+    noinline callee has only the resulting start index, no policy selector.
+    Two monotonic ranges preserve the old cyclic list order exactly. Live
+    allowed/online tests and each atomic idle claim remain at each candidate.
+    This is a verifier-structure repair, not a proven performance improvement.
+    """
+    text=generate_first_call_reference(variant,source)
+    if variant!='F':return text
+    start=text.index('static __always_inline s32 pick_idle_from_list')
+    end=text.index('\nstatic __always_inline',start+1)
+    replacement=r"""static __attribute__((noinline)) s32 scan_idle_ring(struct task_struct *p,
+        const u32 *cpus, u32 count, const struct cpumask *online, u32 start)
+{
+    if (!count || count > NEW_A_MAX_CPUS || start >= count)
+        return -1;
+#pragma clang loop unroll(disable)
+    for (u32 index = start; index < NEW_A_MAX_CPUS; index++) {
+        if (index >= count)
+            break;
+        u32 cpu = cpus[index];
+        if (cpu >= NEW_A_MAX_CPUS ||
+            !bpf_cpumask_test_cpu(cpu, p->cpus_ptr) ||
+            !bpf_cpumask_test_cpu(cpu, online))
+            continue;
+        if (scx_bpf_test_and_clear_cpu_idle(cpu))
+            return cpu;
+    }
+#pragma clang loop unroll(disable)
+    for (u32 index = 0; index < NEW_A_MAX_CPUS; index++) {
+        if (index >= start)
+            break;
+        u32 cpu = cpus[index];
+        if (cpu >= NEW_A_MAX_CPUS ||
+            !bpf_cpumask_test_cpu(cpu, p->cpus_ptr) ||
+            !bpf_cpumask_test_cpu(cpu, online))
+            continue;
+        if (scx_bpf_test_and_clear_cpu_idle(cpu))
+            return cpu;
+    }
+    return -1;
+}
+
+static __always_inline s32 pick_idle_from_list(struct task_struct *p,
+        const u32 *cpus, u32 count, const struct cpumask *online,
+        u64 selection_gate, u32 selection_seed)
+{
+    if (!count || count > NEW_A_MAX_CPUS)
+        return -1;
+    u32 dividend = selection_gate ? selection_seed : (u32)p->pid;
+    u32 start = dividend % count;
+    return scan_idle_ring(p, cpus, count, online, start);
+}
+"""
+    return text[:start]+replacement+text[end:]

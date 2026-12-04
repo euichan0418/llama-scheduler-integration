@@ -41,9 +41,9 @@ def functions(path):
             result[symbol]=dict(section=sec,bytes=contents[sec][start:start+size].hex(),relocations=[(a-start,b,c)for a,b,c in relocs.get(sec,[])if start<=a<start+size],core_relocations=[(a-start,b,c,d)for a,b,c,d in core.get(sec,[])if start<=a<start+size])
     return result
 
-def changed(a,b):
-    left,right=functions(a),functions(b);require(left.keys()==right.keys(),'ELF executable function inventory differs')
-    return [n for n in left if left[n]!=right[n]]
+def changed(a,b,added=()):
+    left,right=functions(a),functions(b);require(set(right)-set(left)==set(added) and not(set(left)-set(right)),'ELF executable function inventory differs')
+    return [n for n in left if left[n]!=right[n]]+list(added)
 
 def summary(path):
     result={}

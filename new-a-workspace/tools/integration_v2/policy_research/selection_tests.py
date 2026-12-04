@@ -15,11 +15,12 @@ class Result(C.Structure):
 def compile_selectors(out):
     out.mkdir(parents=True,exist_ok=False)
     text=(build.HERE/'tests/selection_harness.c').read_text()
-    text=text.replace('#include "new_a.h"','#include "new_a.h"\n#include "h_state.h"\nstatic struct h_state hybrid_state;static struct h_selection_counts h_counts;static int h_choices;\nstatic unsigned rng_value,rng_calls,ntrace,trace[8192],fail_once,close_gate,last_default_pid,counts_failure,nreads,read_trace[16];\nstatic unsigned long long process_birth=200,task_birth=300,task_tgid=42;')
+    text=text.replace('#include "new_a.h"','#include "new_a.h"\n#include "h_state.h"\nstatic struct h_state hybrid_state;static struct h_selection_counts h_counts;static int h_choices;\nstatic unsigned rng_value,rng_calls,ntrace,trace[8192],fail_once,close_gate,last_default_pid,counts_failure,nreads,read_trace[16],nmasktrace,masktrace[32768],mutate_at,mutate_cpu;\nstatic unsigned long long process_birth=200,task_birth=300,task_tgid=42;')
+    text=text.replace('return cpu < NEW_A_MAX_CPUS && mask->bits[cpu];','if(nmasktrace<32768)masktrace[nmasktrace++]=(mask==&allowed?0x10000:mask==&online?0x20000:0x30000)|cpu;if(mutate_at&&nmasktrace==mutate_at&&mutate_cpu<NEW_A_MAX_CPUS){online.bits[mutate_cpu]=!online.bits[mutate_cpu];allowed.bits[mutate_cpu]=!allowed.bits[mutate_cpu];}return cpu < NEW_A_MAX_CPUS && mask->bits[cpu];')
     text=text.replace('u32 pid;','u32 pid,tgid;struct task_struct*group_leader;u64 start_boottime;')
     text=text.replace('#define BPF_CORE_READ(p, field) ((p)->field)', 'static void record_read(const char*s){if(nreads<16)read_trace[nreads++]=!strcmp(s,"start_boottime")?1:!strcmp(s,"group_leader.start_boottime")?2:3;}\n#define READ1(p,a) (record_read(#a),((p)->a))\n#define READ2(p,a,b) (record_read(#a "." #b),((p)->a->b))\n#define GETREAD(_1,_2,NAME,...) NAME\n#define BPF_CORE_READ(p,...) GETREAD(__VA_ARGS__,READ2,READ1)(p,__VA_ARGS__)')
     text=text.replace('(void)map; (void)key;', '(void)key;if(map==&h_choices)return counts_failure?NULL:&h_counts;')
-    text=text.replace('policy = *topology;', 'struct task_struct leader={.start_boottime=process_birth};task.tgid=task_tgid;task.group_leader=&leader;task.start_boottime=task_birth;rng_calls=ntrace=nreads=0;policy = *topology;')
+    text=text.replace('policy = *topology;', 'struct task_struct leader={.start_boottime=process_birth};task.tgid=task_tgid;task.group_leader=&leader;task.start_boottime=task_birth;rng_calls=ntrace=nreads=nmasktrace=0;policy = *topology;')
     text=text.replace('if (cpu == previous)', 'if(ntrace<8192)trace[ntrace++]=(u32)cpu;if(close_gate){__atomic_store_n(&hybrid_state.gate,0,__ATOMIC_RELEASE);close_gate=0;}if(fail_once&&cpu>=0&&cpu<NEW_A_MAX_CPUS){idle.bits[cpu]=false;fail_once=0;}\n\tif (cpu == previous)')
     text=text.replace('(void)p;\n\tresult.fallback++;','last_default_pid=p->pid;\n\tresult.fallback++;')
     text=text.replace('/* Generated directly', 'static unsigned __attribute__((unused)) bpf_get_prandom_u32(void){rng_calls++;return rng_value;}\n/* Generated directly')
@@ -30,6 +31,8 @@ void configure(unsigned long long gate,unsigned value,unsigned fail,unsigned clo
  rng_value=value;fail_once=fail;close_gate=close;task_birth=birth;process_birth=group_birth;task_tgid=tgid;
 }
 unsigned get_trace(unsigned*out){memcpy(out,trace,ntrace*sizeof*trace);return ntrace;}
+void mask_change(unsigned at,unsigned cpu){mutate_at=at;mutate_cpu=cpu;}
+unsigned get_masktrace(unsigned*out){memcpy(out,masktrace,nmasktrace*sizeof*masktrace);return nmasktrace;}
 unsigned get_rng(void){return rng_calls;}
 unsigned get_default_pid(void){return last_default_pid;}
 void set_counts_failure(unsigned v){counts_failure=v;}
@@ -49,10 +52,10 @@ int state_event(unsigned event,unsigned long long gen,unsigned phase){
  case 5:return h_return(&hybrid_state,actor,(long)phase);case 6:return h_disarm(&hybrid_state,gen);case 7:return h_stop(&hybrid_state,gen);default:return -1;}
 }
 '''
-    sources=dict(H=policies.parent(),F=policies.generate('F'),R=policies.generate('R'))
+    sources=dict(H=policies.parent(),F=policies.generate('F'),R=policies.generate('R'),REF=policies.generate_first_call_reference('F'))
     libs={}
     for name,source in sources.items():
-        d=out/name;d.mkdir();(d/'first-enter.inc').write_text((policies.first_enter_definition()if name=='F'else '')+'\n#define STATE_ENTER '+('h_first_prefill_enter'if name=='F'else'h_enter')+'\n');(d/'selection.inc').write_text(source[source.index('static __always_inline s32 pick_idle_from_list'):source.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')]);(d/'harness.c').write_text(text)
+        d=out/name;d.mkdir();(d/'first-enter.inc').write_text((policies.first_enter_definition()if name in ['F','REF']else '')+'\n#define STATE_ENTER '+('h_first_prefill_enter'if name in ['F','REF']else'h_enter')+'\n');(d/'selection.inc').write_text(source[(source.index('static __attribute__((noinline)) s32 scan_idle_ring')if name=='F'else source.index('static __always_inline s32 pick_idle_from_list')):source.index('\nvoid BPF_STRUCT_OPS(llama_enqueue')]);(d/'harness.c').write_text(text)
         p=subprocess.run(['cc','-shared','-fPIC','-O2','-Wall','-Wextra','-Werror','-Wno-unknown-pragmas','-Wno-misleading-indentation','-I'+str(d),'-I'+str(build.NATIVE),'-I'+str(runtime.WORKSPACE/'scheduler/include'),str(d/'harness.c'),'-o',str(d/'selector.so')],capture_output=True,text=True);require(p.returncode==0,p.stderr)
         lib=C.CDLL(str(d/'selector.so'));lib.run_select.restype=Result;lib.run_select.argtypes=[C.POINTER(Topology),*[C.POINTER(C.c_uint)]*3,*[C.c_uint]*3,C.c_int,*[C.c_uint]*3,C.c_int,C.c_uint,C.c_ulonglong]
         lib.get_default_pid.restype=C.c_uint
@@ -67,15 +70,16 @@ def mix(birth,gate,pid):
 
 def run(out):
     libs,src=compile_selectors(out);rng=random.Random(20261204);checks=0;tag=policies.FIRST_PREFILL_TAG
-    def call(name,t,masks,prev,pid,gate,value=0,fail=0,close=0,birth=300,group=200,tgid=42,disabled=0,missing=0,counts_fail=0):
-        lib=libs[name];lib.configure(gate,value,fail,close,birth,group,tgid);lib.set_counts_failure(counts_fail)
+    def call(name,t,masks,prev,pid,gate,value=0,fail=0,close=0,birth=300,group=200,tgid=42,disabled=0,missing=0,counts_fail=0,mutation=(0,0)):
+        lib=libs[name];lib.configure(gate,value,fail,close,birth,group,tgid);lib.set_counts_failure(counts_fail);lib.mask_change(*mutation)
         arrays=[(C.c_uint*len(v))(*v)for v in masks]
         result=lib.run_select(C.byref(t),*arrays,*map(len,masks),prev,pid,disabled,missing,0,1,0x1234)
         trace=(C.c_uint*8192)();n=lib.get_trace(trace);reads=(C.c_uint*16)();nr=lib.get_reads(reads)
         require(result.claims<=1 and result.inserts<=1 and result.gets==result.puts,'Claim/DSQ/mask reference ownership')
         require(not result.fallback or result.claims==0,'Default helper called after custom idle claim')
         require(not result.fallback or lib.get_default_pid()==pid,'Default helper changed task identity')
-        return tuple(getattr(result,k)for k,_ in Result._fields_),list(trace[:n]),list(reads[:nr]),lib.get_error()
+        mt=(C.c_uint*32768)();nm=lib.get_masktrace(mt)
+        return tuple(getattr(result,k)for k,_ in Result._fields_),list(trace[:n]),list(reads[:nr]),lib.get_error(),list(mt[:nm])
     for i in range(6000):
         t=Topology();t.magic=0x4e455741;t.enabled=i%31!=0
         tiers=[[0,2,4,6],[8,9,10,11],[1,3,5,7]]if i%2 else[[17,65],[31,127],[18,66]]
@@ -90,6 +94,7 @@ def run(out):
         common=dict(fail=int(i%7==0),close=int(i%11==0),birth=birth,disabled=int(i%23==0),missing=int(i%37==0))
         for gate in [0,3,tag|3,tag|5,(1<<63)|tag|3]:
             actual=call('F',t,masks,prev,pid,gate,**common)
+            require(actual==call('REF',t,masks,prev,pid,gate,**common),'Repaired vs failed selector mask/read/atomic/fallback side effects differ')
             active=bool(gate&tag and not gate&(1<<63));ref='R'if active else'H'
             expected=call(ref,t,masks,prev,pid,gate&~tag,**common)
             require(actual==expected,'First-call CPU/idle/helper read order/fallback/DSQ/error mismatch')
@@ -105,9 +110,22 @@ def run(out):
         for pid in [0,0xffffffff]:
             a=call('F',t,[[0,2,1023],[0,2,1023],[2]],-1,pid,tag|3)
             b=call('R',t,[[0,2,1023],[0,2,1023],[2]],-1,pid,3);require(a==b,'Index/count boundary')
+    # Full 1024-entry exhaustion, at the original maximum, not a host-sized cut.
+    t.count[0]=1024
+    for i in range(1024):t.cpus[0][i]=i
+    for gate in [0,3,tag|3,tag|5]:
+        for pid in [0,1,1023,0xffffffff]:
+            a=call('F',t,[list(range(1024)),list(range(1024)),[]],-1,pid,gate)
+            b=call('REF',t,[list(range(1024)),list(range(1024)),[]],-1,pid,gate)
+            require(a==b and len(a[1])==1024 and len(set(a[1]))==1024,'Full maximum ring not visited exactly once')
+    for gate in [0,3,tag|3]:
+        for at in [1,2,3,13,1024]:
+            for cpu in [0,1,511,1023]:
+                args=(t,[list(range(1024)),list(range(1024)),[cpu]],-1,55,gate)
+                require(call('F',*args,mutation=(at,cpu))==call('REF',*args,mutation=(at,cpu)), 'Live mask change between helper observations changed behavior')
     t.count[0]=1;t.cpus[0][0]=2
     for name in ['F','R']:
-        gate=tag|3 if name=='F'else 3
+        gate=tag|3 if name in ['F','REF']else 3
         result=call(name,t,[[2],[2],[2]],-1,55,gate,birth=0);require(result[3]!=0,'Missing lifetime accepted on hash path')
     for gate in [0,3]:
         a=call('F',t,[[2],[2],[2]],-1,55,gate,birth=0);b=call('H',t,[[2],[2],[2]],-1,55,gate,birth=0);require(a==b,'Non-hash path incorrectly reads task lifetime')
@@ -157,6 +175,7 @@ def run(out):
     require(f.get_gate()==(((1<<61)-1)<<1)|1|tag,'Maximum generation overlaps first-call flag')
     event(5);require(f.get_gate()==0,'Maximum-generation return left a flag')
     save(out/'validation.json',dict(status='PASS',cases=checks,actual_selectors=True,actual_state=True,
+        failed_F_source_sha256=sha256(src['REF'].encode()).hexdigest(), repaired_F_source_sha256=sha256(src['F'].encode()).hexdigest(),
         parent_T_source_sha256=sha256(src['R'].encode()).hexdigest(),first_call_state_source_sha256=sha256(policies.first_enter_definition().encode()).hexdigest(),
         compiler_read_trace='source-level logical CO-RE read order, not a kernel timing measurement',kernel_helpers='DOUBLE',verifier='NOT_RUN',
         limitations='Atomic gate snapshot may finish selection after return/close as H; does not prove all kernel concurrency'))
